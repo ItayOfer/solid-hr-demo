@@ -1,5 +1,5 @@
-"""The gate report's recorded evidence (found by the P0 exit audit): each row must show enough output
-to support its claim, such as all 8 doctor lines, both sf-ping runs, and every scan count."""
+"""The gate report's recorded evidence (found by the P0 exit audit): each row must show enough
+output to support its claim, such as all 8 doctor lines, both sf-ping runs, and every scan count."""
 
 from gates import gate_p0
 
