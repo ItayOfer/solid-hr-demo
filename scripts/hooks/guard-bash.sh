@@ -15,7 +15,9 @@ q="'"
 end="([[:space:];&|)\"${q}]|\$)"   # where a word ends
 before="[[:space:]:+\"${q}]"        # what may come right before a branch name
 # `git`, then any global options (-C <path>, -c <key=value>, --no-pager, ...), then the subcommand.
-git_='(^|[^A-Za-z0-9_-])git(([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]+))*[[:space:]]+'
+# gitbody has no word-boundary anchor, so it can sit inside other patterns that bring their own.
+gitbody='git(([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]+))*[[:space:]]+'
+git_="(^|[^A-Za-z0-9_-])${gitbody}"
 
 # Never push straight to main or dev; they change only through PRs. Any refspec form counts
 # (dev, "dev", +dev, HEAD:dev, HEAD:refs/heads/dev). The one exception is creating them on
@@ -55,7 +57,7 @@ fi
 # Never read secrets into the conversation: .env, .env.<anything> except .env.example, and
 # anything under ~/.snowflake/. Readers are the file printers plus the git subcommands that print
 # file contents (git check-ignore or git status naming .env are fine).
-readers="(cat|less|more|head|tail|bat|grep|egrep|rg|sed|awk|strings|xxd|od|nl|${git_}(show|diff|grep|log|cat-file|blame|archive))"
+readers="(cat|less|more|head|tail|bat|grep|egrep|rg|sed|awk|strings|xxd|od|nl|${gitbody}(show|diff|grep|log|cat-file|blame|archive))"
 secret="[[:space:]/=~:\"${q}](\.snowflake/|\.env(\.[A-Za-z0-9_-]+)?${end})"
 plain="${cmd//.env.example/}"
 if printf '%s\n' "$plain" | grep -Eq -- "(^|[^A-Za-z0-9_-])${readers}([[:space:]][^;&|]*)?${secret}"; then
