@@ -8,7 +8,7 @@ Secrets never go into chat, git, issues or PRs. They go into `~/.snowflake/conne
 | --- | --- | --- | --- | --- |
 | N1 | Snowflake sign-in for scripts: a programmatic access token, or a key pair | P0-T3 (the connection entry only), P0-T4, G0 (T9.2) | Creates it with the session's help, runs any statement on his own user himself, and types the secret into `~/.snowflake/connections.toml`. Provided when `make sf-ping` passes with a token or a key pair | provided (2026-12-02), a programmatic access token (ADR-010) |
 | N2 | GitHub CLI signed in | P0-T1 | Runs `gh auth login` once (kickoff, step 1) | provided (2026-12-02) |
-| N3 | Tableau's connection to Snowflake | P0-T6 | Connects Tableau Cloud to Snowflake by the first method in ADR-005 that works (token, OAuth, key pair through Tableau Desktop) | open |
+| N3 | Tableau's connection to Snowflake | P0-T6 | Connects Tableau Cloud to Snowflake by the first method in ADR-005 that works (token, OAuth, key pair through Tableau Desktop) | provided (2026-12-02), token in Tableau Cloud (ADR-005) |
 | N4 | A Tableau personal access token for Tableau's API | P4 | Creates it in Tableau Cloud account settings and puts its name and secret in `.env` | open |
 | N5 | A second email for a Tableau test viewer | G8 | Adds it in Tableau Cloud as a Viewer and opens both dashboard links | open |
 | N6 | A way to run the evals: an Anthropic API key with a spend limit, or Itay's own Claude Code sign-in | P5 readiness | Picks one after the session prices a small run; a key goes in `.env` | open |
