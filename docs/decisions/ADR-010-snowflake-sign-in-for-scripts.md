@@ -1,6 +1,6 @@
 # ADR-010 Snowflake sign-in for scripts: a programmatic access token
 
-- **Status:** Proposed
+- **Status:** Accepted (by Itay's OK on #17, 2026-12-02)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A1.1, A3.1 (scripts, dbt and the agent reach the data); N1
