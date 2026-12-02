@@ -29,8 +29,8 @@ lint: ## Ruff lint and format check
 test: ## Unit tests that need no Snowflake, Tableau or LLM
 	uv run pytest -m "not snowflake and not tableau and not llm"
 
-sf-ping: ## Connect to Snowflake and print user, role, warehouse, schema
-	$(call pending,P0-T4)
+sf-ping: ## Connect to Snowflake and print user, role, warehouse, schema, method
+	uv run python scripts/sf/ping.py
 
 sf-probe: ## Probe what we may do inside ASSIGNMENT_ITAY, then clean up
 	$(call pending,P0-T5)
