@@ -23,7 +23,7 @@ Option 1. Itay created a programmatic access token in Snowsight, limited to his 
 
 - `make sf-ping` with input closed succeeded twice in a row, with no prompt: database `TEST_SANDBOX`, schema `ASSIGNMENT_ITAY`, a warehouse set, method `programmatic access token`. The user, role and warehouse names are shown only in the terminal.
 - No network-policy refusal: options 2 and 3 were not needed, and no note to Solid was drafted.
-- The same test found that the database is `TEST_SANDBOX`; the handoff pack had `TEST_SNADBOX` (fixed in #15).
+- The same test found that the database is `TEST_SANDBOX`; the handoff pack had two letters swapped (fixed in #15).
 
 ## Why
 
