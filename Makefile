@@ -33,7 +33,7 @@ sf-ping: ## Connect to Snowflake and print user, role, warehouse, schema, method
 	uv run python scripts/sf/ping.py
 
 sf-probe: ## Probe what we may do inside ASSIGNMENT_ITAY, then clean up
-	$(call pending,P0-T5)
+	uv run python scripts/sf/probe.py
 
 sf-probe-tableau: ## Create or drop the Tableau probe table (ACTION=create|drop)
 	$(call pending,P0-T6)
