@@ -10,15 +10,15 @@ Run it with input closed (`… < /dev/null`): a sign-in prompt then fails, never
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ping import masked  # noqa: E402  (masks host, URL query strings and quoted names)
 from sfconn import connect  # noqa: E402
 
 TABLE = "TEST_SANDBOX.ASSIGNMENT_ITAY.ZZ_PROBE_TABLEAU"
-HOST = re.compile(r"[A-Za-z0-9_.-]+\.snowflakecomputing\.(com|cn)", re.IGNORECASE)
 CREATE = [
     f"CREATE TABLE {TABLE} (id INTEGER COMMENT 'Row number', "
     "label STRING COMMENT 'A probe value Tableau should show') "
@@ -36,13 +36,18 @@ def main(argv: list[str]) -> int:
     try:
         with connect() as conn:
             cur = conn.cursor()
-            for sql in CREATE if action == "create" else DROP:
-                cur.execute(sql)
+            try:
+                for sql in CREATE if action == "create" else DROP:
+                    cur.execute(sql)
+            except Exception:
+                if action == "create":  # never leave a half-made table for the gate to trip on
+                    cur.execute(DROP[0])
+                raise
             rows = cur.execute(
                 "SHOW TABLES LIKE 'ZZ_PROBE_TABLEAU' IN SCHEMA TEST_SANDBOX.ASSIGNMENT_ITAY"
             ).fetchall()
-    except Exception as exc:  # mask the account host the connector puts in its messages
-        print(f"{action} failed: {type(exc).__name__}: {HOST.sub('<account>', str(exc))[:200]}")
+    except Exception as exc:
+        print(f"{action} failed: {masked(exc)}")
         return 1
     exists = len(rows) == 1
     if action == "create":
