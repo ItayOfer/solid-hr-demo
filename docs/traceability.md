@@ -15,7 +15,7 @@ The **Evidence** column is filled at each gate with a link to the gate report se
 | R5 | Lifecycle events: promotions, salary adjustments, department transfers | P2 | Every promotion raises level and pay; every transfer changes department | G5 | |
 | A1.1 | Multiple normalized or semi-normalized tables in Snowflake | P2 | ERD generated from the spec; Snowflake's information schema matches the spec | G2, G5 | |
 | A1.2 | Realistic fictitious data over enough time for trends | P2 | January 2023 to November 2026; rates inside the ranges approved at G1 | G1, G5 | |
-| A2.1 | Tableau connected to Snowflake | P4 | Published data source shows the Snowflake connection, or our documented connector if sign-in blocks it | G0, G8 | |
+| A2.1 | Tableau connected to Snowflake | P4 | Published data source shows the Snowflake connection, or our documented connector if sign-in blocks it | G0, G8 | G0: Tableau Cloud reached Snowflake with the token ([ADR-005](decisions/ADR-005-tableau-sign-in-order.md); [P0 gate report](phases/P0-gate.md), T6.1 and T6.2). G8: pending |
 | A2.2 | An optimized, stored extract as the single source of truth | P4 | One published extract; both dashboards use only it; unused fields hidden | G8 | |
 | A2.3 | Exactly two distinct, interactive dashboards | P4 | Count checked through Tableau's API; at least two click actions each | G4, G8 | |
 | A3.1 | An AI agent connected to the BI system or the underlying data | P3 | Our MCP server answers through Claude from a fresh clone | G7 | |
