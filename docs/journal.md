@@ -2,6 +2,8 @@
 
 Newest first. One line per merged PR, decision, model override and gate: date and time, what happened, link.
 
+- 2026-12-02 23:35: Tableau connection test PR, ADR-005 result recorded, N3 provided, closes #6: [#21](https://github.com/ItayOfer/solid-hr-demo/pull/21) `feat(sf): Tableau connection test (P0-T6)`.
+- 2026-12-02 23:30: G0 hand check 1 passed: Itay saw the probe table's 3 rows in Tableau Cloud, signed in with the token (ADR-005). The probe table was dropped right after.
 - 2026-12-02 23:20: Privilege probe: all nine steps allowed in `TEST_SANDBOX.ASSIGNMENT_ITAY`, nothing left behind, closes #5: [#18](https://github.com/ItayOfer/solid-hr-demo/pull/18) `feat(sf): make sf-probe`.
 - 2026-12-02 23:10: `make sf-ping` and ADR-010 (Snowflake sign-in by programmatic access token), N1 provided, closes #4: [#17](https://github.com/ItayOfer/solid-hr-demo/pull/17) `feat(sf): make sf-ping and ADR-010`.
 - 2026-12-02 23:00: `make doctor` PR, closes #3: [#16](https://github.com/ItayOfer/solid-hr-demo/pull/16) `feat(doctor): check tools and configuration without printing secrets`.
