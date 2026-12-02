@@ -66,6 +66,7 @@ check 2 'git config unset core.hooksPath'
 check 2 'git config --remove-section core'
 check 2 'git add -Af .private/x'
 check 2 'git show HEAD:.env'
+check 2 'true;git diff --no-index /dev/null .env'
 
 # Allowed (exit 0)
 check 0 'git config core.hooksPath'
