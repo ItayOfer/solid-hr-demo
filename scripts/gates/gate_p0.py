@@ -91,9 +91,16 @@ def redact(text: str) -> str:
     return text
 
 
-def short(text: str, lines: int = 6) -> str:
-    kept = [line[:160] for line in redact(text).strip().splitlines()[-lines:]]
-    return "\n".join(kept) if kept else "(no output)"
+def short(text: str, head: int = 4, tail: int = 14) -> str:
+    """The evidence recorded for a row: all of it if it is short, otherwise its first lines (the
+    status a check writes first) and its last lines, with a note saying how many were left out."""
+    every = [line[:160] for line in redact(text).strip().splitlines()]
+    if not every:
+        return "(no output)"
+    if len(every) <= head + tail:
+        return "\n".join(every)
+    omitted = len(every) - head - tail
+    return "\n".join([*every[:head], f"… {omitted} lines omitted …", *every[-tail:]])
 
 
 def live_names(conn: Any) -> list[str]:
