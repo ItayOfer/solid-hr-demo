@@ -7,12 +7,12 @@
 
 ## Context
 
-Itay's Snowflake user requires MFA through an authenticator app. Scripts, dbt, the gate checks and the MCP server can't answer a phone prompt, and some of them run many times a day. P0-T4 tried three options in order and stopped at the first that worked. AGENTS.md lets only Itay change his own user, and keeps every secret out of the repository and the chat.
+Itay's Snowflake user requires MFA through an authenticator app. Scripts, dbt, the gate checks and the MCP server can't answer a phone prompt, and some of them run many times a day. P0-T4 listed three options, to be tried in order until one worked; the first one did. AGENTS.md lets only Itay change his own user, and keeps every secret out of the repository and the chat.
 
 ## Options
 
 1. **A programmatic access token** on Itay's own user. No privilege is needed to create one, but by default Snowflake accepts it only from a user covered by a network policy, unless the account relaxes that rule.
-2. **A key pair**: a private key on Itay's Mac and the public key set on his user, if his role may set it.
+2. **A key pair**: a private key on Itay's Mac and the public key set on his user, if his role may set it. No expiry and no network policy needed; but a key file to guard and a statement on his user that Itay must run himself.
 3. **An MFA passcode once per run**: works anywhere, but every command needs Itay at his phone, which breaks unattended checks, dbt runs and the evals.
 
 ## Decision
@@ -32,7 +32,7 @@ It is the simplest option that works unattended: no key files to manage, nothing
 ## Known limits
 
 - The token expires about 30 days after 2 December 2026. If the interview falls later, Itay creates a new one in Snowsight and replaces the `token` line; nothing else changes.
-- It signs in as Itay, with his assignment role. The agent's read-only rules are enforced by our MCP server, not by Snowflake (ADR-004, ADR-006).
+- It signs in as Itay, with his assignment role. The agent's read-only rules are enforced by our MCP server, not by Snowflake (`docs/architecture.md`; tested at gate G7).
 
 ## At scale
 

@@ -36,22 +36,30 @@ def method(name: str) -> str:
     return METHODS.get(raw.upper(), raw.lower())
 
 
+def masked(exc: Exception) -> str:
+    """The error type and message, with the account host, URL query strings (which carry the
+    role and warehouse) and quoted names (Snowflake quotes role and object names) masked."""
+    text = HOST.sub("<account>", str(exc).replace("\n", " "))
+    text = re.sub(r"\?\S*", "?<masked>", text)
+    text = re.sub(r"'[^']*'", "'<masked>'", text)
+    return f"{type(exc).__name__}: {text[:300]}"
+
+
 def main() -> int:
     name = connection_name()
-    try:
-        conn = connect()
-    except Exception as exc:  # mask the account host the connector puts in its messages
-        print(f"sign-in failed: {type(exc).__name__}: {HOST.sub('<account>', str(exc))[:300]}")
-        return 1
-    with conn:
-        user, role, warehouse, database, schema = (
-            conn.cursor()
-            .execute(
-                "select current_user(), current_role(), current_warehouse(), "
-                "current_database(), current_schema()"
+    try:  # sign-in, the query and closing all print a masked line on failure, never a traceback
+        with connect() as conn:
+            user, role, warehouse, database, schema = (
+                conn.cursor()
+                .execute(
+                    "select current_user(), current_role(), current_warehouse(), "
+                    "current_database(), current_schema()"
+                )
+                .fetchone()
             )
-            .fetchone()
-        )
+    except Exception as exc:
+        print(f"sign-in failed: {masked(exc)}")
+        return 1
     print(f"user: {user}")
     print(f"role: {role}")
     print(f"warehouse: {warehouse}")
