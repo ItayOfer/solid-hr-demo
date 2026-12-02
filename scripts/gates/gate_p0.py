@@ -33,7 +33,13 @@ SHOW_CHECKS = [
     f"SHOW STAGES LIKE 'ZZ_PROBE%' IN SCHEMA {SCHEMA}",
     f"SHOW FILE FORMATS LIKE 'ZZ_PROBE%' IN SCHEMA {SCHEMA}",
 ]
-SECRET_LINE = re.compile(r"^(\s*)(user|role|warehouse|account)(\s*:\s*).+$", re.IGNORECASE | re.M)
+SECRET_LINE = re.compile(
+    r"^(\s*)(user|role|warehouse|account|host|authenticator|password|token)(\s*[:=]\s*).+$",
+    re.IGNORECASE | re.M,
+)
+SNOWFLAKE_HOST = re.compile(r"[A-Za-z0-9_.-]+\.snowflakecomputing\.(com|cn)", re.IGNORECASE)
+COLOUR = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+KNOWN: list[str] = []  # the live account identifiers, when sign-in works; masked everywhere
 
 
 @dataclass
@@ -73,7 +79,13 @@ def sh(cmd: str, timeout: int = 900) -> Run:
 
 
 def redact(text: str) -> str:
-    return SECRET_LINE.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}<set>", text)
+    """Mask anything that could identify the Snowflake account, and strip terminal colours."""
+    text = COLOUR.sub("", text)
+    text = SECRET_LINE.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}<set>", text)
+    text = SNOWFLAKE_HOST.sub(lambda m: f"<set>.snowflakecomputing.{m.group(1)}", text)
+    for value in KNOWN:
+        text = re.sub(re.escape(value), "<set>", text, flags=re.IGNORECASE)
+    return text
 
 
 def short(text: str, lines: int = 6) -> str:
@@ -98,10 +110,14 @@ def output_is(cmd: str, expected: str) -> Callable[[], tuple[bool, str]]:
     return check
 
 
-def exits_zero(cmd: str) -> Callable[[], tuple[bool, str]]:
+def exits_zero(cmd: str, show: str | None = None) -> Callable[[], tuple[bool, str]]:
+    """Pass on exit 0. `show` is a command whose output is recorded as evidence, for checks
+    such as `| grep -q` that print nothing themselves."""
+
     def check() -> tuple[bool, str]:
         r = sh(cmd)
-        return r.code == 0, r.text or f"exit {r.code}"
+        evidence = sh(show).text if show else r.text
+        return r.code == 0, f"exit {r.code}\n{evidence}".strip()
 
     return check
 
@@ -208,8 +224,8 @@ def gitleaks() -> tuple[bool, str]:
 
 def doctor() -> tuple[bool, str]:
     r = sh("make -s doctor")
-    lines = r.out.strip().splitlines()
-    return r.code == 0 and len(lines) == 8, f"exit {r.code}, {len(lines)} lines\n{r.text}"
+    lines = r.out.count("\n")  # what `make -s doctor | wc -l` counts
+    return r.code == 0 and lines == 8, f"exit {r.code}, {lines} lines\n{r.text}"
 
 
 PYTEST_PACKAGES = 'uv run pytest packages -q -m "not snowflake and not tableau and not llm"'
@@ -236,7 +252,10 @@ ROWS = [
         "T1.3",
         "pre-commit hooks enabled",
         "git config core.hooksPath | grep -Eq '(^|/)\\.githooks$'",
-        exits_zero("git config core.hooksPath | grep -Eq '(^|/)\\.githooks$'"),
+        exits_zero(
+            "git config core.hooksPath | grep -Eq '(^|/)\\.githooks$'",
+            show="git config core.hooksPath",
+        ),
     ),
     Row(
         "T1.4",
@@ -247,7 +266,8 @@ ROWS = [
     Row(
         "T1.5",
         "bootstrap PR merged into dev, CI green",
-        "gh pr view / gh pr checks PR(chore/p0-t1-bootstrap)",
+        "gh pr view PR(chore/p0-t1-bootstrap) --json state,baseRefName "
+        "--jq '[.state,.baseRefName]'; gh pr checks PR(chore/p0-t1-bootstrap)",
         pr_merged_and_green("chore/p0-t1-bootstrap"),
     ),
     Row(
@@ -259,7 +279,8 @@ ROWS = [
     Row(
         "T1.7",
         "14 labels",
-        "gh label list ... | length",
+        f"gh label list --repo {REPO} --limit 100 --json name "
+        f"--jq '[.[].name | select(test(\"{LIMITS}\"))] | length'",
         output_is(
             f"gh label list --repo {REPO} --limit 100 --json name "
             f"--jq '[.[].name | select(test(\"{LIMITS}\"))] | length'",
@@ -269,7 +290,7 @@ ROWS = [
     Row(
         "T1.8",
         "at least 9 issues in milestone P0",
-        "gh issue list --milestone P0 --state all --json number --jq 'length'",
+        f"gh issue list --repo {REPO} --milestone P0 --state all --json number --jq 'length'",
         count_at_least(
             f"gh issue list --repo {REPO} --milestone P0 --state all --json number --jq 'length'", 9
         ),
@@ -279,14 +300,19 @@ ROWS = [
         "T2.2",
         "both smoke tests run",
         f"{PYTEST_PACKAGES} | tail -n 1",
-        exits_zero(f"{PYTEST_PACKAGES} | tail -n 1 | grep -Eq '^2 passed( |,|$)'"),
+        exits_zero(
+            f"{PYTEST_PACKAGES} | tail -n 1 | grep -Eq '^2 passed( |,|$)'",
+            show=f"{PYTEST_PACKAGES} | tail -n 1",
+        ),
     ),
     Row("T2.3", "lockfile up to date", "uv lock --check", exits_zero("uv lock --check")),
     Row(
         "T2.4",
         "Python 3.12",
         "uv run python --version",
-        exits_zero("uv run python --version | grep -Eq '^Python 3\\.12'"),
+        exits_zero(
+            "uv run python --version | grep -Eq '^Python 3\\.12'", show="uv run python --version"
+        ),
     ),
     Row(
         "T2.5",
@@ -304,7 +330,10 @@ ROWS = [
         "T3.2",
         "the three doctor tests pass",
         f"{PYTEST_DOCTOR} | tail -n 1",
-        exits_zero(f"{PYTEST_DOCTOR} | tail -n 1 | grep -Eq '^3 passed( |,|$)'"),
+        exits_zero(
+            f"{PYTEST_DOCTOR} | tail -n 1 | grep -Eq '^3 passed( |,|$)'",
+            show=f"{PYTEST_DOCTOR} | tail -n 1",
+        ),
     ),
     Row("T3.3", "make doctor exits 0 with 8 lines", "make -s doctor", doctor),
     Row(
@@ -316,7 +345,8 @@ ROWS = [
     Row(
         "T4.2",
         "ADR-010 accepted",
-        "grep -c '\\*\\*Status:\\*\\* Accepted' docs/decisions/ADR-010-…",
+        "grep -c '\\*\\*Status:\\*\\* Accepted' "
+        "docs/decisions/ADR-010-snowflake-sign-in-for-scripts.md",
         output_is(
             "grep -c '\\*\\*Status:\\*\\* Accepted' "
             "docs/decisions/ADR-010-snowflake-sign-in-for-scripts.md",
@@ -329,20 +359,28 @@ ROWS = [
     Row(
         "T5.2",
         "probe left nothing behind",
-        "SHOW OBJECTS / STAGES / FILE FORMATS LIKE 'ZZ_PROBE%'",
+        "; ".join(SHOW_CHECKS),
         probe_cleanup,
     ),
     Row(
         "T5.3",
         "grants saved to .private/ by this run",
-        "test -s; find -newer .private/.gate-p0-start",
+        "test -s .private/snowflake-access.md; "
+        "find .private/snowflake-access.md -newer .private/.gate-p0-start | grep -c .",
         grants_written,
     ),
-    Row("T6.2", "ADR-005 records the Tableau method", "grep ADR-005 Result", adr005_result),
+    Row(
+        "T6.2",
+        "ADR-005 records the Tableau method",
+        'grep -c "_Filled at G0" docs/decisions/ADR-005-tableau-sign-in-order.md; '
+        "grep -cE '^- \\*\\*Method:\\*\\* (token|OAuth|key pair|own connector)' "
+        "docs/decisions/ADR-005-tableau-sign-in-order.md",
+        adr005_result,
+    ),
     Row(
         "T7.1",
         "CI green on the bootstrap and workspace PRs",
-        "gh pr checks (both PRs)",
+        "gh pr checks PR(chore/p0-t1-bootstrap); gh pr checks PR(chore/p0-t2-workspace)",
         prs_green("chore/p0-t1-bootstrap", "chore/p0-t2-workspace"),
     ),
     Row(
@@ -360,7 +398,7 @@ ROWS = [
     Row(
         "T7.4",
         "gitleaks 8.30.1, no leaks in the full history",
-        "gitleaks git --redact --no-banner .",
+        "gitleaks version; gitleaks git --redact --no-banner .",
         gitleaks,
     ),
     Row(
@@ -373,7 +411,10 @@ ROWS = [
         "T8.2",
         "session hook names the current phase",
         f'{SESSION} | grep -q "Current phase: $(cat docs/phases/CURRENT)"',
-        exits_zero(f'{SESSION} | grep -q "Current phase: $(cat docs/phases/CURRENT)"'),
+        exits_zero(
+            f'{SESSION} | grep -q "Current phase: $(cat docs/phases/CURRENT)"',
+            show=f'{SESSION} | grep "Current phase"',
+        ),
     ),
 ]
 SCAN = Row(
@@ -386,6 +427,14 @@ HAND = [
     ("T6.1", "Tableau Cloud shows the 3 probe rows (G0 hand check 1, done during T6)"),
     ("T8.3", "the north star appears after /clear (G0 hand check 2)"),
 ]
+
+
+def run_check(row: Row) -> tuple[bool, str]:
+    """Run one row; an unexpected error fails that row instead of stopping the gate."""
+    try:
+        return row.check()
+    except Exception as exc:  # the message may contain the account, so record only its type
+        return False, f"check raised {type(exc).__name__}"
 
 
 def write_report(rows: list[Row], started: dt.datetime, scan_done: bool) -> None:
@@ -439,14 +488,20 @@ def main() -> int:
     started = dt.datetime.now().astimezone()
     MARKER.parent.mkdir(exist_ok=True)
     MARKER.touch()
+    try:  # learn the live identifiers, so every recorded output can mask them
+        from scan_identifiers import read_identifiers
+
+        KNOWN.extend(read_identifiers())
+    except Exception:
+        pass  # no working connection yet: the pattern-based masking still applies
     rows = list(ROWS)
     for row in rows:
-        row.passed, row.output = row.check()
+        row.passed, row.output = run_check(row)
         print(f"{row.id} {'pass' if row.passed else 'fail'}  {row.criterion}", flush=True)
 
     SCAN.passed, SCAN.output = False, "not run yet"
     write_report([*rows, SCAN], started, scan_done=False)
-    SCAN.passed, SCAN.output = SCAN.check()
+    SCAN.passed, SCAN.output = run_check(SCAN)
     print(f"{SCAN.id} {'pass' if SCAN.passed else 'fail'}  {SCAN.criterion}")
     rows.append(SCAN)
     write_report(rows, started, scan_done=True)
