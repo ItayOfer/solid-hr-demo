@@ -80,7 +80,7 @@ def sh(cmd: str, timeout: int = 900) -> Run:
 
 def redact(text: str) -> str:
     """Mask anything that could identify the Snowflake account, and strip terminal colours."""
-    text = COLOUR.sub("", text)
+    text = COLOUR.sub("", text).replace(str(Path.home()), "~")
     text = SECRET_LINE.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}<set>", text)
     text = SNOWFLAKE_HOST.sub(lambda m: f"<set>.snowflakecomputing.{m.group(1)}", text)
     for value in KNOWN:
