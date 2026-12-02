@@ -2,6 +2,7 @@
 
 Newest first. One line per merged PR, decision, model override and gate: date and time, what happened, link.
 
+- 2026-12-02 22:15: P0 acceptance tests PR (tests first), closes #7, #8 and #9: [#12](https://github.com/ItayOfer/solid-hr-demo/pull/12) `test: P0 acceptance tests and make gate-p0`. Its first `make gate-p0` run fails as designed.
 - 2026-12-02 21:50: Python workspace PR, closes #2: [#11](https://github.com/ItayOfer/solid-hr-demo/pull/11) `chore: Python workspace skeleton with uv, ruff and pytest`.
 - 2026-12-02 21:35: Bootstrap PR opened, closes #1: [#10](https://github.com/ItayOfer/solid-hr-demo/pull/10) `chore: bootstrap repository rules, process and guards`.
 - 2026-12-02 21:25: `main` and `dev` created (P0-T1 Part A, after Itay's OK); milestones P0 to P6, labels, and issues #1 to #9 for the P0 tasks.

@@ -23,6 +23,12 @@ jobs:
           fetch-depth: 0
       - name: Nothing private or secret is tracked
         run: bash scripts/guards/check-tracked.sh
+      - name: Guard and session-hook tests (P0-T7, P0-T8)
+        run: |
+          bash scripts/guards/test-pre-commit.sh
+          bash scripts/guards/test-guard-bash.sh
+          bash scripts/hooks/session-context.sh | grep -q "Traceability"
+          bash scripts/hooks/session-context.sh | grep -q "Current phase: $(cat docs/phases/CURRENT)"
       - name: Install gitleaks (pinned version, checksum verified)
         run: |
           curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
