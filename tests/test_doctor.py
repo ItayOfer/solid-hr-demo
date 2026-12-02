@@ -14,6 +14,9 @@ import pytest
 # Fake values that stand in for secrets; they are not credentials.
 SECRET_TOKEN = "MARKER-SECRET-TOKEN-3f9a"  # gitleaks:allow
 SECRET_ENV = "MARKER-SECRET-ENV-77c1"  # gitleaks:allow
+# Account details are not secrets, but they must not appear either (AGENTS.md).
+ACCOUNT = "MARKERACCOUNT42"
+USER = "MARKERUSER42"
 
 # Fake tools: each is a tiny shell script on a PATH that holds nothing else.
 TOOLS = {
@@ -43,7 +46,7 @@ def make_home(tmp: Path, connection: str = "solid_hr") -> Path:
     home = tmp / "home"
     (home / ".snowflake").mkdir(parents=True)
     (home / ".snowflake" / "connections.toml").write_text(
-        f'[{connection}]\naccount = "acct"\nuser = "someone"\ntoken = "{SECRET_TOKEN}"\n'
+        f'[{connection}]\naccount = "{ACCOUNT}"\nuser = "{USER}"\ntoken = "{SECRET_TOKEN}"\n'
     )
     return home
 
@@ -60,21 +63,21 @@ def make_project(tmp: Path) -> Path:
     return project
 
 
-def run_doctor(capsys: pytest.CaptureFixture[str], **kwargs: object) -> tuple[int, list[str]]:
+def run_doctor(capfd: pytest.CaptureFixture[str], **kwargs: object) -> tuple[int, list[str]]:
     import doctor  # scripts/doctor.py, on the path through pytest's `pythonpath`
 
     code = doctor.main(**kwargs)
-    captured = capsys.readouterr()
+    captured = capfd.readouterr()  # file-level capture: also catches what the tools print
     everything = captured.out + captured.err
-    assert SECRET_TOKEN not in everything
-    assert SECRET_ENV not in everything
+    for value in (SECRET_TOKEN, SECRET_ENV, ACCOUNT, USER):
+        assert value not in everything
     return code, captured.out.splitlines()
 
 
 @NOT_BUILT
-def test_all_present(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_all_present(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     code, lines = run_doctor(
-        capsys, home=make_home(tmp_path), project=make_project(tmp_path), path=make_path(tmp_path)
+        capfd, home=make_home(tmp_path), project=make_project(tmp_path), path=make_path(tmp_path)
     )
     assert code == 0
     assert len(lines) == 8
@@ -82,9 +85,9 @@ def test_all_present(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
 
 
 @NOT_BUILT
-def test_tool_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_tool_missing(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     code, lines = run_doctor(
-        capsys,
+        capfd,
         home=make_home(tmp_path),
         project=make_project(tmp_path),
         path=make_path(tmp_path, missing=("gitleaks",)),
@@ -94,9 +97,9 @@ def test_tool_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
 
 
 @NOT_BUILT
-def test_connection_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_connection_missing(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     code, lines = run_doctor(
-        capsys,
+        capfd,
         home=make_home(tmp_path, connection="some_other_connection"),
         project=make_project(tmp_path),
         path=make_path(tmp_path),

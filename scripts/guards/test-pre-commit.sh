@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Shows that .githooks/pre-commit blocks what it must, in a throwaway repository.
 set -uo pipefail
+# Never act on the caller's repository through inherited git variables.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR GIT_NAMESPACE
 root="$(git rev-parse --show-toplevel)"
 
 tmp="$(mktemp -d)" || { echo "mktemp failed" >&2; exit 1; }

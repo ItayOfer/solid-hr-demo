@@ -2,6 +2,8 @@
 # Feeds the Claude Code Bash guard sample commands and checks it blocks (exit 2) or allows (exit 0) each.
 # The commands are only passed to the guard as JSON on stdin; none of them is run.
 set -uo pipefail
+# Never act on the caller's repository through inherited git variables.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR GIT_NAMESPACE
 root="$(git rev-parse --show-toplevel)"
 guard="$root/scripts/hooks/guard-bash.sh"
 
@@ -57,10 +59,21 @@ check 2 'git config core.hooksPath /dev/null'
 check 2 'git config --unset core.hooksPath'
 check 2 'cat ".env"'
 check 2 'cat .env.local'
+# Found by the reviewer on the acceptance PR (#12).
+check 2 'git config core.hookspath /dev/null'
+check 2 'git config set core.hooksPath /dev/null'
+check 2 'git config unset core.hooksPath'
+check 2 'git config --remove-section core'
+check 2 'git add -Af .private/x'
+check 2 'git show HEAD:.env'
 
 # Allowed (exit 0)
 check 0 'git config core.hooksPath'
 check 0 'git config --get core.hooksPath'
+check 0 'git config core.hooksPath 2>/dev/null'
+check 0 'git check-ignore -q .env'
+check 0 'git commit -m "handle the -name flag"'
+check 0 'git status --short'
 check 0 'grep ALLOW_PROTECTED_COMMIT .githooks/pre-commit'
 check 0 'git push -u origin feat/p0-t3-doctor'
 check 0 'git push --force-with-lease origin feat/p0-t3-doctor'
