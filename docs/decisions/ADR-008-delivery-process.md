@@ -1,0 +1,36 @@
+# ADR-008 Delivery like a real product
+
+- **Status:** Accepted (amended 2026-12-02 with the P0 exceptions and the hook scripts' location; approved by Itay)
+- **Date:** 2026-12-02
+- **Decided by:** Itay
+- **Serves:** how every requirement is delivered and shown
+
+## Context
+
+The reviewers will look at how the work was done, not only the result. Agents build most of the code, so the process must keep them on task and leave a readable trail.
+
+## Decision
+
+- One issue per task, from the phase spec, with acceptance criteria and requirement IDs; one milestone per phase.
+- One branch and one PR per task into `dev`, squash-merged after CI, the reviewer agent and Itay's OK.
+- One release PR from `dev` into `main` per phase gate, tagged `v0.1.0` … `v1.0.0`.
+- Conventional commits; CHANGELOG from PR titles; concise PRs from a template.
+- Tests first; phase transitions with a readiness check and an independent exit audit; gate reports committed.
+- AGENTS.md is the tool-neutral source of rules; Claude Code configuration lives only in `.claude/`. The hook scripts it calls live in `scripts/hooks/`, as plain shell any tool can reuse.
+
+### P0 exceptions to tests first
+
+P0 builds the process itself, so four tasks come before their tests: T1 (the repository) and T2 (the Python workspace), because the tests need both to run; and T7 (CI and guards) and T8 (session hook), whose code the handoff pack already contains and the bootstrap PR ships. The bootstrap PR also makes three small changes to T7's code that the lead's review found: a pinned gitleaks scan over the full history, `uv sync --locked`, and a guard on the pre-commit hook's escape hatch. Their tests follow in the acceptance PR. T7 and T8 also share PRs instead of having their own: their code ships in the bootstrap PR, and the acceptance PR, which carries their tests, closes their issues. Everything else in P0 follows the rule: `make gate-p0` and the unit tests are merged before T3 to T6.
+
+Two more P0 exceptions:
+
+- The initial commit that creates `main` (only `.gitignore`) is made on `main`, once, after Itay's OK, before the pre-commit hook is enabled.
+- G0 hand check 1 (Tableau shows the probe table) is done during P0-T6, before `make gate-p0` runs, because the probe table must be dropped before the gate's cleanup check. Itay's confirmation is recorded in ADR-005, the T6 PR and the journal.
+
+## Why
+
+It costs minutes per phase, keeps agents from drifting, and the PR history becomes part of what reviewers see.
+
+## At scale
+
+Branch protection and required checks, CODEOWNERS, and deploy environments.
