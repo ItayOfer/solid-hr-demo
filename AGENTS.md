@@ -7,7 +7,7 @@ Rules for any coding agent working in this repository. Claude Code loads this fi
 A demo environment for Solid's HR analytics home assignment, built like a small product.
 
 - `packages/hr_datagen`: simulates a fictional company ("Parcelo") and writes the files its source systems would export.
-- `pipeline/`: a dbt project that models the data in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, inside `TEST_SNADBOX.ASSIGNMENT_ITAY`.
+- `pipeline/`: a dbt project that models the data in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, inside `TEST_SANDBOX.ASSIGNMENT_ITAY`.
 - Tableau Cloud: one published extract on the marts and exactly two dashboards, built by Itay.
 - `packages/semantic_mcp`: the reusable part. It reads what a client already has (warehouse metadata, dbt code, the Tableau workbook, an approved glossary, optionally query history), drafts a semantic layer, lets a human certify it, and serves the certified layer to any agent over MCP.
 - `evals/`: proves the agent matches the dashboards exactly and handles questions beyond them.
@@ -22,7 +22,7 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 
 ## Hard rules
 
-- **Stay inside `TEST_SNADBOX.ASSIGNMENT_ITAY`.** Never create, alter or drop anything elsewhere in Snowflake. Never create users, roles or warehouses. A statement that changes Itay's own user (a token, a public key) is run by Itay himself; an agent may only write it out for him.
+- **Stay inside `TEST_SANDBOX.ASSIGNMENT_ITAY`.** Never create, alter or drop anything elsewhere in Snowflake. Never create users, roles or warehouses. A statement that changes Itay's own user (a token, a public key) is run by Itay himself; an agent may only write it out for him.
 - **No credentials anywhere they could leak.** Not in tracked files, commits, logs, chat, issues, PRs or memory. Snowflake connects through the named connection `solid_hr` in `~/.snowflake/connections.toml`. Tableau and Anthropic secrets come from `.env` (git-ignored). Never open or print either file's contents; check only that the keys exist.
 - **No account identifiers in committed files.** Gate reports, decision records, PRs and issues name only the database, the schema and the sign-in method. The Snowflake user, role, warehouse and account appear as `<set>`: scripts that write reports put `<set>` in their place, and the gate's identifier scan checks the account identifiers.
 - **Never commit anything under `.private/`.** Reviewer emails, account details and the working plan live only there.

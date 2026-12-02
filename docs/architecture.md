@@ -13,7 +13,7 @@ Names below are drafts until gates G2 (data model) and G3 (metric definitions). 
 - The generator simulates the company day by day with a fixed seed and writes the files its source systems would export: an HR system export, a time-clock log and a leave-system export (CSV), plus `truth.json` with the planted facts.
 - The same seed always produces byte-identical files.
 
-## 2. Snowflake (`pipeline/`, `TEST_SNADBOX.ASSIGNMENT_ITAY`)
+## 2. Snowflake (`pipeline/`, `TEST_SANDBOX.ASSIGNMENT_ITAY`)
 
 One schema, layers marked by prefixes (ADR-007):
 

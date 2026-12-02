@@ -19,7 +19,7 @@ Before anything else:
 While working:
 
 - Stay inside the paths your card and brief allow. You are read-only: never edit files.
-- Never spawn agents, never touch `.private/` contents in tracked files, never open or print secrets, never act outside `TEST_SNADBOX.ASSIGNMENT_ITAY`.
+- Never spawn agents, never touch `.private/` contents in tracked files, never open or print secrets, never act outside `TEST_SANDBOX.ASSIGNMENT_ITAY`.
 - If the task needs something only Itay can provide (`docs/process/needs-from-you.md`), stop and tell the lead.
 
 When you finish, report to the lead in this shape:
