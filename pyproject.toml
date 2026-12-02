@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "HR analytics demo: Snowflake, two Tableau dashboards, and an agent over a certified semantic layer."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+# The workspace packages, so a plain `uv sync` or `uv run` installs them too.
+dependencies = ["hr-datagen", "semantic-mcp"]
+
+[tool.uv.sources]
+hr-datagen = { workspace = true }
+semantic-mcp = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -27,6 +32,10 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.format]
+# Format Python only; code snippets inside the docs are not checked.
+exclude = ["*.md"]
 
 [tool.pytest.ini_options]
 addopts = ["--strict-markers"]
