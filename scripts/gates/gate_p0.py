@@ -20,6 +20,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sfconn import ROOT, connect  # noqa: E402
@@ -83,7 +84,9 @@ def redact(text: str) -> str:
     text = COLOUR.sub("", text).replace(str(Path.home()), "~")
     text = SECRET_LINE.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}<set>", text)
     text = SNOWFLAKE_HOST.sub(lambda m: f"<set>.snowflakecomputing.{m.group(1)}", text)
-    for value in KNOWN:
+    text = re.sub(r"\?[^\s)]*", "?<set>", text)  # URL query strings carry the role and warehouse
+    text = re.sub(r"'[^'\n]*'", "'<set>'", text)  # Snowflake quotes role and object names
+    for value in sorted(KNOWN, key=len, reverse=True):
         text = re.sub(re.escape(value), "<set>", text, flags=re.IGNORECASE)
     return text
 
@@ -91,6 +94,12 @@ def redact(text: str) -> str:
 def short(text: str, lines: int = 6) -> str:
     kept = [line[:160] for line in redact(text).strip().splitlines()[-lines:]]
     return "\n".join(kept) if kept else "(no output)"
+
+
+def live_names(conn: Any) -> list[str]:
+    """The signed-in user, role and warehouse, so redact() can mask them anywhere."""
+    row = conn.cursor().execute("select current_user(), current_role(), current_warehouse()")
+    return [str(v) for v in row.fetchone() if v]
 
 
 def pr_number(branch: str) -> str:
@@ -488,10 +497,12 @@ def main() -> int:
     started = dt.datetime.now().astimezone()
     MARKER.parent.mkdir(exist_ok=True)
     MARKER.touch()
-    try:  # learn the live identifiers, so every recorded output can mask them
+    try:  # learn the live identifiers and names, so every recorded output can mask them
         from scan_identifiers import read_identifiers
 
         KNOWN.extend(read_identifiers())
+        with connect() as conn:
+            KNOWN.extend(live_names(conn))
     except Exception:
         pass  # no working connection yet: the pattern-based masking still applies
     rows = list(ROWS)
