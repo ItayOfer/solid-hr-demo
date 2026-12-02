@@ -31,7 +31,7 @@ It is the simplest option that works unattended: no key files to manage, nothing
 
 ## Known limits
 
-- The token expires about 30 days after 2 December 2026. If the interview falls later, Itay creates a new one in Snowsight and replaces the `token` line; nothing else changes.
+- The token expires about 30 days after 2 December 2026. If the interview falls later, Itay creates a new one in Snowsight and replaces the `token` line, and also updates the password saved in Tableau Cloud's Snowflake connection, which uses the same token (ADR-005).
 - It signs in as Itay, with his assignment role. The agent's read-only rules are enforced by our MCP server, not by Snowflake (`docs/architecture.md`; tested at gate G7).
 
 ## At scale
