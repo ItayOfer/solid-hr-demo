@@ -20,7 +20,7 @@ check-tracked: ## Fail if anything private or secret is tracked
 	bash scripts/guards/check-tracked.sh
 
 doctor: ## Check tools and configuration (never prints secrets)
-	$(call pending,P0-T3)
+	uv run python scripts/doctor.py
 
 lint: ## Ruff lint and format check
 	uv run ruff check .

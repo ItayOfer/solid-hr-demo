@@ -1,7 +1,7 @@
 """Acceptance tests for P0-T3 `make doctor` (docs/phases/P0.md).
 
-Written before the code exists, so each test is marked as an expected failure (strict). The T3 PR
-removes the marks; a test that passes before the code exists makes CI fail and gets rewritten.
+They were committed before the code, marked as expected failures (strict); the T3 PR that built
+scripts/doctor.py removed the marks.
 
 `doctor` is imported inside each test, so a missing module fails the test instead of the collection.
 The fake `.env` and connection file hold marker secrets; no test may ever see them in the output.
@@ -26,8 +26,6 @@ TOOLS = {
     "node": 'echo "v22.11.0"',
     "gitleaks": 'echo "8.30.1"',
 }
-
-NOT_BUILT = pytest.mark.xfail(strict=True, reason="P0-T3: scripts/doctor.py is not built yet")
 
 
 def make_path(tmp: Path, missing: tuple[str, ...] = ()) -> str:
@@ -74,7 +72,6 @@ def run_doctor(capfd: pytest.CaptureFixture[str], **kwargs: object) -> tuple[int
     return code, captured.out.splitlines()
 
 
-@NOT_BUILT
 def test_all_present(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     code, lines = run_doctor(
         capfd, home=make_home(tmp_path), project=make_project(tmp_path), path=make_path(tmp_path)
@@ -84,7 +81,6 @@ def test_all_present(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     assert all(line.split()[0] in {"ok", "warn"} for line in lines)
 
 
-@NOT_BUILT
 def test_tool_missing(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     code, lines = run_doctor(
         capfd,
@@ -96,7 +92,6 @@ def test_tool_missing(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None
     assert any(line.startswith("fail") and "gitleaks" in line for line in lines)
 
 
-@NOT_BUILT
 def test_connection_missing(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     code, lines = run_doctor(
         capfd,
