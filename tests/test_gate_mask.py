@@ -53,3 +53,18 @@ def test_learns_live_names_and_masks_them_anywhere() -> None:
     text = gate_p0.redact(f"signed in as {USER.lower()} with {ROLE} on {WAREHOUSE}")
     for value in (USER, ROLE, WAREHOUSE):
         assert value.lower() not in text.lower()
+
+
+def test_sf_ping_masks_sign_in_errors() -> None:
+    """scripts/sf/ping.py prints a failed sign-in as one masked line (deferred from #17)."""
+    from sf import ping
+
+    error = RuntimeError(
+        "error sending request for url (https://zz9.east-us-2.azure.snowflakecomputing.com"
+        f"/session/v1/login-request?warehouse={WAREHOUSE}&roleName={ROLE}): "
+        f"Role '{ROLE}' specified in the connect string is not granted"
+    )
+    text = ping.masked(error)
+    for value in (ROLE, WAREHOUSE, "zz9"):
+        assert value not in text
+    assert text.startswith("RuntimeError: ")
