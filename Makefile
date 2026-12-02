@@ -36,7 +36,7 @@ sf-probe: ## Probe what we may do inside ASSIGNMENT_ITAY, then clean up
 	uv run python scripts/sf/probe.py
 
 sf-probe-tableau: ## Create or drop the Tableau probe table (ACTION=create|drop)
-	$(call pending,P0-T6)
+	uv run python scripts/sf/probe_tableau.py $(ACTION)
 
 scan-identifiers: ## Fail if a Snowflake account identifier appears anywhere public
 	uv run python scripts/gates/scan_identifiers.py
