@@ -2,6 +2,8 @@
 
 Newest first. One line per merged PR, decision, model override and gate: date and time, what happened, link.
 
+- 2026-12-02 23:51: `make gate-p0` on `docs/p0-close`: PASS, 29 of 29 automated rows. [P0 gate report](phases/P0-gate.md)
+- 2026-12-02 23:48: G0 hand check 2 passed: after `/clear` in a fresh session, the session quoted the context header, `Current phase: P0` and the traceability heading. In the desktop app the start-up hook's output reaches the session's context but isn't shown on screen, so it was checked by asking.
 - 2026-12-02 23:58: Gate report shows enough evidence for every row (found by the P0 exit audit), closes #24: [#25](https://github.com/ItayOfer/solid-hr-demo/pull/25) `fix(gates): show enough evidence for every gate row`.
 - 2026-12-02 23:45: Gate report masks the live user, role and warehouse names, closes #19: [#22](https://github.com/ItayOfer/solid-hr-demo/pull/22) `fix(gates): mask live user, role and warehouse names`.
 - 2026-12-02 23:35: Tableau connection test PR, ADR-005 result recorded, N3 provided, closes #6: [#21](https://github.com/ItayOfer/solid-hr-demo/pull/21) `feat(sf): Tableau connection test (P0-T6)`.
