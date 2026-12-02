@@ -31,8 +31,18 @@ HOST = re.compile(r"[A-Za-z0-9_.-]+\.snowflakecomputing\.(com|cn)", re.IGNORECAS
 CSV = "id,name\n1,alpha\n2,beta\n3,gamma\n"
 
 
+MASK: list[str] = []  # the live user, role and warehouse, once signed in
+
+
 def short_error(exc: Exception) -> str:
-    return HOST.sub("<account>", str(exc).replace("\n", " "))[:160]
+    """The error, with the account host, URL query strings, quoted names and the live user, role
+    and warehouse masked, so a failing run can't put them into a committed gate report."""
+    text = HOST.sub("<account>", str(exc).replace("\n", " "))
+    text = re.sub(r"\?\S*", "?<masked>", text)
+    text = re.sub(r"'[^']*'", "'<masked>'", text)
+    for value in MASK:
+        text = re.sub(re.escape(value), "<set>", text, flags=re.IGNORECASE)
+    return text[:160]
 
 
 class Probe:
@@ -90,15 +100,19 @@ class Probe:
             f"COMMENT ON COLUMN {TABLE}.name IS 'A probe value'",
             f"COMMENT ON VIEW {VIEW} IS 'P0 privilege probe view; dropped by the probe'",
         ]
-        self.step(name, ";\n".join(statements[:1]), needs=needs)
-        if self.results[name] == "allowed":
-            for sql in statements[1:]:
-                try:
-                    self.cur.execute(sql)
-                except Exception as exc:
-                    self.results[name] = "refused"
-                    print(f"{name}: refused on a later statement ({short_error(exc)})")
-                    break
+        if any(self.results.get(n) != "allowed" for n in needs):
+            self.results[name] = "skipped"
+            print(f"{name}: skipped (needs {', '.join(needs)})")
+            return
+        for sql in statements:  # all four must work; the step prints exactly one line
+            try:
+                self.cur.execute(sql)
+            except Exception as exc:
+                self.results[name] = "refused"
+                print(f"{name}: refused ({short_error(exc)})")
+                return
+        self.results[name] = "allowed"
+        print(f"{name}: allowed")
 
     def select(self) -> None:
         name = "select"
@@ -117,6 +131,19 @@ class Probe:
             return
         self.results[name] = "allowed" if count == 3 else "refused"
         print(f"{name}: {self.results[name]} ({count} rows through the view)")
+
+    def clear_leftovers(self) -> None:
+        """Before step 1, quietly drop anything an interrupted earlier run left behind."""
+        for kind, name in (
+            ("VIEW", VIEW),
+            ("TABLE", TABLE),
+            ("FILE FORMAT", FORMAT),
+            ("STAGE", STAGE),
+        ):
+            try:
+                self.cur.execute(f"DROP {kind} IF EXISTS {name}")
+            except Exception:
+                pass  # if dropping is refused, the probe's own drop step reports it
 
     def drop_all(self) -> None:
         """Always runs. Drops in dependency order; every drop must succeed for `drop` to pass."""
@@ -183,6 +210,12 @@ def main() -> int:
         csv_path = Path(tmp) / "zz_probe.csv"
         csv_path.write_text(CSV)
         probe = Probe(cur)
+        try:
+            live = cur.execute("select current_user(), current_role(), current_warehouse()")
+            MASK.extend(str(v) for v in live.fetchone() if v)
+        except Exception:
+            pass  # masking then falls back to hosts, query strings and quoted names
+        probe.clear_leftovers()
         try:
             probe.run(csv_path)
         finally:
