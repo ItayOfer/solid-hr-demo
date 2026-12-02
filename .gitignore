@@ -1,0 +1,49 @@
+# Private context: never pushed
+.private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+*.key
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# dbt
+pipeline/target/
+pipeline/dbt_packages/
+pipeline/logs/
+logs/
+
+# Generated data (regenerated from the seed; never committed)
+data/out/
+*.parquet
+*.hyper
+
+# Tableau downloads (screenshots and exports under tableau/ are committed)
+*.twbx
+tableau/downloads/
+
+# Claude Code local files
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Agent worktrees created by Claude Code
+.claude/worktrees/
