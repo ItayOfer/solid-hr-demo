@@ -7,6 +7,7 @@ credentials live only in ~/.snowflake/connections.toml, which this module never 
 from __future__ import annotations
 
 import os
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,12 @@ def connection_name(project: Path = ROOT) -> str:
 
 
 def connect() -> Any:
-    """A connector connection through the named connection; raises if sign-in fails."""
+    """A connector connection through the named connection; raises if sign-in fails.
+
+    The connector's FutureWarnings are silenced: they print local file paths into gate output.
+    """
     import snowflake.connector
 
-    return snowflake.connector.connect(connection_name=connection_name(), login_timeout=60)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FutureWarning)
+        return snowflake.connector.connect(connection_name=connection_name(), login_timeout=60)
