@@ -33,13 +33,18 @@ if has "${git_}push[^;&|]*[[:space:]](--force|-[A-Za-z]*f[A-Za-z]*)${end}" \
   || has "${git_}push[^;&|]*[[:space:]][\"${q}]?\+[^[:space:]]"; then
   block "force push. Use --force-with-lease on your own task branch if you must."
 fi
-# Never skip or switch off the pre-commit hook.
-if has "${git_}commit[^;&|]*[[:space:]](--no-verify|-[A-Za-z]*n[A-Za-z]*)${end}"; then
+# Never skip or switch off the pre-commit hook. Short flags may be combined (-nm); the letters
+# allowed beside n are git commit's own short flags, so a word like -name in a message passes.
+if has "${git_}commit[^;&|]*[[:space:]](--no-verify|-[apsvqiouzm]*n[apsvqiouzm]*)${end}"; then
   block "skipping the pre-commit hook (--no-verify)."
 fi
-if has 'core\.hooksPath=' \
-  || has "config[^;&|]*core\.hooksPath[[:space:]]+[^[:space:];&|]" \
-  || has "--unset[^;&|]*core\.hooksPath"; then
+# Changing core.hooksPath (any letter case, any git config form) switches the hook off; reading
+# it is fine. A value is anything after the key that is not a redirect such as 2>/dev/null.
+hasi() { printf '%s\n' "$cmd" | grep -Eiq -- "$1"; }
+if hasi 'core\.hookspath=' \
+  || hasi "config[^;&|]*core\.hookspath[[:space:]]+[^[:space:];&|<>0-9-]" \
+  || hasi "config[^;&|]*(--unset|--unset-all|--replace-all|--add|[[:space:]]set|[[:space:]]unset)[^;&|]*core\.hookspath" \
+  || hasi "config[^;&|]*(--remove-section|[[:space:]]remove-section|--rename-section|[[:space:]]rename-section)[[:space:]]+core${end}"; then
   block "changing core.hooksPath. The pre-commit guard stays on; make hooks sets it."
 fi
 # The pre-commit hook's escape hatch is Itay's alone. Block any assignment to it
@@ -48,14 +53,16 @@ if has '(^|[^A-Za-z0-9_])ALLOW_PROTECTED_COMMIT='; then
   block "setting ALLOW_PROTECTED_COMMIT. It is Itay's escape hatch, not an agent's."
 fi
 # Never read secrets into the conversation: .env, .env.<anything> except .env.example, and
-# anything under ~/.snowflake/.
-readers='(cat|less|more|head|tail|bat|grep|egrep|rg|sed|awk|strings|xxd|od|nl|git)'
+# anything under ~/.snowflake/. Readers are the file printers plus the git subcommands that print
+# file contents (git check-ignore or git status naming .env are fine).
+readers="(cat|less|more|head|tail|bat|grep|egrep|rg|sed|awk|strings|xxd|od|nl|${git_}(show|diff|grep|log|cat-file|blame|archive))"
+secret="[[:space:]/=~:\"${q}](\.snowflake/|\.env(\.[A-Za-z0-9_-]+)?${end})"
 plain="${cmd//.env.example/}"
-if printf '%s\n' "$plain" | grep -Eq -- "(^|[^A-Za-z0-9_-])${readers}([[:space:]][^;&|]*)?[[:space:]/=~\"${q}](\.snowflake/|\.env(\.[A-Za-z0-9_-]+)?${end})"; then
+if printf '%s\n' "$plain" | grep -Eq -- "(^|[^A-Za-z0-9_-])${readers}([[:space:]][^;&|]*)?${secret}"; then
   block "reading a secrets file. Check that keys exist with make doctor instead."
 fi
-# Never force-add private files.
-if has "${git_}add[^;&|]*[[:space:]](-f|--force)[[:space:]][^;&|]*\.private"; then
+# Never force-add private files (-f, --force, or -f combined with other flags such as -Af).
+if has "${git_}add[^;&|]*[[:space:]](--force|-[A-Za-z]*f[A-Za-z]*)[[:space:]][^;&|]*\.private"; then
   block "adding .private/ to git."
 fi
 exit 0
