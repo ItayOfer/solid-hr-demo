@@ -1,0 +1,40 @@
+[project]
+name = "solid-hr-demo"
+version = "0.1.0"
+description = "HR analytics demo: Snowflake, two Tableau dashboards, and an agent over a certified semantic layer."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+    # Used by the scripts in scripts/ (make doctor, sf-ping, sf-probe, gate checks).
+    "snowflake-connector-python>=3.14",
+]
+
+[tool.uv]
+# The root is a workspace, not a package; the packages live in packages/.
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+addopts = ["--strict-markers"]
+testpaths = ["packages", "tests"]
+# Lets tests/ import the scripts in scripts/ (for example `import doctor`).
+pythonpath = ["scripts"]
+markers = [
+    "snowflake: needs a Snowflake connection (skipped in CI)",
+    "tableau: needs Tableau Cloud (skipped in CI)",
+    "llm: calls a language model (skipped in CI)",
+]

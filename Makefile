@@ -23,10 +23,11 @@ doctor: ## Check tools and configuration (never prints secrets)
 	$(call pending,P0-T3)
 
 lint: ## Ruff lint and format check
-	$(call pending,P0-T2)
+	uv run ruff check .
+	uv run ruff format --check .
 
 test: ## Unit tests that need no Snowflake, Tableau or LLM
-	$(call pending,P0-T2)
+	uv run pytest -m "not snowflake and not tableau and not llm"
 
 sf-ping: ## Connect to Snowflake and print user, role, warehouse, schema
 	$(call pending,P0-T4)
