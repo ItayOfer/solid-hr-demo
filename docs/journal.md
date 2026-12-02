@@ -2,6 +2,7 @@
 
 Newest first. One line per merged PR, decision, model override and gate: date and time, what happened, link.
 
+- 2026-12-02 21:35: Bootstrap PR opened, closes #1: [#10](https://github.com/ItayOfer/solid-hr-demo/pull/10) `chore: bootstrap repository rules, process and guards`.
 - 2026-12-02 21:25: `main` and `dev` created (P0-T1 Part A, after Itay's OK); milestones P0 to P6, labels, and issues #1 to #9 for the P0 tasks.
 - 2026-12-02 21:20: P0 spec revised after the lead's review and five readiness checks by the phase-auditor (READY). ADR-008 amended (P0 exceptions, where hook scripts live) and AGENTS.md rules added (own-user statements, account identifiers, drafts, probe objects, journal per PR); approved by Itay. [P0.md](phases/P0.md), [ADR-008](decisions/ADR-008-delivery-process.md)
 - 2026-12-02: Plan agreed with Itay; handoff pack written (this repository's bootstrap).
