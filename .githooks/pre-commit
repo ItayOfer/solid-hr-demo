@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Enabled with `make hooks` (git config core.hooksPath .githooks).
+set -euo pipefail
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo detached)"
+if [[ ("$branch" == "main" || "$branch" == "dev") && "${ALLOW_PROTECTED_COMMIT:-}" != "1" ]]; then
+  echo "pre-commit: commits on '$branch' are not allowed. Use a task branch and a PR." >&2
+  exit 1
+fi
+
+# --diff-filter=d skips deletions, so `git rm --cached` on a leaked file still works.
+bad="$(git diff --cached --name-only --diff-filter=d | grep -E '^\.private/|(^|/)\.env($|\.)|\.(p8|pem|key)$' | grep -v '\.env\.example$' || true)"
+if [[ -n "$bad" ]]; then
+  echo "pre-commit: these files must never be committed:" >&2
+  echo "$bad" >&2
+  exit 1
+fi

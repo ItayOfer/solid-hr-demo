@@ -1,0 +1,39 @@
+# Agent roles
+
+Tool-neutral role cards. Any coding agent can play a role by reading its card and `AGENTS.md`. In Claude Code, each role also has an adapter in `.claude/agents/<role>.md` that sets its model, effort and tools.
+
+## Rules
+
+- Only the lead (the main session Itay talks to) spawns agents. Agents never spawn agents; the adapters deny them the Agent tool.
+- Each adapter sets a default model and effort. The lead may override them for one task and logs the override and reason in `docs/journal.md`.
+- Builders work in their own git worktree, on the task branch, inside the paths their card allows.
+- At most four agents run at once.
+
+## Roster
+
+| Role | Phases | Owns | Model | Effort | Access |
+| --- | --- | --- | --- | --- | --- |
+| Lead (main session) | All | Phase specs, issues, briefs, integration, journal, releases | Opus 5.5 | high; xhigh when planning a phase | Everything |
+| [phase-auditor](phase-auditor.md) | All, at entry and exit | Readiness check of each phase spec; exit audit with evidence for every criterion | Opus 5.5 | high | Read-only; runs tests and checks |
+| [reviewer](reviewer.md) | All | Every PR against its issue and AGENTS.md, without the builder's reasoning | Opus 5.5 | xhigh | Read-only; runs tests |
+| [data-engineer](data-engineer.md) | P1, P2 | Spec, ERD, generator, loader, dbt models and tests | Opus 5.5 | high | `spec/`, `packages/hr_datagen/`, `pipeline/`, `scripts/` |
+| [data-qa](data-qa.md) | P2 | Profile report, rates against benchmarks, three full employee histories for G5 | Sonnet 5.5 | medium | Read-only; runs queries; writes only under `docs/phases/` reports |
+| [semantic-engineer](semantic-engineer.md) | P3 | Introspection (warehouse, dbt, Tableau workbook), drafting, validation, SQL compiler | Opus 5.5 | high | `packages/semantic_mcp/` (core), `semantic/` |
+| [mcp-engineer](mcp-engineer.md) | P3 | MCP server, CLI, guardrails, packaging, README quickstart | Opus 5.5 | high | `packages/semantic_mcp/` (server, CLI), `README.md`, `.mcp.json` |
+| [tableau-guide](tableau-guide.md) | P1, P4 | Dashboard sketches, click-by-click build guide, calculated fields from the glossary, parity export | Sonnet 5.5 | high | `tableau/` |
+| [eval-author](eval-author.md) | P3 to P5 | Question sets, reference SQL and certified answers, from the story and glossary only | Sonnet 5.5 | high | `evals/`; never reads `semantic/` or `packages/semantic_mcp/` |
+| [docs-writer](docs-writer.md) | P6 | Summary doc, agent guide, README polish, interview deck draft | Sonnet 5.5 | medium | `docs/`, `deliverables/`, `README.md` |
+
+Opus goes where a mistake is expensive and subtle; Sonnet where the work is well specified.
+
+## Brief template (what the lead gives an agent)
+
+```
+Role: <role> (read docs/agents/<role>.md and AGENTS.md first)
+Task: #<issue> <title>  ·  Branch: <branch>  ·  Requirement IDs: <ids>
+Read: <files>
+You may change: <paths>
+Acceptance: <commands and expected results, copied from the issue>
+Done means: acceptance passes locally, PR opened from the template, nothing outside your paths changed.
+Do not: <anything specific to this task>
+```
