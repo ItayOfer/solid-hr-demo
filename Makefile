@@ -39,13 +39,13 @@ sf-probe-tableau: ## Create or drop the Tableau probe table (ACTION=create|drop)
 	$(call pending,P0-T6)
 
 scan-identifiers: ## Fail if a Snowflake account identifier appears anywhere public
-	$(call pending,P0-T9)
+	uv run python scripts/gates/scan_identifiers.py
 
 verify: ## All local checks, including Snowflake
 	$(call pending,P2)
 
 gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
-	$(call pending,P0-T9)
+	uv run python scripts/gates/gate_p0.py
 
 gate-p1: ## Gates G1-G4 checks
 	$(call pending,P1)
