@@ -2,7 +2,7 @@
 
 Newest first. One line per merged PR, decision, model override and gate: date and time, what happened, link.
 
-- 2026-12-03 00:15: Gate G0 passed: automated checks (29 of 29), exit audit, and Itay's three hand checks (hand check 3: Itay read the gate report). Closing PR [#27](https://github.com/ItayOfer/solid-hr-demo/pull/27) `docs: close P0 at gate G0`; `docs/phases/CURRENT` set to P1.
+- 2026-12-03 00:15: Gate G0 passed: automated checks (29 of 29), exit audit, and Itay's three hand checks (hand check 1 recorded at T6, hand check 2 accepted, hand check 3: Itay read the gate report). Closing PR [#27](https://github.com/ItayOfer/solid-hr-demo/pull/27) `docs: close P0 at gate G0`; `docs/phases/CURRENT` set to P1.
 - 2026-12-03 00:08: Final `make gate-p0` on `docs/p0-close`: PASS, 29 of 29 automated rows; the phase-auditor's exit audit: PASS. [P0 gate report](phases/P0-gate.md)
 - 2026-12-02 23:58: Gate report shows enough evidence for every row (found by the P0 exit audit), closes #24: [#25](https://github.com/ItayOfer/solid-hr-demo/pull/25) `fix(gates): show enough evidence for every gate row`.
 - 2026-12-02 23:51: First `make gate-p0` on `docs/p0-close`: PASS, 29 of 29 automated rows. The exit audit (phase-auditor) passed it, and found that the report kept too little output for three rows; fixed in #25 before the final run.

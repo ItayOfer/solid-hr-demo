@@ -16,4 +16,4 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 - feat(sf): Tableau connection test (P0-T6) (#21)
 - fix(gates): mask live user, role and warehouse names (#22)
 - fix(gates): show enough evidence for every gate row (#25)
-- docs: close P0 at gate G0 (this release's closing PR)
+- docs: close P0 at gate G0 (#27)
