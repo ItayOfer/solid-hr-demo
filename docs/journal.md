@@ -2,6 +2,7 @@
 
 Newest first. One line per merged PR, decision, model override and gate: date and time, what happened, link.
 
+- 2026-12-02 23:20: Privilege probe: all nine steps allowed in `TEST_SANDBOX.ASSIGNMENT_ITAY`, nothing left behind, closes #5: [#18](https://github.com/ItayOfer/solid-hr-demo/pull/18) `feat(sf): make sf-probe`.
 - 2026-12-02 23:10: `make sf-ping` and ADR-010 (Snowflake sign-in by programmatic access token), N1 provided, closes #4: [#17](https://github.com/ItayOfer/solid-hr-demo/pull/17) `feat(sf): make sf-ping and ADR-010`.
 - 2026-12-02 23:00: `make doctor` PR, closes #3: [#16](https://github.com/ItayOfer/solid-hr-demo/pull/16) `feat(doctor): check tools and configuration without printing secrets`.
 - 2026-12-02 22:55: Database name corrected to `TEST_SANDBOX` (the handoff pack had two letters swapped), confirmed by Itay during N1, closes #14: [#15](https://github.com/ItayOfer/solid-hr-demo/pull/15) `fix: the database is TEST_SANDBOX`.
