@@ -20,5 +20,20 @@ def test_long_output_keeps_its_start_and_end_and_says_what_was_cut() -> None:
     assert len(kept) < 40
 
 
+def test_cut_starts_just_above_eighteen_lines() -> None:
+    eighteen = "\n".join(f"line {n}" for n in range(1, 19))
+    nineteen = "\n".join(f"line {n}" for n in range(1, 20))
+    assert len(gate_p0.short(eighteen).splitlines()) == 18
+    assert "1 lines omitted" in gate_p0.short(nineteen)
+
+
+def test_omission_note_is_never_a_summary_row() -> None:
+    import re
+
+    text = "\n".join(f"T3.{n} pass  looks like a row" for n in range(1, 41))
+    notes = [e for e in gate_p0.short(text).splitlines() if "omitted" in e]
+    assert notes and not any(re.match(r"^T[1-9]\.[0-9]+ (pass|fail)", e) for e in notes)
+
+
 def test_empty_output_is_labelled() -> None:
     assert gate_p0.short("") == "(no output)"
