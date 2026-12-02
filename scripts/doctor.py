@@ -1,8 +1,11 @@
-"""`make doctor`: checks the tools and configuration this project needs. Never prints a secret.
+"""`make doctor`: checks the tools and configuration this project needs. Never prints a value.
 
-Prints one line per check, starting with `ok`, `warn` or `fail`, and exits 1 if any check fails.
-It reads only key names from .env and only connection names from ~/.snowflake/connections.toml, and
-it never opens a connection: whether Snowflake sign-in works is `make sf-ping`'s job.
+Prints exactly one line per check (8 lines), starting with `ok`, `warn` or `fail`, and exits 1 if
+any check fails. Tool versions are reduced to their version number; nothing else a tool prints is
+shown. From .env it reads key names and the connection name, which it uses but never prints; from
+~/.snowflake/connections.toml it reads only the connection names. It never opens a connection:
+whether Snowflake sign-in works is `make sf-ping`'s job. A check that breaks prints `fail` (Node
+only `warn`) instead of stopping the run.
 """
 
 from __future__ import annotations
@@ -14,11 +17,14 @@ import stat
 import subprocess
 import sys
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GITLEAKS_PINNED = "8.30.1"  # the version CI pins (.github/workflows/ci.yml)
+CONNECTION_KEY = "SNOWFLAKE_CONNECTION_NAME"
+VERSION = re.compile(r"\d+\.\d+(?:\.\d+)?")
 
 
 @dataclass
@@ -31,16 +37,33 @@ class Check:
         return f"{self.status:<4} {self.name}: {self.detail}"
 
 
+class Unreadable(Exception):
+    """A file exists but can't be read as text."""
+
+
 def env_keys(path: Path) -> dict[str, str]:
-    """Key names and values from a dotenv file. Values never leave this module."""
+    """Key names and values from a dotenv file, quotes removed. Values never leave this module."""
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise Unreadable(path.name) from exc
     keys: dict[str, str] = {}
-    for raw in path.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
+    for raw in text.splitlines():
+        entry = raw.strip()
+        if not entry or entry.startswith("#") or "=" not in entry:
             continue
-        key, _, value = line.partition("=")
-        keys[key.strip()] = value.strip()
+        key, _, value = entry.partition("=")
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        keys[key] = value
     return keys
+
+
+def version_of(text: str) -> str | None:
+    found = VERSION.search(text.splitlines()[0] if text.strip() else "")
+    return found.group(0) if found else None
 
 
 class Doctor:
@@ -48,6 +71,7 @@ class Doctor:
         self.home, self.project, self.path = home, project, path
 
     def run(self, tool: str, *args: str) -> subprocess.CompletedProcess[str] | None:
+        """None if the tool isn't on PATH. Raises OSError or TimeoutExpired if it can't run."""
         exe = shutil.which(tool, path=self.path)
         if exe is None:
             return None
@@ -55,17 +79,20 @@ class Doctor:
             [exe, *args],
             capture_output=True,
             text=True,
+            errors="replace",
             stdin=subprocess.DEVNULL,
             env={**os.environ, "PATH": self.path},
-            timeout=60,
+            timeout=30,
         )
 
     def tool(self, name: str, *args: str) -> Check:
         done = self.run(name, *args)
         if done is None:
             return Check("fail", name, "not found on PATH")
-        first = (done.stdout or done.stderr).strip().splitlines()
-        return Check("ok" if done.returncode == 0 else "fail", name, first[0] if first else "found")
+        if done.returncode != 0:
+            return Check("fail", name, f"exited {done.returncode}")
+        found = version_of(done.stdout)
+        return Check("ok", name, f"version {found}" if found else "found")
 
     def gh(self) -> Check:
         done = self.run("gh", "auth", "status")
@@ -87,12 +114,12 @@ class Doctor:
         done = self.run("node", "--version")
         if done is None:
             return Check("warn", "node", "not found; needed later for the MCP Inspector only")
-        found = re.match(r"v(\d+)", done.stdout.strip())
-        if found and int(found.group(1)) >= 22:
-            return Check("ok", "node", done.stdout.strip())
-        return Check(
-            "warn", "node", f"{done.stdout.strip() or 'unknown version'}; 22 or newer is advised"
-        )
+        found = version_of(done.stdout) if done.returncode == 0 else None
+        if found is None:
+            return Check("warn", "node", "version unknown; 22 or newer is advised")
+        if int(found.split(".")[0]) >= 22:
+            return Check("ok", "node", f"version {found}")
+        return Check("warn", "node", f"version {found}; 22 or newer is advised")
 
     def gitleaks(self) -> Check:
         done = self.run("gitleaks", "version")
@@ -100,52 +127,70 @@ class Doctor:
             return Check(
                 "fail", "gitleaks", "not found; run: brew install gitleaks && brew pin gitleaks"
             )
-        version = done.stdout.strip()
-        if version != GITLEAKS_PINNED:
-            return Check("warn", "gitleaks", f"{version}; CI pins {GITLEAKS_PINNED}")
-        return Check("ok", "gitleaks", version)
+        if done.returncode != 0:
+            return Check("fail", "gitleaks", f"exited {done.returncode}")
+        found = version_of(done.stdout)
+        if found != GITLEAKS_PINNED:
+            return Check(
+                "warn", "gitleaks", f"version {found or 'unknown'}; CI pins {GITLEAKS_PINNED}"
+            )
+        return Check("ok", "gitleaks", f"version {found}")
 
     def env_file(self) -> Check:
         example, env = self.project / ".env.example", self.project / ".env"
         if not env.exists():
             return Check("fail", ".env", "missing; run: cp .env.example .env")
-        missing = sorted(set(env_keys(example)) - set(env_keys(env))) if example.exists() else []
+        try:
+            have = set(env_keys(env))
+            need = set(env_keys(example)) if example.exists() else set()
+        except Unreadable as exc:
+            return Check("fail", ".env", f"{exc} can't be read as UTF-8 text")
+        missing = sorted(need - have)
         if missing:
             return Check("fail", ".env", f"missing keys: {', '.join(missing)}")
         return Check("ok", ".env", "has every key in .env.example (values not checked)")
 
     def connection(self) -> Check:
-        env = self.project / ".env"
-        name = (
-            env_keys(env).get("SNOWFLAKE_CONNECTION_NAME") if env.exists() else None
-        ) or "solid_hr"
-        conf = self.home / ".snowflake" / "connections.toml"
         label = "snowflake connection"
-        if not conf.exists():
-            return Check(
-                "fail", label, f"'{name}' missing: ~/.snowflake/connections.toml not found"
-            )
         try:
-            tables = tomllib.loads(conf.read_text())
-        except (tomllib.TOMLDecodeError, UnicodeDecodeError):
-            return Check("fail", label, "~/.snowflake/connections.toml can't be parsed")
+            name = env_keys(self.project / ".env").get(CONNECTION_KEY, "")
+        except Unreadable:
+            return Check("fail", label, f"can't read {CONNECTION_KEY} from .env")
+        if not name:
+            return Check("fail", label, f"{CONNECTION_KEY} is missing or empty in .env")
+        conf = self.home / ".snowflake" / "connections.toml"
+        if not conf.exists():
+            return Check("fail", label, "~/.snowflake/connections.toml not found")
+        try:
+            tables = tomllib.loads(conf.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            return Check("fail", label, "~/.snowflake/connections.toml can't be read")
         if name not in tables:
-            return Check("fail", label, f"'{name}' missing in ~/.snowflake/connections.toml")
+            return Check(
+                "fail", label, f"the one named by {CONNECTION_KEY} is not in connections.toml"
+            )
         if conf.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
-            return Check("warn", label, f"'{name}' found; file mode should be 600: chmod 600 it")
-        return Check("ok", label, f"'{name}' found (sign-in not tested; see make sf-ping)")
+            return Check("warn", label, "found, but connections.toml should be mode 600")
+        return Check("ok", label, f"the one named by {CONNECTION_KEY} is set up (sign-in: sf-ping)")
 
     def checks(self) -> list[Check]:
-        return [
-            self.tool("git", "--version"),
-            self.gh(),
-            self.tool("uv", "--version"),
-            self.python(),
-            self.node(),
-            self.gitleaks(),
-            self.env_file(),
-            self.connection(),
+        planned: list[tuple[str, str, Callable[[], Check]]] = [
+            ("git", "fail", lambda: self.tool("git", "--version")),
+            ("gh", "fail", self.gh),
+            ("uv", "fail", lambda: self.tool("uv", "--version")),
+            ("python 3.12", "fail", self.python),
+            ("node", "warn", self.node),
+            ("gitleaks", "fail", self.gitleaks),
+            (".env", "fail", self.env_file),
+            ("snowflake connection", "fail", self.connection),
         ]
+        results = []
+        for name, broken, check in planned:
+            try:
+                results.append(check())
+            except Exception as exc:  # one broken check never stops the others
+                results.append(Check(broken, name, f"could not check ({type(exc).__name__})"))
+        return results
 
 
 def main(home: Path | None = None, project: Path | None = None, path: str | None = None) -> int:
