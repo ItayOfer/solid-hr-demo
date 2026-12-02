@@ -27,7 +27,7 @@ from sfconn import ROOT, connect  # noqa: E402
 REPORT = ROOT / "docs" / "phases" / "P0-gate.md"
 MARKER = ROOT / ".private" / ".gate-p0-start"
 REPO = "ItayOfer/solid-hr-demo"
-SCHEMA = "TEST_SNADBOX.ASSIGNMENT_ITAY"
+SCHEMA = "TEST_SANDBOX.ASSIGNMENT_ITAY"
 SHOW_CHECKS = [
     f"SHOW OBJECTS LIKE 'ZZ_PROBE%' IN SCHEMA {SCHEMA}",
     f"SHOW STAGES LIKE 'ZZ_PROBE%' IN SCHEMA {SCHEMA}",

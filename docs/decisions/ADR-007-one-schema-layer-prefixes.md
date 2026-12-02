@@ -7,7 +7,7 @@
 
 ## Context
 
-Solid gave us one database and one schema, `TEST_SNADBOX.ASSIGNMENT_ITAY`. A layered model usually uses separate schemas per layer, and we likely can't create schemas or roles elsewhere.
+Solid gave us one database and one schema, `TEST_SANDBOX.ASSIGNMENT_ITAY`. A layered model usually uses separate schemas per layer, and we likely can't create schemas or roles elsewhere.
 
 ## Options
 
