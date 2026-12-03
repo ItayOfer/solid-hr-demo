@@ -48,6 +48,7 @@ SOUTH_SETTLING_QUITS = 0.026  # South after the wave, until the 2026 fact window
 # The most any month at South may lose to resignations once it settles (hourly workers),
 # while it settles (April to June 2025) and after its planner (from July 2025).
 SOUTH_CAP_SETTLING, SOUTH_CAP_SETTLED = 0.05, 0.034
+WAVE_CAP = 0.12  # South's wave months: shared out by season, none above 12%
 PEAK_STAFFING = {10: 0.004, 11: 0.01, 12: 0.01}  # fulfilment staffing for the peak, by month
 HIRING_LAG = 18  # openings unfilled at a month end, about, across the company
 # How resignations, dismissals and promotions fall over the year (1 is an average month).
@@ -115,6 +116,11 @@ def pct_e4(old: int, new: int) -> int:
     diff = new - old
     sign = -1 if diff < 0 else 1
     return sign * ((2 * abs(diff) * 10000 + old) // (2 * old))
+
+
+def on_half(old: int, new: int) -> bool:
+    """True when (new - old) / old is exactly halfway between two 4-decimal values."""
+    return (2 * abs(new - old) * 10000) % (2 * old) == old
 
 
 def months_apart(start: dt.date, end: dt.date) -> int:
@@ -359,6 +365,7 @@ class Careers:
         self.holidays = D.public_holidays()
         self.wave_quitters: list[Person] = []
         self.pipeline: dict[str, list[dt.date]] = {d: [] for d in self.dept_ids}
+        self.support_moves: list[int] = []  # pay changes (ten-thousandths) of support-to-AI moves
         # Denominators per window key and month: expected (from a dry run) and realized.
         self.expected: dict[Any, dict[dt.date, float]] | None = None
         self.realized: dict[Any, dict[dt.date, float]] = {}
@@ -552,10 +559,17 @@ class Careers:
         return _round_salary(job.pay * factor)
 
     def raised(self, person: Person, rate: float) -> int:
+        """New pay after a raise, in cents, never one whose change as a fraction of yearly
+        pay sits exactly halfway between two 4-decimal values: engines that round a decimal
+        and those that divide in floating point would then disagree on pay_change_pct."""
         old = person.base_pay()
         if person.hourly:
-            return _round_rate(old * (1 + rate))
-        return _round_salary(old * (1 + rate))
+            new, step, hours = _round_rate(old * (1 + rate)), 1, HOURS_PER_YEAR
+        else:
+            new, step, hours = _round_salary(old * (1 + rate)), 10000, 1
+        while new != old and on_half(old * hours, new * hours):
+            new += step
+        return new
 
     def toward_band(self, person: Person, job: Job, day: dt.date, low: float, high: float) -> float:
         """A raise that moves pay toward the new job's band. Each raise gets its own ceiling
@@ -791,12 +805,13 @@ class Careers:
         for dept in self.dept_ids:
             if dept in growing or dept == "executive":
                 self.plan[dept] = [planned(dept, g, m) for m in range(n)]
-                if FAMILY[dept] not in ("fulfilment", "executive") and self.plan[dept][0] >= 30:
-                    # Finance re-plans the larger office teams by a person now and then.
+                if FAMILY[dept] not in ("fulfilment", "executive") and self.plan[dept][0] >= 10:
+                    # Finance re-plans the office teams by a person now and then (two for large).
+                    reach = 2 if self.plan[dept][0] >= 30 else 1
                     walk = 0
                     for m in range(n - 1):
                         if self.noise.random() < 0.3:
-                            walk = max(-2, min(2, walk + self.noise.choice((-1, 1))))
+                            walk = max(-reach, min(reach, walk + self.noise.choice((-1, 1))))
                         self.plan[dept][m] += walk
             elif dept == "ai_automation":
                 b = departments[dept]["headcount_end"]
@@ -840,6 +855,10 @@ class Careers:
                         (SOUTH_CAP_SETTLING if m < calm_from else SOUTH_CAP_SETTLED) * e
                         for m, e in zip(span, expected, strict=True)
                     ]
+            elif key == calm_key and span == self.wave_months and expected is not None:
+                # The wave runs through both months: its exact total shared by season, with a
+                # little scatter, never drawn so one month carries it.
+                caps = [WAVE_CAP * e for e in expected]
             return Window(span, rate, mix, noise, expected, caps)
 
         def runs(covered: list[tuple[list[dt.date], float]], default) -> list[tuple]:
@@ -1019,6 +1038,19 @@ class Careers:
             and p.planned_exit is None
         ]
 
+    def balanced_weights(self, people: list[Person], month: dt.date) -> list[float]:
+        """Exit weights by tenure within each department, scaled so each department's share
+        of the segment's leavers follows its size: a stable team still loses people."""
+        weights = [self.exit_weight(p, month) for p in people]
+        totals: dict[str, list[float]] = {}
+        for p, w in zip(people, weights, strict=True):
+            entry = totals.setdefault(p.dept, [0.0, 0.0])
+            entry[0] += w
+            entry[1] += 1
+        return [
+            w * totals[p.dept][1] / totals[p.dept][0] for p, w in zip(people, weights, strict=True)
+        ]
+
     def exit_weight(self, person: Person, month: dt.date) -> float:
         years = (month - person.hire).days / 365.25
         if years < 0.5:
@@ -1151,9 +1183,7 @@ class Careers:
             if seg == key_seg and month in self.key_team_quits:
                 chosen = self.wave(month, last, people, n, protected)
             else:
-                chosen = _weighted_pick(
-                    rng, people, [self.exit_weight(p, month) for p in people], n
-                )
+                chosen = _weighted_pick(rng, people, self.balanced_weights(people, month), n)
                 for p in chosen:
                     self.plan_exit(p, month, last, True, False)
             window.record(len(chosen))
@@ -1170,7 +1200,7 @@ class Careers:
                 people = [p for p in people if not p.heavy]
             window = self.window_for("dismissal", seg, month)
             n = window.draw(rng, month, counts[seg])
-            chosen = _weighted_pick(rng, people, [self.exit_weight(p, month) for p in people], n)
+            chosen = _weighted_pick(rng, people, self.balanced_weights(people, month), n)
             for p in chosen:
                 self.plan_exit(p, month, last, False, False)
             window.record(len(chosen))
@@ -1227,7 +1257,11 @@ class Careers:
                 # Time to fill: this month, next or the one after. Small teams fill fast:
                 # teams under 20 within the month, or a single opening would be over 5%.
                 if planned < 20:
-                    odds = (1.0, 0.0, 0.0)
+                    # A small team (10 or more) carries at most one vacancy at a time, for a
+                    # month or two, when replacing a leaver; new positions start in their month.
+                    carried = any(d > D.month_end(month) for d in self.pipeline[dept])
+                    can_wait = planned >= 10 and i >= growth and not carried
+                    odds = (0.25, 0.5, 0.25) if can_wait else (1.0, 0.0, 0.0)
                 elif planned < 30:
                     odds = (0.85, 0.15, 0.0)
                 else:
@@ -1455,6 +1489,17 @@ class Careers:
         if raise_ is None:
             raise_ = self.toward_band(person, job, day, 0.04, 0.20)
         amount = self.raised(person, raise_)
+        if source == "customer_support":
+            # The support-to-AI fact is the average of these changes: keep it off an exact
+            # 4-decimal half, where summing in another order would round it the other way.
+            old = person.annualized()
+            while True:
+                change = pct_e4(old, amount)
+                total = sum(self.support_moves) + change
+                if (2 * total) % (2 * (len(self.support_moves) + 1)) != len(self.support_moves) + 1:
+                    break
+                amount += 10000
+            self.support_moves.append(change)
         if first:
             self.move(person, "ai_automation", job, "head")
             self.heads["ai_automation"] = person

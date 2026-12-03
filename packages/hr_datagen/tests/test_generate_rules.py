@@ -872,3 +872,36 @@ def test_south_settles_after_its_planner() -> None:
     )
     high = [(m, round(float(v), 4)) for m, v in found if v > 0.04]
     assert not high, f"South months that read like a second wave: {high}"
+
+
+def test_south_wave_runs_through_both_months() -> None:
+    _, run = generated()
+    rate = (
+        "sum(case when is_voluntary_exit then 1 else 0 end)"
+        " / ((sum(case when is_active_at_month_start then 1 else 0 end)"
+        " + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)"
+    )
+    em = employee_month()
+    baseline = value(
+        f"select {rate} from {em} where site_id = 'south' and year(month_start_date) = 2024"
+    )
+    months = run.careers.wave_months
+    found = [
+        value(f"select {rate} from {em} where site_id = 'south' and month_start_date = '{m}'")
+        for m in months
+    ]
+    assert all(v >= 2 * baseline for v in found), (found, baseline)
+    assert max(found) <= 1.5 * min(found), found
+
+
+def test_small_teams_move_now_and_then() -> None:
+    _, run = generated()
+    em = employee_month()
+    for dept in run.careers.dept_ids:
+        if not 10 <= run.careers.start_headcount[dept] < 20:
+            continue
+        counts = monthly(
+            f"select month_start_date, sum(case when is_active_at_month_end then 1 else 0 end)"
+            f" from {em} where department_id = '{dept}' group by 1 order by 1"
+        )
+        assert longest_run(counts) <= 8, (dept, counts)
