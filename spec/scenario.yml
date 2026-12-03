@@ -2,17 +2,21 @@
 #
 # Parcelo is a fictional e-commerce fulfilment and delivery company of about 900 people.
 # History runs from January 2023 to November 2026, in six beats:
-#   growth         2023: steady hiring; a November-December peak with heavy overtime.
+#   growth         2023: steady hiring; a November-December peak with heavy overtime; more sick
+#                  leave in winter.
 #   rollout        mid-2024: a support copilot and an AI shift planner at North; an AI and
 #                  Automation team forms at head office, partly through transfers.
 #   split          late 2024: North's peak overtime falls; South still plans by hand and spikes.
 #   cost           early 2025: South's resignations jump, concentrated in one manager's teams and
-#                  among people with long overtime streaks and no recent promotion.
+#                  among people with long overtime streaks and no recent promotion. Support stops
+#                  hiring for 2025 and shrinks; some agents move into the AI team with a raise.
 #   fix            mid-2025: South gets the planner in June; overtime and turnover settle by 2026.
 #   clock_wrinkle  March 2025: South's new time clocks drop clock-outs for about six weeks;
 #                  the pipeline flags them instead of hiding them.
 #
-# Rates are the normal levels the generator aims for, each inside a public benchmark range.
+# Rates are the normal levels the generator aims for, each inside a public benchmark range. At G5
+# each rate is compared as its average over January 2023 to November 2026 for its applies_to group,
+# leaving out the planted facts' departures, so seasons and single months may sit outside the range.
 # Planted facts are the story's departures from normal, each a number the marts must reproduce
 # within its tolerance at gate G5.
 
@@ -33,7 +37,9 @@ sites:
   - {id: support, name: Customer support centre, kind: support_centre}
 
 # headcount_start and headcount_end: planned people in post in January 2023 and November 2026,
-# for the generator. Fulfilment departments are staffed by hourly shift workers.
+# for the generator. 2023 carries more of the growth than later years. Fulfilment departments are
+# staffed by hourly shift workers. Support shrinks during its 2025 hiring freeze (quits plus moves
+# into the AI team), then hires only to replace leavers from January 2026.
 departments:
   - {id: executive, name: Executive office, site: head_office, parent: null, headcount_start: 6, headcount_end: 6}
   - {id: technology, name: Technology, site: head_office, parent: executive, headcount_start: 40, headcount_end: 41}
@@ -43,24 +49,25 @@ departments:
   - {id: sales, name: Sales and partnerships, site: head_office, parent: executive, headcount_start: 34, headcount_end: 40}
   - {id: operations, name: Operations management, site: head_office, parent: executive, headcount_start: 10, headcount_end: 14}
   - {id: north_receiving, name: North receiving, site: north, parent: operations, headcount_start: 80, headcount_end: 88}
-  - {id: north_picking, name: North picking and packing, site: north, parent: operations, headcount_start: 150, headcount_end: 166}
+  - {id: north_picking, name: North picking and packing, site: north, parent: operations, headcount_start: 150, headcount_end: 176}
   - {id: north_shipping, name: North shipping, site: north, parent: operations, headcount_start: 72, headcount_end: 80}
   - {id: south_receiving, name: South receiving, site: south, parent: operations, headcount_start: 76, headcount_end: 84}
-  - {id: south_picking, name: South picking and packing, site: south, parent: operations, headcount_start: 146, headcount_end: 162}
+  - {id: south_picking, name: South picking and packing, site: south, parent: operations, headcount_start: 146, headcount_end: 172}
   - {id: south_shipping, name: South shipping, site: south, parent: operations, headcount_start: 70, headcount_end: 78}
-  - {id: customer_support, name: Customer support, site: support, parent: executive, headcount_start: 112, headcount_end: 82}
+  - {id: customer_support, name: Customer support, site: support, parent: executive, headcount_start: 112, headcount_end: 62}
 
 # People the story names, so planted facts can filter on them. The generator gives them these
 # employee ids.
 key_people:
-  - {key: south_picking_manager, employee_id: 4012, department: south_picking, role: Shift manager, note: Leads the South teams that lose the most people in early 2025.}
+  - {id: south_picking_manager, employee_id: 4012, department: south_picking, role: Shift manager, direct_reports: 40, note: Direct manager of about 40 hourly associates in South picking and packing, with no team leads in between; their teams lose the most people in early 2025.}
 
 # The company-events table: dashboards mark these dates, and the agent can explain a spike.
 events:
   - {id: support_copilot_live, date: 2024-06-03, site: support, kind: support_copilot, title: Support copilot goes live, description: An AI assistant drafts replies for customer support agents.}
   - {id: ai_team_formed, date: 2024-05-06, site: head_office, kind: team_formed, title: AI and Automation team formed, description: A new team at head office, staffed partly by transfers from support and operations.}
   - {id: north_planner_live, date: 2024-07-01, site: north, kind: ai_shift_planner, title: AI shift planner at North, description: North plans shifts with an AI planner instead of by hand.}
-  - {id: support_hiring_freeze, date: 2024-09-02, site: support, kind: hiring_freeze, title: Support hiring freeze, description: Customer support stops hiring; the copilot absorbs growth in contacts.}
+  - {id: support_hiring_freeze, date: 2025-01-06, site: support, kind: hiring_freeze, title: Support hiring freeze, description: Customer support stops hiring for 2025; the copilot absorbs growth in contacts.}
+  - {id: support_hiring_resumed, date: 2026-01-05, site: support, kind: hiring_resumed, title: Support hiring resumes, description: Customer support hires again, only to replace leavers.}
   - {id: south_clocks_replaced, date: 2025-03-10, site: south, kind: time_clock_replacement, title: South time clocks replaced, description: New time clocks at South drop some clock-outs for about six weeks.}
   - {id: south_planner_live, date: 2025-06-02, site: south, kind: ai_shift_planner, title: AI shift planner at South, description: South moves to the AI shift planner.}
 
@@ -83,12 +90,36 @@ rates:
     description: Head office and support staff who resign in a month, as a share of headcount
     unit: share of headcount per month
     applies_to: Salaried staff at head office and the support centre
-    target: 0.024
+    target: 0.027
     benchmark:
       low: 0.023
       high: 0.033
       source: "BLS JOLTS, Table 22: annual average quits rate, professional and business services: 3.3% (2022), 2.6% (2023), 2.4% (2024), 2.3% (2025)"
       url: https://www.bls.gov/news.release/jolts.t22.htm
+      retrieved: 2026-12-03
+  - id: involuntary_exits_hourly_monthly
+    area: R1
+    description: Hourly fulfilment workers let go in a month (layoffs and dismissals), as a share of headcount
+    unit: share of headcount per month
+    applies_to: Hourly workers at North and South
+    target: 0.014
+    benchmark:
+      low: 0.012
+      high: 0.016
+      source: "BLS JOLTS, Table 24: annual average layoffs and discharges rate, transportation, warehousing and utilities: 1.2% (2022), 1.6% (2023), 1.5% (2024), 1.6% (2025)"
+      url: https://www.bls.gov/news.release/jolts.t24.htm
+      retrieved: 2026-12-03
+  - id: involuntary_exits_office_monthly
+    area: R1
+    description: Head office and support staff let go in a month (layoffs and dismissals), as a share of headcount
+    unit: share of headcount per month
+    applies_to: Salaried staff at head office and the support centre
+    target: 0.0115
+    benchmark:
+      low: 0.011
+      high: 0.012
+      source: "BLS JOLTS, Table 24: annual average layoffs and discharges rate, total private: 1.1% (2021, 2022), 1.2% (2023, 2024, 2025)"
+      url: https://www.bls.gov/news.release/jolts.t24.htm
       retrieved: 2026-12-03
   - id: overtime_hours_weekly
     area: R3
@@ -106,8 +137,8 @@ rates:
     area: R4
     description: Share of full-time hourly workers absent from work in a given week (illness, injury or other reasons)
     unit: share of workers per week
-    applies_to: Hourly workers at North and South
-    target: 0.034
+    applies_to: Hourly workers at North and South, averaged over the year (winter runs higher)
+    target: 0.033
     benchmark:
       low: 0.032
       high: 0.034
@@ -118,7 +149,7 @@ rates:
     area: R4
     description: Share of full-time workers absent in a given week because of illness or injury (sick leave)
     unit: share of workers per week
-    applies_to: All employees; higher for hourly workers and in winter
+    applies_to: All employees, averaged over the year (hourly workers and winter months run higher)
     target: 0.024
     benchmark:
       low: 0.022
@@ -155,7 +186,7 @@ rates:
     description: Share of employees promoted in a year
     unit: share of employees per year
     applies_to: All employees, outside the story's AI-team moves
-    target: 0.075
+    target: 0.08
     benchmark:
       low: 0.07
       high: 0.09
@@ -179,7 +210,7 @@ planted_facts:
     tolerance: {abs: 15}
   - id: headcount_dec_2023
     beat: growth
-    statement: Headcount at the end of December 2023, after a year of steady hiring.
+    statement: Headcount at the end of December 2023, after a year of steady hiring (2023 carries more of the growth than later years).
     metric: headcount
     table: mart_fct_employee_month
     unit: count
@@ -187,14 +218,33 @@ planted_facts:
     target: 860
     tolerance: {abs: 15}
 
-  # rollout: the AI and Automation team fills partly by transfers; support stops hiring.
+  - id: sick_days_winter_2023_24
+    beat: growth
+    statement: Average sick leave days per employee per month in winter (December 2023 to February 2024).
+    metric: sick_days_per_employee_month
+    table: mart_fct_employee_month
+    unit: days
+    filters: {month_start_date: {from: 2023-12-01, to: 2024-02-01}}
+    target: 0.65
+    tolerance: {abs: 0.1}
+  - id: sick_days_summer_2024
+    beat: growth
+    statement: Average sick leave days per employee per month in summer (June to August 2024), lower than in winter.
+    metric: sick_days_per_employee_month
+    table: mart_fct_employee_month
+    unit: days
+    filters: {month_start_date: {from: 2024-06-01, to: 2024-08-01}}
+    target: 0.38
+    tolerance: {abs: 0.08}
+
+  # rollout: the AI and Automation team fills partly by transfers.
   - id: transfers_into_ai_team
     beat: rollout
     statement: Transfers into the AI and Automation department from its start (May 2024) to the end of 2025.
     metric: transfers
     table: mart_fct_lifecycle_event
     unit: count
-    filters: {to_department_id: ai_automation, event_date: {from: 2024-05-01, to: 2025-12-31}}
+    filters: {event_type: transfer, to_department_id: ai_automation, event_date: {from: 2024-05-01, to: 2025-12-31}}
     target: 16
     tolerance: {abs: 3}
   - id: support_to_ai_pay_change
@@ -207,12 +257,12 @@ planted_facts:
     target: 0.12
     tolerance: {abs: 0.03}
   - id: support_hires_during_freeze
-    beat: rollout
-    statement: People hired at the customer support centre from the hiring freeze (September 2024) to December 2025, which is none.
+    beat: cost
+    statement: People hired at the customer support centre during its hiring freeze (January to December 2025), which is none.
     metric: hires
     table: mart_fct_employee_month
     unit: count
-    filters: {site_id: support, month_start_date: {from: 2024-09-01, to: 2025-12-01}}
+    filters: {site_id: support, month_start_date: {from: 2025-01-01, to: 2025-12-01}}
     target: 0
     tolerance: {abs: 0.5}
 
@@ -224,6 +274,15 @@ planted_facts:
     table: mart_fct_employee_month
     unit: hours
     filters: {site_id: north, pay_basis: hourly, month_start_date: {from: 2023-11-01, to: 2023-12-01}}
+    target: 7.5
+    tolerance: {abs: 0.8}
+  - id: south_peak_overtime_2023
+    beat: split
+    statement: Average weekly overtime hours per hourly worker at South in the November-December 2023 peak, the same as North's before either had the planner.
+    metric: avg_weekly_overtime_hours
+    table: mart_fct_employee_month
+    unit: hours
+    filters: {site_id: south, pay_basis: hourly, month_start_date: {from: 2023-11-01, to: 2023-12-01}}
     target: 7.5
     tolerance: {abs: 0.8}
   - id: north_peak_overtime_2024
@@ -276,7 +335,7 @@ planted_facts:
     tolerance: {abs: 0.006}
   - id: manager_teams_voluntary_turnover_q1_2025
     beat: cost
-    statement: Average monthly voluntary turnover rate in Q1 2025 among people reporting to South's picking shift manager (key person south_picking_manager).
+    statement: Average monthly voluntary turnover rate in Q1 2025 among the about 40 people whose direct manager is South's picking shift manager (key person south_picking_manager).
     metric: voluntary_turnover_rate
     table: mart_fct_employee_month
     unit: percent
@@ -294,7 +353,7 @@ planted_facts:
     tolerance: {abs: 0.01}
   - id: streak_no_promotion_voluntary_turnover_jan_feb_2025
     beat: cost
-    statement: Average monthly voluntary turnover rate in January and February 2025 among South hourly workers with an overtime streak of 6 weeks or more and no promotion in 24 months or more.
+    statement: Average monthly voluntary turnover rate in January and February 2025 among South hourly workers whose current overtime streak is 6 weeks or more and who have had no promotion in 24 months or more, about a third of South's hourly workers (the generator concentrates overtime in this group).
     metric: voluntary_turnover_rate
     table: mart_fct_employee_month
     unit: percent

@@ -21,7 +21,8 @@ company:
   name: Parcelo
   industry: …
   headcount_target: 900           # 800 to 1,000
-  start_date: 2023-01-01          # exactly
+  founded_date: 2010-03-01        # optional; no hire date is earlier, and HR history goes back to each hire
+  start_date: 2023-01-01          # exactly; daily history (shifts, punches, leave, hours) starts here
   end_date: 2026-11-30            # exactly
 sites:                            # exactly these four ids
   - {id: head_office, name: …, kind: head_office}
@@ -29,7 +30,13 @@ sites:                            # exactly these four ids
   - {id: south, name: …, kind: fulfilment_centre}
   - {id: support, name: …, kind: support_centre}
 departments:                      # a tree; at least one per site; ai_automation at head_office
-  - {id: ai_automation, name: …, site: head_office, parent: <department id or null>}
+  - {id: ai_automation, name: …, site: head_office, parent: <department id or null>,
+     headcount_start: 0, headcount_end: 24}   # optional plan for the generator: people in post in
+                                              # the first and last month; across departments they sum
+                                              # to about headcount_target at the end
+key_people:                       # optional: people the story names, so a fact can filter on them
+  - {id: south_picking_manager, employee_id: 4012, department: south_picking, role: …,
+     direct_reports: 40, note: …}  # the generator gives this person this employee id
 events:                           # become the company-events table
   - {id: …, date: 2024-06-03, site: north, kind: ai_shift_planner, title: …, description: …}
 rates:                            # normal levels the generator aims for, each benchmarked
@@ -58,6 +65,8 @@ planted_facts:                    # the story's checkable numbers, recomputed fr
 The story's five dated beats must be events: `ai_shift_planner` at `north` and `support_copilot` at `support` between 1 May and 31 August 2024; `team_formed` at `head_office` in 2024; `ai_shift_planner` at `south` in June 2025; `time_clock_replacement` at `south` in March 2025.
 
 A comparison (South against North, before against after) is two facts. A number with no public benchmark is a planted fact, labelled in its statement as our assumption, not a rate.
+
+At G5 each rate is compared as its average over the whole history (January 2023 to November 2026) for its `applies_to` group, leaving out the planted facts' departures; a season or a single month may sit outside the range. Each planted fact is computed exactly as its metric, table and filters say.
 
 ## `schema.yml`
 
