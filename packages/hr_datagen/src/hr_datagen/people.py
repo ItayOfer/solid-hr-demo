@@ -62,6 +62,9 @@ DISMISSAL_SEASON = {
 }
 PROMOTION_SEASON = (1.2, 0.75, 0.75, 1.8, 0.75, 0.75, 1.2, 0.75, 0.75, 1.0, 0.75, 0.75)
 PROMOTION_RAISE = (0.08, 0.20)  # a promotion's raise, toward the new job's pay band
+# A promotion needs a year in the job: 12 whole months since the last hire, promotion or transfer.
+MONTHS_BEFORE_PROMOTION = 12
+MOVES = ("hire", "promotion", "transfer")
 
 # The AI and Automation team fills partly by transfers: weeks after the team is formed, the
 # department they come from, and their raise (support agents average the scenario's figure).
@@ -187,6 +190,11 @@ class Person:
 
     def last_promotion(self, day: dt.date) -> dt.date:
         found = [p for p in self.promotions if p <= day]
+        return max(found) if found else self.hire
+
+    def last_move(self, day: dt.date) -> dt.date:
+        """The latest hire, promotion or transfer on or before `day`."""
+        found = [d for d, kind, _, _ in self.events if kind in MOVES and d <= day]
         return max(found) if found else self.hire
 
     def employed_on(self, day: dt.date) -> bool:
@@ -688,14 +696,14 @@ class Careers:
         promos: list[dt.date] = []
         if person.role == "ic" and level > 1:
             for _ in range(20):
-                earliest = person.hire + dt.timedelta(days=270)
+                earliest = person.hire + dt.timedelta(days=366)
                 span = (dt.date(2022, 12, 15) - earliest).days
                 if span <= 0:
                     break
                 picks = sorted(
                     earliest + dt.timedelta(days=rng.randrange(span)) for _ in range(level - 1)
                 )
-                gaps = all((b - a).days >= 240 for a, b in zip(picks, picks[1:], strict=False))
+                gaps = all((b - a).days >= 366 for a, b in zip(picks, picks[1:], strict=False))
                 if gaps and all(p.month != 4 or p.day != 1 for p in picks):
                     promos = picks
                     break
@@ -1229,7 +1237,7 @@ class Careers:
             and job_at(p.job.family, p.job.level + 1) is not None
             and p.busy_month != month
             and p.planned_exit is None
-            and D.whole_months(p.last_promotion(month), month) >= 9
+            and D.whole_months(p.last_move(month), month) >= MONTHS_BEFORE_PROMOTION
             and not (
                 p.heavy
                 and p.site_key == key_seg[0]

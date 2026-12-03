@@ -905,3 +905,48 @@ def test_small_teams_move_now_and_then() -> None:
             f" from {em} where department_id = '{dept}' group by 1 order by 1"
         )
         assert longest_run(counts) <= 8, (dept, counts)
+
+
+def test_ai_planner_lowers_everyday_overtime() -> None:
+    """#61: January-to-October overtime per hourly worker-week falls clearly in the year after
+    each site's AI planner goes live, compared with the year before."""
+    _, run = generated()
+    em = employee_month()
+    story = run.careers.story
+
+    def overtime(site: str, first: dt.date, last: dt.date) -> float:
+        return float(
+            value(
+                f"select sum(overtime_hours) / (sum(employed_days) / 7.0) from {em} "
+                f"where site_id = '{site}' and pay_basis = 'hourly' "
+                f"and month(month_start_date) <= 10 "
+                f"and month_start_date between date '{first}' and date '{last}'"
+            )
+        )
+
+    for site in ("north", "south"):
+        live = story.event(f"{site}_planner_live")
+        start = live.replace(day=1)
+        before = overtime(site, D.add_months(start, -12), start - dt.timedelta(days=1))
+        after = overtime(site, start, D.add_months(start, 12) - dt.timedelta(days=1))
+        assert after <= 0.9 * before, (site, before, after)
+
+
+def test_promotions_wait_a_year_after_a_move() -> None:
+    """#61: no promotion within 12 months of the person's previous hire, transfer or
+    promotion."""
+    found = rows(
+        """
+        with moves as (
+            select employee_id, event_date, event_type,
+                   lag(event_date) over (partition by employee_id order by event_date)
+                       as previous
+            from core_lifecycle_events
+            where event_type in ('hire', 'promotion', 'transfer')
+        )
+        select employee_id, previous, event_date from moves
+        where event_type = 'promotion'
+            and event_date < previous + interval 12 month
+        """
+    )
+    assert not found, f"{len(found)} promotions within a year of a move: {found[:5]}"
