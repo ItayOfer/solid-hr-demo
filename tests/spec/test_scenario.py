@@ -6,11 +6,8 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-import pytest
 from spec_files import AREAS, SCENARIO, SCHEMA, SNAKE, UNITS, as_date, load, number, report, text
 from spec_files import marts as mart_tables
-
-pytestmark = pytest.mark.xfail(strict=True, reason="P1-T2 writes spec/scenario.yml")
 
 START, END = dt.date(2023, 1, 1), dt.date(2026, 11, 30)
 SITES = {
