@@ -1,6 +1,6 @@
 # ADR-002 The story: Parcelo's AI rollout and what it did to its people
 
-- **Status:** Accepted direction (numbers are calibrated and approved at G1)
+- **Status:** Accepted (numbers approved at G1, 2026-12-03: the story, its 21 planted facts and 10 benchmarked rates in `spec/scenario.yml`, and judging rates by their whole-history average at G5)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** R1–R5, A1.2, A2.3, A3.2, A3.3
