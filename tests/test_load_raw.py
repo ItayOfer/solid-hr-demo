@@ -142,7 +142,11 @@ def test_file_format_follows_the_csv_contract(tmp_path: Path) -> None:
         "skip_header = 1",
         "field_optionally_enclosed_by = '\"'",
         "empty_field_as_null = true",
+        "null_if = ()",  # a literal \N stays text instead of turning into null
+        "escape = none",
         "escape_unenclosed_field = none",
+        "trim_space = false",
+        "encoding = 'UTF8'",
     ):
         assert option in fmt, option
 
@@ -163,8 +167,11 @@ def test_copy_load_columns(tmp_path: Path) -> None:
         names = [c["name"] for c in source["columns"]] + [c["name"] for c in RAW_LOAD_COLUMNS]
         assert f"raw_{source['name']} ({', '.join(names)})" in copy
         selected = ", ".join(f"${i}" for i in range(1, len(source["columns"]) + 1))
-        assert f"select {selected}, '{source['file']}', metadata$file_row_number" in copy
-        assert "'2026-12-03 09:30:15.123456'::timestamp_ntz" in copy
+        # The row number is taken as it is, with no offset: the first real load (#55) showed it
+        # is 1 on the first data row.
+        loaded_at = "'2026-12-03 09:30:15.123456'::timestamp_ntz"
+        load_columns = f"'{source['file']}', metadata$file_row_number, {loaded_at}"
+        assert f"select {selected}, {load_columns} from" in copy
         assert f"files = ('{source['file']}')" in copy
         assert "on_error = abort_statement" in copy
 
@@ -195,6 +202,37 @@ def test_check_files_reports_missing_and_wrong_header(tmp_path: Path) -> None:
         f"raw_{SOURCES[0]['name']}: no source file",
         f"raw_{SOURCES[1]['name']}: the file's header is not the spec's columns",
     ]
+
+
+def test_check_files_refuses_a_row_with_the_wrong_number_of_fields(tmp_path: Path) -> None:
+    counts = write_files(tmp_path, rows=3)
+    short, long = SOURCES[2], SOURCES[3]
+    for source, change in ((short, lambda r: r[:-1]), (long, lambda r: [*r, "extra"])):
+        path = tmp_path / source["file"]
+        lines = path.read_text().splitlines()
+        lines[2] = ",".join(change(lines[2].split(",")))
+        path.write_text("\n".join(lines) + "\n")
+    found, problems = load_raw.check_files(SPEC, tmp_path)
+    assert problems == [
+        f"raw_{short['name']}: a row has the wrong number of fields",
+        f"raw_{long['name']}: a row has the wrong number of fields",
+    ]
+    assert set(found) == set(counts) - {f"raw_{short['name']}", f"raw_{long['name']}"}
+
+
+@pytest.mark.usefixtures("sandbox")
+def test_main_refuses_a_row_with_the_wrong_number_of_fields_before_connecting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_files(tmp_path)
+    path = tmp_path / SOURCES[4]["file"]
+    path.write_text(path.read_text() + "only,two\n")
+    calls = use(monkeypatch, FakeCursor({}))
+    assert load_raw.main(["--from", str(tmp_path)]) == 1
+    assert not calls
+    assert capsys.readouterr().out == (
+        f"raw_{SOURCES[4]['name']}: a row has the wrong number of fields\n"
+    )
 
 
 # --- main --------------------------------------------------------------------------------------

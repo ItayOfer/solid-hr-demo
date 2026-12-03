@@ -36,9 +36,6 @@ DEFAULT_FOLDER = ROOT / "data" / "out"
 DATABASE, SCHEMA = "TEST_SANDBOX", "ASSIGNMENT_ITAY"
 STAGE = "zz_load_raw_stage"
 FILE_FORMAT = "zz_load_raw_csv"
-# METADATA$FILE_ROW_NUMBER minus this gives source_row_number (1 for the first row after the
-# header). To be confirmed at the first real load: if Snowflake counts the skipped header, it is 1.
-HEADER_ROWS_COUNTED = 0
 
 
 # --- Settings and connection -------------------------------------------------------------------
@@ -117,11 +114,11 @@ def copy(table: dict[str, Any], file_name: str, started: dt.datetime) -> str:
     names = declared(table)
     targets = ", ".join(c["name"] for c in table["columns"])
     loaded_at = quote(started.strftime("%Y-%m-%d %H:%M:%S.%f"))
-    row_number = "metadata$file_row_number"
-    if HEADER_ROWS_COUNTED:
-        row_number += f" - {HEADER_ROWS_COUNTED}"
+    # With skip_header = 1, METADATA$FILE_ROW_NUMBER is 1 on the first data row, and a quoted line
+    # break doesn't start a new record: the first load gave source_row_number 1 to count(*) on all
+    # 14 tables (#55).
     values = [f"${i}" for i in range(1, len(names) + 1)]
-    values += [quote(file_name), row_number, f"{loaded_at}::timestamp_ntz"]
+    values += [quote(file_name), "metadata$file_row_number", f"{loaded_at}::timestamp_ntz"]
     return (
         f"copy into {table['name']} ({targets})\n"
         f"from (select {', '.join(values)} from @{STAGE})\n"
@@ -159,18 +156,24 @@ def plan(spec: dict[str, Any], folder: Path, started: dt.datetime | None = None)
 # --- Files -------------------------------------------------------------------------------------
 
 
-def read_file(path: Path) -> tuple[list[str], int]:
-    """A file's header and its number of data rows, parsed as CSV (a quoted field may hold a
-    line break, so lines are not rows)."""
+def read_file(path: Path) -> tuple[list[str], int, int]:
+    """A file's header, its number of data rows, and how many of them have a different number of
+    fields from the header. Parsed as CSV: a quoted field may hold a line break, so lines are not
+    rows."""
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.reader(handle)
         header = next(reader, [])
-        return header, sum(1 for _ in reader)
+        rows = wrong = 0
+        for row in reader:
+            rows += 1
+            wrong += len(row) != len(header)
+        return header, rows, wrong
 
 
 def check_files(spec: dict[str, Any], folder: Path) -> tuple[dict[str, int], list[str]]:
-    """Data rows per raw_ table, and the problems found: a missing file, or a header that isn't
-    the source's declared columns in spec order."""
+    """Data rows per raw_ table, and the problems found: a missing file, a header that isn't the
+    source's declared columns in spec order, or a row with a different number of fields from the
+    header (the COPY selects fields by position, so Snowflake wouldn't refuse it)."""
     counts: dict[str, int] = {}
     problems: list[str] = []
     for table in raw_tables(spec):
@@ -179,12 +182,15 @@ def check_files(spec: dict[str, Any], folder: Path) -> tuple[dict[str, int], lis
             problems.append(f"{table['name']}: no source file")
             continue
         try:
-            header, rows = read_file(path)
+            header, rows, wrong = read_file(path)
         except (OSError, UnicodeDecodeError, csv.Error) as exc:
             problems.append(f"{table['name']}: source file unreadable ({type(exc).__name__})")
             continue
         if header != declared(table):
             problems.append(f"{table['name']}: the file's header is not the spec's columns")
+            continue
+        if wrong:
+            problems.append(f"{table['name']}: a row has the wrong number of fields")
             continue
         counts[table["name"]] = rows
     return counts, problems
