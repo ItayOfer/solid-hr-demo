@@ -226,7 +226,7 @@ def check_counts(
     for name, spec in expected.items():
         rows = counts.get(name)
         if rows is None:
-            lines.append(f"fail {name}: not counted (missing table?)")
+            lines.append(f"fail {name}: not counted: the table is missing or unreadable")
             continue
         problems = []
         if spec.get("layer") == "raw":

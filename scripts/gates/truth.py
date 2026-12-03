@@ -27,9 +27,14 @@ def shown(value: float | None) -> str:
 
 
 def problem(exc: Exception) -> str:
-    """The error's type and first line, short: enough to debug, never a connection setting."""
-    first = (str(exc).strip().splitlines() or [""])[0][:160]
-    return f"error {type(exc).__name__}: {first}"
+    """The error's type, its first line and the first sentence of its second: Snowflake puts the
+    useful part (which object, which column) there, and names the role in the next sentence, which
+    is never printed."""
+    lines = [line.strip() for line in str(exc).strip().splitlines()[:2]] or [""]
+    detail = lines[0]
+    if len(lines) > 1:
+        detail += " " + lines[1].split(". ")[0].rstrip(".") + "."
+    return f"error {type(exc).__name__}: {detail[:200]}"
 
 
 def tolerance(fact: dict[str, Any]) -> str:
