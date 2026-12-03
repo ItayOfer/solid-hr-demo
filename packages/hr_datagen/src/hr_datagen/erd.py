@@ -5,8 +5,8 @@ Usage: uv run python -m hr_datagen.erd [--check] [--out PATH] [--spec PATH]
 By default it reads spec/schema.yml and writes docs/erd.md at the repository root, found by
 walking up from the current folder to the one holding spec/schema.yml.
 
-The page, top to bottom: how to read it; the layers (a flowchart); the core model overview (every
-core table, no columns); the core by subject area (one diagram per area, with columns); the marts
+The page, top to bottom: how to read it; the layers (a flowchart); the core subject areas (a
+flowchart map); the core by subject area (one diagram per area, with columns); the marts
 in Kimball style (a bus matrix, then one star per fact); the raw and staging tables; and the full
 column reference. It depends only on the spec's content, so the same spec always gives the same
 file, byte for byte. Diagrams use plain Mermaid erDiagram and flowchart syntax, so they render on
@@ -38,22 +38,10 @@ SYSTEM_NAMES = {
     "finance": "Finance system",
     "operations": "Operations system",
 }
-AREA_TEXT = {
-    "organization": "Where people work and what the company plans: sites, the department tree, "
-    "the job catalogue, monthly department budgets and dated company events.",
-    "people": "Who works here and how careers move: one profile per person, effective-dated "
-    "assignments (department, job, manager) and pay, and the lifecycle events between them. "
-    "Departments and jobs come from the organization area and show their key only.",
-    "attendance": "When people were scheduled and when they actually clocked in and out, with "
-    "the anomaly flags. Employees and sites come from other areas and show their key only.",
-    "leave": "The leave types and every leave request. Employees come from the people area and "
-    "show their key only.",
-}
-
-# Layout hint, not data: the order in which core tables are declared in the overview and in each
-# subject area. Mermaid's layout follows declaration order, and this order was picked by
-# rendering the diagrams and keeping the one with the fewest crossing lines. A table not listed
-# comes after these, in spec order.
+# Layout hint, not data: the order in which core tables are declared in each subject-area
+# diagram. Mermaid's layout follows declaration order, and this order was picked by rendering the
+# diagrams and keeping the one with the fewest crossing lines. A table not listed comes after
+# these, in spec order.
 LAYOUT_HINT = (
     "core_leave_types",
     "core_leave_requests",
@@ -214,54 +202,74 @@ def _layers(spec: dict[str, Any], core: list[Table], marts: list[Table]) -> list
     return lines
 
 
-def _overview(core: list[Table]) -> list[str]:
-    """Every core table, no columns; one line per pair of tables, labels joined."""
-    pairs: dict[tuple[str, str], dict[str, Any]] = {}
+def _subject_areas(spec: dict[str, Any], core: list[Table]) -> list[dict[str, Any]]:
+    """The spec's subject areas in order, each with its core tables (spec order) under "tables".
+
+    An area that a core table names but the list lacks is added at the end, titled by its id.
+    """
+    areas = {str(a["id"]): {**a, "tables": []} for a in spec.get("subject_areas") or []}
     for table in core:
-        for column, parent in _foreign_keys(table):
-            pair = pairs.setdefault((parent, table["name"]), {"labels": [], "required": False})
-            if _label(column) not in pair["labels"]:
-                pair["labels"].append(_label(column))
-            pair["required"] |= column.get("nullable", True) is False
-    ordered = [t["name"] for t in _layout(core)]
-    rank = {name: i for i, name in enumerate(ordered)}
-    body = [f"    {name}" for name in ordered]
-    body += [
-        _relationship(parent, child, info["required"], " / ".join(info["labels"]))
-        for (parent, child), info in sorted(
-            pairs.items(), key=lambda item: (rank[item[0][1]], rank[item[0][0]])
-        )
-    ]
+        area = str(table.get("subject_area"))
+        areas.setdefault(area, {"id": area, "title": area, "tables": []})["tables"].append(table)
+    return [a for a in areas.values() if a["tables"]]
+
+
+def _title(area: dict[str, Any]) -> str:
+    return str(area.get("title") or area["id"])
+
+
+def _area_map(spec: dict[str, Any], core: list[Table]) -> list[str]:
+    """A flowchart of the subject areas: one node per area listing its tables, and one edge per
+    pair of areas joined by a foreign key, from the referencing area to the referenced one."""
+    areas = _subject_areas(spec, core)
+    area_of = {t["name"]: a["id"] for a in areas for t in a["tables"]}
+    spec_order = {t["name"]: i for i, t in enumerate(core)}
+    edges: dict[tuple[str, str], list[str]] = {}
+    for area in areas:
+        for table in area["tables"]:
+            for _, parent in _foreign_keys(table):
+                target = area_of.get(parent)
+                if target is None or target == area["id"]:
+                    continue
+                via = edges.setdefault((area["id"], target), [])
+                if parent not in via:
+                    via.append(parent)
+    rank = {a["id"]: i for i, a in enumerate(areas)}
     lines = [
-        "## Core model overview",
+        "## Core subject areas",
         "",
-        "Every core table and how they join, without columns. One line per pair of tables; "
-        "where a table points at another in more than one way, the labels are joined by `/`.",
+        "The core tables fall into subject areas. Each box lists an area's tables; an arrow means "
+        "tables in one area point at tables in another, through the tables named on the arrow. "
+        "The next section draws every table and join inside each area.",
         "",
-        *_diagram(body),
-        _row(["Table", "Subject area", "Grain", "History"]),
-        _row(["---"] * 4),
+        "```mermaid",
+        "flowchart LR",
     ]
+    for area in areas:
+        text = "<br/>".join([_title(area)] + [t["name"] for t in area["tables"]])
+        lines.append(f'    area_{area["id"]}["{text}"]')
+    for (child, parent), via in sorted(edges.items(), key=lambda e: (rank[e[0][0]], rank[e[0][1]])):
+        names = ", ".join(sorted(via, key=lambda name: spec_order[name]))
+        lines.append(f'    area_{child} -->|"via {names}"| area_{parent}')
+    lines += ["```", ""]
+    for area in areas:
+        lines.append(f"- **{_title(area)}** (`{area['id']}`): {_cell(area.get('description'))}")
+    lines += ["", _row(["Table", "Subject area", "Grain", "History"]), _row(["---"] * 4)]
     for table in core:
         history = HISTORY_TEXT.get(table.get("history"), table.get("history"))
-        lines.append(
-            _row(
-                [
-                    f"`{table['name']}`",
-                    _cell(table.get("subject_area")),
-                    _cell(table.get("grain")),
-                    _cell(history),
-                ]
-            )
-        )
+        cells = [
+            f"`{table['name']}`",
+            _cell(table.get("subject_area")),
+            _cell(table.get("grain")),
+            _cell(history),
+        ]
+        lines.append(_row(cells))
     return [*lines, ""]
 
 
-def _areas(core: list[Table], marts: list[Table]) -> list[str]:
+def _areas(spec: dict[str, Any], core: list[Table], marts: list[Table]) -> list[str]:
     by_name = {t["name"]: t for t in core}
-    areas: dict[str, list[Table]] = {area: [] for area in AREA_TEXT}
-    for table in _layout(core):
-        areas.setdefault(str(table.get("subject_area")), []).append(table)
+    areas = _subject_areas(spec, core)
     lines = [
         "## Core by subject area",
         "",
@@ -269,9 +277,8 @@ def _areas(core: list[Table], marts: list[Table]) -> list[str]:
         "it joins to appears with its key only.",
         "",
     ]
-    for area, tables in areas.items():
-        if not tables:
-            continue
+    for area in areas:
+        tables = _layout(area["tables"])
         names = [t["name"] for t in tables]
         borrowed: list[str] = []
         joins: list[tuple[str, str, dict[str, Any]]] = []
@@ -291,9 +298,9 @@ def _areas(core: list[Table], marts: list[Table]) -> list[str]:
             _relationship(parent, child, column.get("nullable", True) is False, _label(column))
             for parent, child, column in joins
         ]
-        lines += [f"### {area.capitalize()}", ""]
-        if AREA_TEXT.get(area):
-            lines += [AREA_TEXT[area], ""]
+        lines += [f"### {_title(area)}", ""]
+        if area.get("description"):
+            lines += [_cell(area["description"]), ""]
         drawn = {name for parent, child, _ in joins for name in (parent, child)}
         for name in names:
             if name in drawn:
@@ -458,8 +465,8 @@ def render(spec_path: Path) -> str:
         "",
         *_legend(spec),
         *_layers(spec, core, marts),
-        *_overview(core),
-        *_areas(core, marts),
+        *_area_map(spec, core),
+        *_areas(spec, core, marts),
         *_marts(marts),
         *_raw_and_staging(spec),
         "## Column reference",

@@ -97,6 +97,22 @@ requirements:
     - mart_fct_lifecycle_event.new_job_level
     - mart_fct_lifecycle_event.pay_change_usd
 
+# The subject areas the core tables fall into, in the order the ERD draws them (this order lays
+# out the subject-area map without crossing lines). Every core table names one in subject_area.
+subject_areas:
+  - id: leave
+    title: Leave
+    description: "The kinds of leave (vacation, sick, unpaid) and every leave request with its status."
+  - id: attendance
+    title: Time and attendance
+    description: "When people were scheduled to work and when they actually clocked in and out, with the anomaly flags, plus the public holidays."
+  - id: people
+    title: People and careers
+    description: "Who works here and how careers move: one profile per person, effective-dated assignments and pay, and the lifecycle events between them."
+  - id: organization
+    title: Organization
+    description: "Where people work and what the company plans: sites, the department tree, the job catalogue, monthly department budgets and dated company events."
+
 # ---------------------------------------------------------------------------------------------
 # Sources: one per CSV file. Columns carry the types they get in staging.
 # ---------------------------------------------------------------------------------------------

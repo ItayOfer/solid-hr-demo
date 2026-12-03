@@ -36,45 +36,26 @@ flowchart LR
     core --> marts
 ```
 
-## Core model overview
+## Core subject areas
 
-Every core table and how they join, without columns. One line per pair of tables; where a table points at another in more than one way, the labels are joined by `/`.
+The core tables fall into subject areas. Each box lists an area's tables; an arrow means tables in one area point at tables in another, through the tables named on the arrow. The next section draws every table and join inside each area.
 
 ```mermaid
-erDiagram
-    core_leave_types
-    core_leave_requests
-    core_employees
-    core_compensation
-    core_assignments
-    core_lifecycle_events
-    core_jobs
-    core_departments
-    core_department_budgets
-    core_sites
-    core_company_events
-    core_scheduled_shifts
-    core_clock_punches
-    core_public_holidays
-    core_leave_types ||--o{ core_leave_requests : "classifies"
-    core_employees ||--o{ core_leave_requests : "asks for"
-    core_employees ||--o{ core_compensation : "is paid under"
-    core_employees ||--o{ core_assignments : "holds / manages"
-    core_jobs ||--o{ core_assignments : "is held in"
-    core_departments ||--o{ core_assignments : "places people in"
-    core_employees ||--o{ core_lifecycle_events : "goes through"
-    core_jobs |o--o{ core_lifecycle_events : "is the from-job of / is the to-job of"
-    core_departments |o--o{ core_lifecycle_events : "is the from-department of / is the to-department of"
-    core_departments |o--o{ core_departments : "is the parent of"
-    core_sites ||--o{ core_departments : "hosts"
-    core_departments ||--o{ core_department_budgets : "is planned in"
-    core_sites |o--o{ core_company_events : "is affected by"
-    core_employees ||--o{ core_scheduled_shifts : "is scheduled for"
-    core_sites ||--o{ core_scheduled_shifts : "runs"
-    core_employees ||--o{ core_clock_punches : "makes"
-    core_sites ||--o{ core_clock_punches : "records"
-    core_scheduled_shifts |o--o{ core_clock_punches : "is clocked by"
+flowchart LR
+    area_leave["Leave<br/>core_leave_types<br/>core_leave_requests"]
+    area_attendance["Time and attendance<br/>core_scheduled_shifts<br/>core_clock_punches<br/>core_public_holidays"]
+    area_people["People and careers<br/>core_employees<br/>core_assignments<br/>core_compensation<br/>core_lifecycle_events"]
+    area_organization["Organization<br/>core_sites<br/>core_departments<br/>core_jobs<br/>core_department_budgets<br/>core_company_events"]
+    area_leave -->|"via core_employees"| area_people
+    area_attendance -->|"via core_employees"| area_people
+    area_attendance -->|"via core_sites"| area_organization
+    area_people -->|"via core_departments, core_jobs"| area_organization
 ```
+
+- **Leave** (`leave`): The kinds of leave (vacation, sick, unpaid) and every leave request with its status.
+- **Time and attendance** (`attendance`): When people were scheduled to work and when they actually clocked in and out, with the anomaly flags, plus the public holidays.
+- **People and careers** (`people`): Who works here and how careers move: one profile per person, effective-dated assignments and pay, and the lifecycle events between them.
+- **Organization** (`organization`): Where people work and what the company plans: sites, the department tree, the job catalogue, monthly department budgets and dated company events.
 
 | Table | Subject area | Grain | History |
 | --- | --- | --- | --- |
@@ -97,56 +78,86 @@ erDiagram
 
 One diagram per area, with every column of its tables. A table from another area that it joins to appears with its key only.
 
-### Organization
+### Leave
 
-Where people work and what the company plans: sites, the department tree, the job catalogue, monthly department budgets and dated company events.
-
-`core_jobs` has no line here: `core_assignments` (people area) and `core_lifecycle_events` (people area) point at it.
+The kinds of leave (vacation, sick, unpaid) and every leave request with its status.
 
 ```mermaid
 erDiagram
-    core_jobs {
-        VARCHAR job_id PK
-        VARCHAR job_title
-        VARCHAR job_family
-        INTEGER job_level
-        VARCHAR pay_basis
+    core_leave_types {
+        VARCHAR leave_type_id PK
+        VARCHAR leave_type_name
+        BOOLEAN is_paid
     }
-    core_departments {
-        VARCHAR department_id PK
-        VARCHAR department_name
+    core_leave_requests {
+        INTEGER leave_request_id PK
+        INTEGER employee_id FK
+        VARCHAR leave_type_id FK
+        DATE start_date
+        DATE end_date
+        INTEGER leave_days
+        VARCHAR request_status
+        DATE requested_date
+    }
+    core_employees {
+        INTEGER employee_id PK
+    }
+    core_leave_types ||--o{ core_leave_requests : "classifies"
+    core_employees ||--o{ core_leave_requests : "asks for"
+```
+
+### Time and attendance
+
+When people were scheduled to work and when they actually clocked in and out, with the anomaly flags, plus the public holidays.
+
+`core_public_holidays` joins no other table; it feeds `mart_dim_date`.
+
+```mermaid
+erDiagram
+    core_scheduled_shifts {
+        INTEGER shift_id PK
+        INTEGER employee_id FK
         VARCHAR site_id FK
-        VARCHAR parent_department_id FK
+        DATE shift_date
+        TIME shift_start_time
+        TIME shift_end_time
+        INTEGER break_minutes
+        NUMBER scheduled_hours
+        VARCHAR planning_method
     }
-    core_department_budgets {
-        VARCHAR department_id PK, FK
-        DATE month_start_date PK
-        NUMBER budget_usd
-        INTEGER budgeted_headcount
+    core_clock_punches {
+        INTEGER punch_id PK
+        INTEGER employee_id FK
+        VARCHAR site_id FK
+        INTEGER shift_id FK
+        VARCHAR device_id
+        VARCHAR punch_type
+        TIMESTAMP_NTZ punch_local_at
+        DATE work_date
+        BOOLEAN is_double_punch
+        BOOLEAN is_missing_clock_out
+        BOOLEAN is_late_arrival
+    }
+    core_public_holidays {
+        DATE holiday_date PK
+        VARCHAR holiday_name
+    }
+    core_employees {
+        INTEGER employee_id PK
     }
     core_sites {
         VARCHAR site_id PK
-        VARCHAR site_name
-        VARCHAR site_kind
-        VARCHAR city
     }
-    core_company_events {
-        VARCHAR company_event_id PK
-        DATE event_date
-        VARCHAR site_id FK
-        VARCHAR event_kind
-        VARCHAR event_title
-        VARCHAR event_description
-    }
-    core_departments |o--o{ core_departments : "is the parent of"
-    core_sites ||--o{ core_departments : "hosts"
-    core_departments ||--o{ core_department_budgets : "is planned in"
-    core_sites |o--o{ core_company_events : "is affected by"
+    core_employees ||--o{ core_scheduled_shifts : "is scheduled for"
+    core_sites ||--o{ core_scheduled_shifts : "runs"
+    core_scheduled_shifts |o--o{ core_clock_punches : "is clocked by"
+    core_employees ||--o{ core_clock_punches : "makes"
+    core_sites ||--o{ core_clock_punches : "records"
 ```
 
-### People
+### People and careers
 
-Who works here and how careers move: one profile per person, effective-dated assignments (department, job, manager) and pay, and the lifecycle events between them. Departments and jobs come from the organization area and show their key only.
+Who works here and how careers move: one profile per person, effective-dated assignments and pay, and the lifecycle events between them.
 
 ```mermaid
 erDiagram
@@ -214,81 +225,51 @@ erDiagram
     core_jobs |o--o{ core_lifecycle_events : "is the to-job of"
 ```
 
-### Attendance
+### Organization
 
-When people were scheduled and when they actually clocked in and out, with the anomaly flags. Employees and sites come from other areas and show their key only.
+Where people work and what the company plans: sites, the department tree, the job catalogue, monthly department budgets and dated company events.
 
-`core_public_holidays` joins no other table; it feeds `mart_dim_date`.
+`core_jobs` has no line here: `core_assignments` (people area) and `core_lifecycle_events` (people area) point at it.
 
 ```mermaid
 erDiagram
-    core_scheduled_shifts {
-        INTEGER shift_id PK
-        INTEGER employee_id FK
+    core_jobs {
+        VARCHAR job_id PK
+        VARCHAR job_title
+        VARCHAR job_family
+        INTEGER job_level
+        VARCHAR pay_basis
+    }
+    core_departments {
+        VARCHAR department_id PK
+        VARCHAR department_name
         VARCHAR site_id FK
-        DATE shift_date
-        TIME shift_start_time
-        TIME shift_end_time
-        INTEGER break_minutes
-        NUMBER scheduled_hours
-        VARCHAR planning_method
+        VARCHAR parent_department_id FK
     }
-    core_clock_punches {
-        INTEGER punch_id PK
-        INTEGER employee_id FK
-        VARCHAR site_id FK
-        INTEGER shift_id FK
-        VARCHAR device_id
-        VARCHAR punch_type
-        TIMESTAMP_NTZ punch_local_at
-        DATE work_date
-        BOOLEAN is_double_punch
-        BOOLEAN is_missing_clock_out
-        BOOLEAN is_late_arrival
-    }
-    core_public_holidays {
-        DATE holiday_date PK
-        VARCHAR holiday_name
-    }
-    core_employees {
-        INTEGER employee_id PK
+    core_department_budgets {
+        VARCHAR department_id PK, FK
+        DATE month_start_date PK
+        NUMBER budget_usd
+        INTEGER budgeted_headcount
     }
     core_sites {
         VARCHAR site_id PK
+        VARCHAR site_name
+        VARCHAR site_kind
+        VARCHAR city
     }
-    core_employees ||--o{ core_scheduled_shifts : "is scheduled for"
-    core_sites ||--o{ core_scheduled_shifts : "runs"
-    core_scheduled_shifts |o--o{ core_clock_punches : "is clocked by"
-    core_employees ||--o{ core_clock_punches : "makes"
-    core_sites ||--o{ core_clock_punches : "records"
-```
-
-### Leave
-
-The leave types and every leave request. Employees come from the people area and show their key only.
-
-```mermaid
-erDiagram
-    core_leave_types {
-        VARCHAR leave_type_id PK
-        VARCHAR leave_type_name
-        BOOLEAN is_paid
+    core_company_events {
+        VARCHAR company_event_id PK
+        DATE event_date
+        VARCHAR site_id FK
+        VARCHAR event_kind
+        VARCHAR event_title
+        VARCHAR event_description
     }
-    core_leave_requests {
-        INTEGER leave_request_id PK
-        INTEGER employee_id FK
-        VARCHAR leave_type_id FK
-        DATE start_date
-        DATE end_date
-        INTEGER leave_days
-        VARCHAR request_status
-        DATE requested_date
-    }
-    core_employees {
-        INTEGER employee_id PK
-    }
-    core_leave_types ||--o{ core_leave_requests : "classifies"
-    core_employees ||--o{ core_leave_requests : "asks for"
+    core_departments |o--o{ core_departments : "is the parent of"
+    core_sites ||--o{ core_departments : "hosts"
+    core_departments ||--o{ core_department_budgets : "is planned in"
+    core_sites |o--o{ core_company_events : "is affected by"
 ```
 
 ## Marts: the star schema
