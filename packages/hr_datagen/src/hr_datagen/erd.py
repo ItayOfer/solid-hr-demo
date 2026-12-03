@@ -2,6 +2,9 @@
 
 Usage: uv run python -m hr_datagen.erd [--check] [--out PATH] [--spec PATH]
 
+By default it reads spec/schema.yml and writes docs/erd.md at the repository root, found by
+walking up from the current folder to the one holding spec/schema.yml.
+
 The output is Markdown with two Mermaid erDiagram blocks, one for the core tables and one for
 the marts, followed by a table of each table's grain and history and the column list. It
 depends only on the spec's content, so the same spec always gives the same file, byte for byte.
@@ -182,26 +185,63 @@ def render(spec_path: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
+def find_root(start: Path) -> Path | None:
+    """The repository root: the nearest folder, from start upwards, that holds spec/schema.yml."""
+    start = start.resolve()
+    for folder in (start, *start.parents):
+        if (folder / DEFAULT_SPEC).is_file():
+            return folder
+    return None
+
+
+def _shown(path: Path) -> Path:
+    """A path for messages: relative to the current folder when inside it."""
+    try:
+        return path.resolve().relative_to(Path.cwd().resolve())
+    except ValueError:
+        return path
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Write the ERD, or with --check report whether the file on disk is current."""
+    """Write the ERD, or with --check report whether the file on disk is current.
+
+    Returns 0 when written or current, 1 when --check finds the file stale, 2 when the spec
+    can't be found.
+    """
     parser = argparse.ArgumentParser(prog="python -m hr_datagen.erd", description=__doc__)
     parser.add_argument("--check", action="store_true", help="exit 1 if the file is stale")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="default: docs/erd.md")
-    parser.add_argument("--spec", type=Path, default=DEFAULT_SPEC, help="default: spec/schema.yml")
+    parser.add_argument("--out", type=Path, help="default: docs/erd.md at the repository root")
+    parser.add_argument("--spec", type=Path, help="default: spec/schema.yml at the repository root")
     args = parser.parse_args(argv)
 
-    expected = render(args.spec)
+    spec, out = args.spec, args.out
+    if spec is None or out is None:
+        root = find_root(Path.cwd())
+        if root is None:
+            print(
+                "error: no spec/schema.yml in this folder or any parent; run from the repository "
+                "or pass --spec and --out",
+                file=sys.stderr,
+            )
+            return 2
+        spec = spec if spec is not None else root / DEFAULT_SPEC
+        out = out if out is not None else root / DEFAULT_OUT
+    if not spec.is_file():
+        print(f"error: spec not found: {_shown(spec)}", file=sys.stderr)
+        return 2
+
+    expected = render(spec)
     if args.check:
-        current = args.out.read_text(encoding="utf-8") if args.out.exists() else None
+        current = out.read_text(encoding="utf-8") if out.exists() else None
         if current != expected:
-            print(f"{args.out} is stale: run make erd", file=sys.stderr)
+            print(f"{_shown(out)} is stale: run make erd", file=sys.stderr)
             return 1
-        print(f"{args.out} is up to date")
+        print(f"{_shown(out)} is up to date")
         return 0
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", encoding="utf-8", newline="\n") as handle:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(expected)
-    print(f"wrote {args.out}")
+    print(f"wrote {_shown(out)}")
     return 0
 
 

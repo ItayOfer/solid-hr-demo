@@ -105,7 +105,7 @@ erDiagram
 | `core_assignments` | one row per employee per assignment period | effective-dated: valid_from_date to valid_to_date, null while current | `stg_hr_assignments` |
 | `core_compensation` | one row per employee per pay period | effective-dated: valid_from_date to valid_to_date, null while current | `stg_hr_compensation` |
 | `core_lifecycle_events` | one row per lifecycle event of one employee | one row per event, with its date | `stg_hr_lifecycle_events`, `stg_hr_assignments`, `stg_hr_compensation` |
-| `core_scheduled_shifts` | one row per scheduled shift for one employee | one row per event, with its date | `stg_operations_shifts` |
+| `core_scheduled_shifts` | one row per scheduled shift for one employee; at most one shift per person per day, so employee_id and shift_date are unique | one row per event, with its date | `stg_operations_shifts` |
 | `core_clock_punches` | one row per punch on a time clock | one row per event, with its date | `stg_time_clock_punches`, `stg_operations_shifts` |
 | `core_leave_types` | one row per leave type | none: not versioned | `stg_leave_types` |
 | `core_leave_requests` | one row per leave request | one row per event, with its date | `stg_leave_requests` |
@@ -138,14 +138,14 @@ erDiagram
 </details>
 
 <details>
-<summary><code>core_jobs</code>: The job catalogue: title, family, level and pay basis of every job. A promotion is a move to a job with a higher level.</summary>
+<summary><code>core_jobs</code>: The job catalogue: title, family, level and pay basis of every job. A promotion is a move to a job with a higher level in the same family and department.</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
 | `job_id` | VARCHAR | PK | no |  | Short text id of the job, such as fulfilment_associate_1. |
 | `job_title` | VARCHAR |  | no |  | Job title. |
 | `job_family` | VARCHAR |  | no |  | Group of related jobs, such as fulfilment, support, technology or ai_automation. |
-| `job_level` | INTEGER |  | no |  | Seniority level within the family, 1 the most junior. |
+| `job_level` | INTEGER |  | no |  | Seniority level within the family, 1 the most junior. A promotion is a move to a higher level in the same job family and department; a move to another department is a transfer. |
 | `pay_basis` | VARCHAR |  | no |  | hourly (shift workers who clock in and out and earn overtime) or salaried. |
 
 </details>
@@ -171,7 +171,7 @@ erDiagram
 </details>
 
 <details>
-<summary><code>core_assignments</code>: Where each person sat in the organization over time: department (and so site), job and direct manager, one row per unchanged period.</summary>
+<summary><code>core_assignments</code>: Where each person sat in the organization over time: department (and so site), job and direct manager, one row per unchanged period, from the hire date (before 2023 too).</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
@@ -186,7 +186,7 @@ erDiagram
 </details>
 
 <details>
-<summary><code>core_compensation</code>: Base pay over time, one row per period of unchanged pay rate, with the rate turned into a yearly figure so hourly and salaried pay compare.</summary>
+<summary><code>core_compensation</code>: Base pay over time, one row per period of unchanged pay rate, with the rate turned into a yearly figure so hourly and salaried pay compare. Goes back to the hire date (before 2023 too).</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
@@ -202,14 +202,14 @@ erDiagram
 </details>
 
 <details>
-<summary><code>core_lifecycle_events</code>: Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after.</summary>
+<summary><code>core_lifecycle_events</code>: Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too).</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
 | `lifecycle_event_id` | INTEGER | PK | no |  | Id of the event. |
 | `employee_id` | INTEGER | FK `core_employees.employee_id` | no |  | Who the event happened to. |
 | `event_date` | DATE |  | no |  | Date the change took effect. |
-| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. A promotion always raises job level and pay; a transfer always changes department. |
+| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay. |
 | `event_reason` | VARCHAR |  | yes |  | Reason recorded with the event; for an exit, the exit reason. |
 | `from_department_id` | VARCHAR | FK `core_departments.department_id` | yes |  | Department just before the event; null for a hire. |
 | `to_department_id` | VARCHAR | FK `core_departments.department_id` | yes |  | Department just after the event; null for an exit. |
@@ -251,7 +251,7 @@ erDiagram
 | `punch_local_at` | TIMESTAMP_NTZ |  | no |  | Date and time of the punch, site local time. |
 | `work_date` | DATE |  | no |  | Local date of the punch, the day it counts towards. |
 | `is_double_punch` | BOOLEAN |  | no |  | True when this punch repeats the previous one (same person and type within 2 minutes); it is ignored when hours are counted. |
-| `is_missing_clock_out` | BOOLEAN |  | no |  | True on a clock-in with no matching clock-out, so that shift's hours are unknown. |
+| `is_missing_clock_out` | BOOLEAN |  | no |  | True on a clock-in that has no matching clock-out, so the hours of that shift are unknown. A repeated clock-in (a double punch) never counts as one. |
 | `is_late_arrival` | BOOLEAN |  | no |  | True on the day's first clock-in when it is more than 5 minutes after the scheduled start. |
 
 </details>
@@ -313,7 +313,7 @@ erDiagram
 | `company_event_id` | VARCHAR | PK | no |  | Short text id of the event. |
 | `event_date` | DATE |  | no |  | Date the change took effect. |
 | `site_id` | VARCHAR | FK `core_sites.site_id` | yes |  | Site affected; null when the whole company is. |
-| `event_kind` | VARCHAR |  | no |  | ai_shift_planner, support_copilot, team_formed or time_clock_replacement. |
+| `event_kind` | VARCHAR |  | no |  | Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement. |
 | `event_title` | VARCHAR |  | no |  | One-line title, as shown on a dashboard marker. |
 | `event_description` | VARCHAR |  | no |  | A few sentences on what changed and why. |
 
@@ -457,14 +457,14 @@ erDiagram
 | `mart_dim_employee` | one row per employee | `core_employees`, `core_assignments`, `core_jobs`, `core_departments` |
 | `mart_dim_leave_type` | one row per leave type | `core_leave_types` |
 | `mart_dim_company_event` | one row per company event | `core_company_events` |
-| `mart_fct_employee_day` | one row per employee per date with a scheduled shift, a clock punch or approved leave | `core_scheduled_shifts`, `core_clock_punches`, `core_leave_requests`, `core_assignments`, `core_jobs`, `core_departments`, `mart_dim_employee`, `mart_dim_date` |
-| `mart_fct_leave_day` | one row per working day covered by an approved leave request (weekends and public holidays excluded) | `core_leave_requests`, `core_assignments`, `core_jobs`, `core_departments`, `mart_dim_date` |
-| `mart_fct_employee_month` | one row per employee per calendar month in which they were employed for at least one day | `core_employees`, `core_assignments`, `core_jobs`, `core_departments`, `core_compensation`, `core_lifecycle_events`, `mart_fct_employee_day`, `mart_fct_leave_day`, `mart_dim_month` |
+| `mart_fct_employee_day` | one row per employee per date, 1 January 2023 to 30 November 2026, with a scheduled shift (at most one per day), a clock punch or a working day of approved leave | `core_scheduled_shifts`, `core_clock_punches`, `core_assignments`, `core_jobs`, `core_departments`, `mart_fct_leave_day` |
+| `mart_fct_leave_day` | one row per working day covered by an approved leave request (weekends and public holidays excluded), 1 January 2023 to 30 November 2026 | `core_leave_requests`, `core_assignments`, `core_jobs`, `core_departments`, `mart_dim_date` |
+| `mart_fct_employee_month` | one row per employee per calendar month, January 2023 to November 2026, in which they were employed for at least one day | `core_employees`, `core_assignments`, `core_jobs`, `core_departments`, `core_compensation`, `core_lifecycle_events`, `mart_fct_employee_day`, `mart_fct_leave_day`, `mart_dim_month` |
 | `mart_fct_lifecycle_event` | one row per lifecycle event of one employee | `core_lifecycle_events`, `core_departments`, `core_jobs`, `core_assignments`, `core_employees`, `mart_dim_month` |
-| `mart_fct_department_month` | one row per department per calendar month | `core_department_budgets`, `core_departments`, `mart_fct_employee_month` |
+| `mart_fct_department_month` | one row per department per calendar month, January 2023 to November 2026, for months in which the department has a budget or anyone employed (ai_automation starts in 2024) | `core_department_budgets`, `core_departments`, `mart_fct_employee_month` |
 
 <details>
-<summary><code>mart_dim_date</code>: Calendar of every day from 1 January 2023 to 30 November 2026, with its week, month, weekend and public-holiday markers.</summary>
+<summary><code>mart_dim_date</code>: Calendar of every day from 1 January 2010 (Parcelo was founded in 2010, so every hire date is inside it) to 30 November 2026, with its week, month, weekend and public-holiday markers.</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
@@ -481,7 +481,7 @@ erDiagram
 </details>
 
 <details>
-<summary><code>mart_dim_month</code>: Calendar months from January 2023 to November 2026, the time axis of the monthly facts.</summary>
+<summary><code>mart_dim_month</code>: Calendar months from January 2010 to November 2026, the time axis of the monthly facts and of lifecycle events back to the earliest hire.</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
@@ -571,7 +571,7 @@ erDiagram
 | `company_event_id` | VARCHAR | PK | no |  | Short text id of the event. |
 | `event_date` | DATE | FK `mart_dim_date.calendar_date` | no |  | Date the change took effect. |
 | `site_id` | VARCHAR | FK `mart_dim_site.site_id` | yes |  | Site affected; null when the whole company is. |
-| `event_kind` | VARCHAR |  | no |  | ai_shift_planner, support_copilot, team_formed or time_clock_replacement. |
+| `event_kind` | VARCHAR |  | no |  | Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement. |
 | `event_title` | VARCHAR |  | no |  | One-line title, as shown on a dashboard marker. |
 | `event_description` | VARCHAR |  | no |  | A few sentences on what changed and why. |
 
@@ -595,9 +595,9 @@ erDiagram
 | `scheduled_end_time` | TIME |  | yes |  | Scheduled end of the shift, site local time; null when not scheduled. |
 | `scheduled_hours` | NUMBER(5,2) |  | no |  | Paid hours scheduled that day; 0 when not scheduled. |
 | `first_clock_in_time` | TIME |  | yes |  | Time of the day's first clock-in, site local time; null when the person did not clock in. |
-| `last_clock_out_time` | TIME |  | yes |  | Time of the day's last clock-out, site local time; null when it is missing. |
+| `last_clock_out_time` | TIME |  | yes |  | Time of the day's last clock-out, site local time, repeated punches skipped; null when the person did not clock in or a clock-out is missing. |
 | `punch_count` | INTEGER |  | no |  | Clock punches recorded that day, repeats included. |
-| `worked_hours` | NUMBER(5,2) |  | yes |  | Paid hours worked: clock-out minus clock-in minus the scheduled break, repeat punches ignored. Null when a clock-out is missing, since the hours are unknown. |
+| `worked_hours` | NUMBER(5,2) |  | yes |  | Paid hours worked: the time between each clock-in and its clock-out, summed over the day's pairs (repeated punches ignored), minus the scheduled break; no break is taken off on an unscheduled day. Null when a clock-out is missing, since the hours are unknown. |
 | `overtime_hours` | NUMBER(5,2) |  | yes |  | Hours worked beyond the scheduled hours that day (all worked hours on an unscheduled day), never below 0. Null when worked_hours is null. |
 | `late_minutes` | INTEGER |  | yes |  | Minutes between the scheduled start and the first clock-in, 0 when on time or early; null when not scheduled or no clock-in. |
 | `is_late_arrival` | BOOLEAN |  | no |  | True when the first clock-in was more than 5 minutes after the scheduled start. |
@@ -644,10 +644,11 @@ erDiagram
 | `is_voluntary_exit` | BOOLEAN |  | yes |  | In the exit month, true when the person resigned and false when let go; null in every other month. |
 | `exit_reason` | VARCHAR |  | yes |  | In the exit month, the main reason recorded; null in every other month. |
 | `is_promoted_this_month` | BOOLEAN |  | no |  | True when a promotion took effect this month. |
-| `tenure_months` | INTEGER |  | no |  | Whole months from the hire date to the last employed day of the month. |
-| `months_since_last_promotion` | INTEGER |  | no |  | Whole months from the latest promotion (or from the hire date, if never promoted) to the last employed day of the month. |
-| `current_overtime_streak_weeks` | INTEGER |  | no |  | Consecutive Monday-to-Sunday weeks with any overtime, counting back from the last full week that ends in this month; 0 when that week had none. |
-| `longest_overtime_streak_weeks` | INTEGER |  | no |  | Longest run of consecutive weeks with any overtime, from the hire date up to the end of this month. |
+| `tenure_months` | INTEGER |  | no |  | Whole months from the hire date to the last employed day of the month; exact even for people hired before 2023. |
+| `months_since_last_promotion` | INTEGER |  | no |  | Whole months from the latest promotion (or from the hire date, if never promoted) to the last employed day of the month; exact, since promotions are kept back to the hire date. |
+| `current_overtime_streak_weeks` | INTEGER |  | no |  | Consecutive overtime weeks, counting back from the last full Monday-to-Sunday week ending on or before the person's last employed day of the month; 0 when that week was not an overtime week. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts in 2023, so weeks before 2 January 2023 (the first full week) never count. |
+| `longest_overtime_streak_weeks` | INTEGER |  | no |  | Longest run of consecutive overtime weeks among the full Monday-to-Sunday weeks from the hire date up to the last full week ending on or before the person's last employed day of the month. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts in 2023, so weeks before 2 January 2023 (the first full week) never count. |
+| `scheduled_shift_days` | INTEGER |  | no |  | Days in the month with a scheduled shift (at most one shift per day); the base for an absence rate. |
 | `scheduled_hours` | NUMBER(7,2) |  | no |  | Paid hours scheduled in the month. |
 | `worked_hours` | NUMBER(7,2) |  | no |  | Paid hours worked in the month, from clock punches; days with a missing clock-out add nothing. |
 | `overtime_hours` | NUMBER(7,2) |  | no |  | Hours worked beyond the schedule in the month. |
@@ -655,12 +656,12 @@ erDiagram
 | `vacation_leave_days` | INTEGER |  | no |  | Working days of approved vacation in the month. |
 | `unpaid_leave_days` | INTEGER |  | no |  | Working days of approved unpaid leave in the month. |
 | `annualized_pay_usd` | NUMBER(12,2) |  | no | pay | Yearly base pay on the last employed day of the month, in US dollars. |
-| `pay_cost_usd` | NUMBER(12,2) |  | no | pay | What the person cost in pay this month, in US dollars: salary for the days employed, or hourly rate times hours worked with overtime at 1.5 times the rate, plus paid leave. |
+| `pay_cost_usd` | NUMBER(12,2) |  | no | pay | What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date; an unpaid leave day subtracts that day's amount; paid leave changes nothing. Hourly workers add overtime_hours times the hourly rate times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts. |
 
 </details>
 
 <details>
-<summary><code>mart_fct_lifecycle_event</code>: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why.</summary>
+<summary><code>mart_fct_lifecycle_event</code>: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too).</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
@@ -668,7 +669,7 @@ erDiagram
 | `employee_id` | INTEGER | FK `mart_dim_employee.employee_id` | no |  | Who the event happened to. |
 | `event_date` | DATE | FK `mart_dim_date.calendar_date` | no |  | Date the change took effect. |
 | `event_month_start_date` | DATE | FK `mart_dim_month.month_start_date` | no |  | First day of the event's month, for monthly counts. |
-| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. |
+| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move. |
 | `event_reason` | VARCHAR |  | yes |  | Reason recorded with the event; for an exit, the exit reason. |
 | `is_voluntary_exit` | BOOLEAN |  | yes |  | For an exit, true when the person resigned and false when let go; null for other events. |
 | `site_id` | VARCHAR | FK `mart_dim_site.site_id` | no |  | The person's site after the event, or for an exit the site they left. Use it to count events per site. |
@@ -691,23 +692,23 @@ erDiagram
 </details>
 
 <details>
-<summary><code>mart_fct_department_month</code>: Each department's month: budget against actual pay cost, and headcount, hires, exits and overtime. Supports the department budget tile and budget questions.</summary>
+<summary><code>mart_fct_department_month</code>: Each department's month: budget against actual pay cost, and headcount, hires, exits and overtime. Budget columns come from finance (core_department_budgets). Every people, hours and pay figure is a sum over mart_fct_employee_month grouped by its department_id, the department on each person's last employed day of the month, so it always agrees with that mart.</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
 | `department_id` | VARCHAR | PK, FK `mart_dim_department.department_id` | no |  | The department. |
 | `month_start_date` | DATE | PK, FK `mart_dim_month.month_start_date` | no |  | First day of the month. |
 | `site_id` | VARCHAR | FK `mart_dim_site.site_id` | no |  | Site the department works at. |
-| `budget_usd` | NUMBER(12,2) |  | yes |  | Planned pay cost for the month in US dollars; null when finance set no budget. |
-| `budgeted_headcount` | INTEGER |  | yes |  | Headcount the department planned for; null when finance set no budget. |
-| `pay_cost_usd` | NUMBER(12,2) |  | no |  | Actual pay cost of everyone in the department that month, in US dollars (sum of mart_fct_employee_month.pay_cost_usd). |
-| `budget_variance_usd` | NUMBER(12,2) |  | yes |  | Budget minus actual pay cost; negative means over budget. Null when there is no budget. |
-| `headcount_at_month_start` | INTEGER |  | no |  | People in the department on the first day of the month. |
-| `headcount_at_month_end` | INTEGER |  | no |  | People in the department on the last day of the month. |
-| `hire_count` | INTEGER |  | no |  | People hired into the department this month. |
-| `exit_count` | INTEGER |  | no |  | People who left Parcelo from the department this month. |
-| `voluntary_exit_count` | INTEGER |  | no |  | Of those, people who resigned. |
-| `overtime_hours` | NUMBER(9,2) |  | no |  | Overtime hours worked in the department this month. |
+| `budget_usd` | NUMBER(12,2) |  | yes |  | Planned pay cost for the month in US dollars, from core_department_budgets; null when finance set no budget. |
+| `budgeted_headcount` | INTEGER |  | yes |  | Headcount the department planned for, from core_department_budgets; null when finance set no budget. |
+| `pay_cost_usd` | NUMBER(12,2) |  | no |  | Actual pay cost in US dollars: the sum of pay_cost_usd in mart_fct_employee_month over the people placed in this department that month (their department on their last employed day of the month). |
+| `budget_variance_usd` | NUMBER(12,2) |  | yes |  | budget_usd minus pay_cost_usd; negative means over budget. Null when there is no budget. |
+| `headcount_at_month_start` | INTEGER |  | no |  | People employed on the first day of the month and placed in this department by the month-end rule: the sum of is_active_at_month_start in mart_fct_employee_month for this department_id. |
+| `headcount_at_month_end` | INTEGER |  | no |  | People employed on the last day of the month in this department: the sum of is_active_at_month_end in mart_fct_employee_month for this department_id. |
+| `hire_count` | INTEGER |  | no |  | People hired this month and placed in this department by the month-end rule: the count of is_hired_this_month in mart_fct_employee_month. |
+| `exit_count` | INTEGER |  | no |  | People who left Parcelo this month from this department (their department on their last day): the count of is_exited_this_month in mart_fct_employee_month. |
+| `voluntary_exit_count` | INTEGER |  | no |  | Of those, people who resigned: the count of is_voluntary_exit true in mart_fct_employee_month. |
+| `overtime_hours` | NUMBER(9,2) |  | no |  | Overtime hours of the people placed in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month, including hours worked earlier in the month in another department. |
 
 </details>
 
@@ -729,5 +730,5 @@ Each file a source system exports lands as `raw_<name>`: every column as text, e
 | `leave_types.csv` | leave | `raw_leave_types` | `stg_leave_types` | one row per leave type |  |
 | `leave_requests.csv` | leave | `raw_leave_requests` | `stg_leave_requests` | one row per leave request |  |
 | `finance_department_budgets.csv` | finance | `raw_finance_department_budgets` | `stg_finance_department_budgets` | one row per department per month |  |
-| `operations_shifts.csv` | operations | `raw_operations_shifts` | `stg_operations_shifts` | one row per scheduled shift for one employee |  |
+| `operations_shifts.csv` | operations | `raw_operations_shifts` | `stg_operations_shifts` | one row per scheduled shift for one employee; at most one shift per person per day, so employee_id and shift_date are unique |  |
 | `operations_company_events.csv` | operations | `raw_operations_company_events` | `stg_operations_company_events` | one row per company event |  |
