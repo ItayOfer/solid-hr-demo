@@ -2,12 +2,11 @@
 TEST_SANDBOX.ASSIGNMENT_ITAY, and refuses any other target (docs/phases/P2.md). No Snowflake."""
 
 import re
-import tempfile
 from pathlib import Path
 
 import pytest
 from hr_datagen.spec import load
-from p2_helpers import SCHEMA, declared, sources
+from p2_helpers import SCHEMA, declared, sources, temporary_folder
 
 pytestmark = pytest.mark.xfail(strict=True)
 
@@ -31,7 +30,7 @@ def loader():
 
 
 def header_only_files() -> Path:
-    folder = Path(tempfile.mkdtemp(prefix="p2-loader-"))
+    folder = temporary_folder("p2-loader-")
     for source in sources():
         (folder / f"{source['name']}.csv").write_text(",".join(declared(source)) + "\n")
     return folder

@@ -82,9 +82,10 @@ def test_missing_or_extra_object_fails() -> None:
     objects, columns = fake_warehouse(spec)
     objects = [o for o in objects if o["table_name"] != "CORE_JOBS"]
     objects.append({"table_name": "ZZ_PROBE_LEFTOVER", "table_type": "BASE TABLE", "comment": None})
-    lines = warehouse.compare(spec, objects, columns)
+    others = [("stage", "ZZ_LOAD_STAGE")]
+    lines = warehouse.compare(spec, objects, columns, others)
     assert "missing core_jobs" in lines
-    assert lines[-1] == "unexpected zz_probe_leftover"
+    assert lines[-2:] == ["unexpected zz_probe_leftover", "unexpected stage zz_load_stage"]
     assert sum(line.startswith("ok ") for line in lines) == 54
 
 

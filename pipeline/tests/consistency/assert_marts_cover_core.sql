@@ -2,8 +2,8 @@
 -- A3.2: the marts hold every person, event, employee-month and leave day the core holds, and
 -- nothing more. An employee-month exists for each month from January 2023 to November 2026 in
 -- which the person was employed for at least one day. A leave day exists for each working day
--- (not a weekend or a public holiday) of an approved request. T5 removes enabled=false
--- (docs/phases/P2.md).
+-- (not a weekend or a public holiday) of an approved request. T5 deletes the `enabled`
+-- setting (docs/phases/P2.md).
 with employments as (
     select employee_id, hire_date, coalesce(exit_date, '2026-11-30'::date) as last_day
     from {{ ref('core_employees') }}

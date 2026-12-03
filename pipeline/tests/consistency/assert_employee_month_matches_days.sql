@@ -2,7 +2,7 @@
 -- A3.2: an employee-month's shift days and hours are the sums over mart_fct_employee_day in that
 -- month (a null counts as 0), and its sick, vacation and unpaid days are the counts in
 -- mart_fct_leave_day; no day row falls in a month without an employee-month. Hours within 0.01.
--- T5 removes enabled=false (docs/phases/P2.md).
+-- T5 deletes the `enabled` setting (docs/phases/P2.md).
 with days as (
     select
         employee_id,

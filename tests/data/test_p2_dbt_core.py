@@ -23,7 +23,8 @@ FORBIDDEN_PROJECT_KEYS = {"schema", "+schema", "database", "+database", "store_f
 FORBIDDEN_PROJECT_KEYS |= {"+store_failures"}
 SETTINGS = ("account", "user", "role", "warehouse")
 SECRETS = ("password", "token", "private_key", "private_key_path", "private_key_passphrase")
-ENV_VAR = re.compile(r"env_var\(\s*['\"](\w+)['\"]")
+# The whole value is one env_var() call with one argument: no default, no literal around it.
+ENV_VAR = re.compile(r"^\{\{\s*env_var\(\s*['\"](\w+)['\"]\s*\)\s*\}\}$")
 TARGET = re.compile(r"^\{\{\s*target\.(database|schema)\s*\}\}$")
 
 
@@ -65,7 +66,8 @@ def test_dbt_project_settings() -> None:
         if (PIPELINE / name).exists():
             errors.append(f"pipeline/{name}: no dbt packages (ADR-012)")
     for folder in ("seeds", "snapshots"):
-        if any((PIPELINE / folder).glob("**/*.*")):
+        files = [p for p in (PIPELINE / folder).glob("**/*") if p.is_file()]
+        if any(not p.name.startswith(".") for p in files):
             errors.append(f"pipeline/{folder}/ must be empty (ADR-012)")
     assert not errors, report(errors)
 
@@ -82,12 +84,12 @@ def test_dbt_profile_has_no_credentials() -> None:
         if output.get("database") != "TEST_SANDBOX" or output.get("schema") != "ASSIGNMENT_ITAY":
             errors.append(f"output {name}: must target TEST_SANDBOX.ASSIGNMENT_ITAY")
         for key in SETTINGS:
-            if key in output and not ENV_VAR.search(str(output[key])):
-                errors.append(f"output {name}: {key} must come from env_var(), not the file")
+            if key in output and not ENV_VAR.match(str(output[key]).strip()):
+                errors.append(f"output {name}: {key} must be exactly {{{{ env_var('NAME') }}}}")
         for key in SECRETS:
             if key not in output:
                 continue
-            match = ENV_VAR.search(str(output[key]))
+            match = ENV_VAR.match(str(output[key]).strip())
             if not match or not match[1].startswith("DBT_ENV_SECRET_"):
                 errors.append(f"output {name}: {key} must be env_var('DBT_ENV_SECRET_…')")
     assert not errors, report(errors)

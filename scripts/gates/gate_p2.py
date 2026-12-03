@@ -92,6 +92,28 @@ def clean(summary: dict[str, int], count: int | None = None) -> bool:
     return zeros and total and (count is None or summary["PASS"] == count)
 
 
+def exits_zero_long(cmd: str) -> Check:
+    """Pass on exit 0, allowing LONG seconds: from T2 on, the tests generate the data twice."""
+
+    def check() -> tuple[bool, str]:
+        r = sh(cmd, timeout=LONG)
+        return r.code == 0, f"exit {r.code}\n{r.text}".strip()
+
+    return check
+
+
+def dbt_make(target: str, count: int | None = None) -> Check:
+    """A make target that runs dbt: exit 0 and a clean summary."""
+
+    def check() -> tuple[bool, str]:
+        r = sh(f"make -s {target} < /dev/null", timeout=LONG)
+        summary = dbt_summary(r.out)
+        ok = r.code == 0 and clean(summary, count)
+        return ok, f"exit {r.code}; summary {summary or 'not found'}\n{r.text}"
+
+    return check
+
+
 def dbt_check(args: str, count: int | None = None) -> Check:
     def check() -> tuple[bool, str]:
         r = sh(f'make -s dbt ARGS="{args}" < /dev/null', timeout=LONG)
@@ -204,7 +226,7 @@ def loaded() -> tuple[bool, str]:
 
 
 def built_with_consistency() -> tuple[bool, str]:
-    build_ok, build = dbt_check("build")()
+    build_ok, build = dbt_make("dbt-build")()
     consistent_ok, consistent = dbt_check("test --select tag:consistency", 3)()
     return build_ok and consistent_ok, f"make -s dbt-build:\n{build}\n\nconsistency:\n{consistent}"
 
@@ -258,7 +280,7 @@ ROWS = [
         "T1.1",
         "lint and unit tests pass",
         "make lint test",
-        exits_zero("make lint test"),
+        exits_zero_long("make lint test"),
     ),
     merged_row("T1.2", "test/p2-acceptance"),
     Row("T1.3", "at least 8 issues in milestone P2", ISSUES, count_at_least(ISSUES, 8)),
@@ -394,7 +416,7 @@ ROWS = [
         "T5.7",
         "every local check passes",
         "make -s verify < /dev/null",
-        exits_zero("make -s verify < /dev/null"),
+        exits_zero_long("make -s verify < /dev/null"),
     ),
     merged_row("T5.8", "feat/p2-t5-dbt-marts"),
     pytest_row(

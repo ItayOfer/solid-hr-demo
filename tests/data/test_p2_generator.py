@@ -8,8 +8,6 @@ import datetime as dt
 import filecmp
 import json
 import re
-import tempfile
-from pathlib import Path
 
 import pytest
 from hr_datagen import truth
@@ -23,6 +21,7 @@ from p2_helpers import (
     read_csv,
     report,
     sources,
+    temporary_folder,
 )
 
 pytestmark = pytest.mark.xfail(strict=True)
@@ -86,10 +85,27 @@ def test_generator_writes_every_source_file() -> None:
     assert found == expected, f"missing {expected - found}, unexpected {found - expected}"
     errors = []
     for source in sources():
-        header, _ = table(source["name"])
+        header, rows = table(source["name"])
         if header != declared(source):
             errors.append(f"{source['name']}: header {header}, expected {declared(source)}")
+            continue
+        raw = (folder / f"{source['name']}.csv").read_bytes()
+        if b"\r" in raw or raw.startswith(b"\xef\xbb\xbf"):
+            errors.append(f"{source['name']}: not plain UTF-8 with \\n line endings")
+        types = {c["name"]: c["type"] for c in source["columns"]}
+        key = [(header.index(c), types[c]) for c in source["primary_key"]]
+        keys = [tuple(sort_key(row[i], kind) for i, kind in key) for row in rows]
+        if keys != sorted(keys):
+            errors.append(f"{source['name']}: rows are not sorted by primary key")
     assert not errors, report(errors)
+
+
+def sort_key(value: str, spec_type: str) -> tuple:
+    """How a primary-key value sorts: numbers as numbers, everything else as written (ISO dates
+    and times sort as text)."""
+    if spec_type.upper() in ("INTEGER", "NUMBER") and INTEGER.match(value):
+        return (0, int(value), "")
+    return (1, 0, value)
 
 
 def test_generator_values_match_declared_types() -> None:
@@ -240,7 +256,7 @@ def test_generator_contact_details_are_fictional() -> None:
 
 def test_generator_same_seed_same_bytes() -> None:
     first = generated()
-    second = Path(tempfile.mkdtemp(prefix="p2-generated-again-"))
+    second = temporary_folder("p2-generated-again-")
     generate(second)
     names = sorted(p.name for p in first.iterdir())
     assert names == sorted(p.name for p in second.iterdir())

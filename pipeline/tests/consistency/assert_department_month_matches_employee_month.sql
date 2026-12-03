@@ -2,7 +2,7 @@
 -- A3.2: every people, hours and pay figure of a department-month is the sum over the
 -- employee-months placed in that department (month-end rule), so both marts give one answer.
 -- Counts must match exactly, hours and dollars within 0.01. A department-month with no
--- employee-month (a budget only) has zeros. T5 removes enabled=false (docs/phases/P2.md).
+-- employee-month (a budget only) has zeros. T5 deletes the `enabled` setting (docs/phases/P2.md).
 with from_people as (
     select
         department_id,

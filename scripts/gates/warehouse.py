@@ -7,7 +7,8 @@ Usage:
 
 `schema` compares Snowflake's information schema for TEST_SANDBOX.ASSIGNMENT_ITAY with the 55
 objects derived from spec/schema.yml (hr_datagen.spec.tables): kind, columns in order, types and
-comments, and nothing else in the schema. `counts` checks every object's row count against the
+comments; and nothing else in the schema: no other table or view, stage, file format, sequence,
+function or procedure. `counts` checks every object's row count against the
 phase spec's rules. Each prints one line per object, `ok <name>` or a problem, and exits 1 on
 any problem. Only table and column names are printed, never a connection setting.
 """
@@ -28,6 +29,14 @@ from sfconn import ROOT, connect  # noqa: E402
 
 DATABASE, SCHEMA = "TEST_SANDBOX", "ASSIGNMENT_ITAY"
 KIND = {"raw": "BASE TABLE", "stg": "VIEW", "core": "BASE TABLE", "mart": "BASE TABLE"}
+# Every other kind of object the information schema lists: none may be in the schema.
+OTHER_KINDS = (
+    ("stage", "stage"),
+    ("file format", "file_format"),
+    ("sequence", "sequence"),
+    ("function", "function"),
+    ("procedure", "procedure"),
+)
 NUMBER_PS = re.compile(r"^NUMBER\((\d+),\s*(\d+)\)$")
 VARCHAR_N = re.compile(r"^VARCHAR\((\d+)\)$")
 SAME_NAME = ("FLOAT", "BOOLEAN", "DATE", "TIME", "TIMESTAMP_NTZ")
@@ -127,10 +136,15 @@ def _table_problems(name: str, spec: Table, obj: dict[str, Any], columns: list[d
 
 
 def compare(
-    expected: dict[str, Table], objects: list[dict[str, Any]], columns: list[dict[str, Any]]
+    expected: dict[str, Table],
+    objects: list[dict[str, Any]],
+    columns: list[dict[str, Any]],
+    others: list[tuple[str, str]] = (),
 ) -> list[str]:
     """One line per expected object (`ok`, `missing` or `mismatch`), then one per unexpected
-    object. Row dictionaries use the information schema's column names in lower case."""
+    table or view, then one per other object in the schema (`others`: kind and name, such as a
+    stage, a file format, a sequence, a function or a procedure). Row dictionaries use the
+    information schema's column names in lower case."""
     found = {str(o["table_name"]).lower(): o for o in objects}
     columns_of: dict[str, list[dict[str, Any]]] = {}
     for column in columns:
@@ -143,6 +157,7 @@ def compare(
         problems = _table_problems(name, spec, found[name], columns_of.get(name, []))
         lines.append(f"mismatch {name}: {'; '.join(problems)}" if problems else f"ok {name}")
     lines += [f"unexpected {name}" for name in sorted(set(found) - set(expected))]
+    lines += [f"unexpected {kind} {str(name).lower()}" for kind, name in sorted(others)]
     return lines
 
 
@@ -291,7 +306,14 @@ def run_schema(conn: Any, expected: dict[str, Table]) -> list[str]:
         " numeric_scale, character_maximum_length, comment"
         f" from {DATABASE}.information_schema.columns where table_schema = '{SCHEMA}'",
     )
-    return compare(expected, objects, columns)
+    others = []
+    for kind, view in OTHER_KINDS:
+        cursor.execute(
+            f"select {view}_name from {DATABASE}.information_schema.{view}s"
+            f" where {view}_schema = '{SCHEMA}'"
+        )
+        others += [(kind, row[0]) for row in cursor.fetchall()]
+    return compare(expected, objects, columns, others)
 
 
 def run_counts(conn: Any, expected: dict[str, Table], folder: Path, schema: dict) -> list[str]:

@@ -47,7 +47,11 @@ def test_qa_readme_links_every_file() -> None:
         for target in LINK.findall(readme.read_text(encoding="utf-8"))
         if not target.startswith(("http://", "https://", "#"))
     }
-    files = {p.resolve() for p in QA.rglob("*") if p.is_file() and p != readme}
+    files = {
+        p.resolve()
+        for p in QA.rglob("*")
+        if p.is_file() and p != readme and not any(part.startswith(".") for part in p.parts)
+    }
     missing = sorted(str(p.relative_to(QA.resolve())) for p in files - linked)
     assert files, "no evidence files"
     assert not missing, report([f"README.md doesn't link {m}" for m in missing])

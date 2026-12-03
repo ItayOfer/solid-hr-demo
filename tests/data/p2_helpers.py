@@ -2,14 +2,16 @@
 
 Readers open their files when called, and the generator runs from a cached helper called inside
 each test body, never from a fixture: a module that doesn't exist yet is then an expected failure
-of that test (strict xfail), not a collection or setup error.
+of that test (a strict expected failure), not a collection or setup error.
 """
 
 from __future__ import annotations
 
+import atexit
 import csv
 import functools
 import re
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -48,6 +50,13 @@ def read_csv(path: Path) -> tuple[list[str], list[list[str]]]:
     return rows[0], rows[1:]
 
 
+def temporary_folder(prefix: str) -> Path:
+    """A new empty folder, removed when the test session ends (the generator's output is large)."""
+    folder = Path(tempfile.mkdtemp(prefix=prefix))
+    atexit.register(shutil.rmtree, folder, True)
+    return folder
+
+
 def generate(out: Path) -> int:
     """Run the generator into `out`, as `uv run python -m hr_datagen.generate --out <out>` does."""
     from hr_datagen import generate as generator
@@ -59,7 +68,7 @@ def generate(out: Path) -> int:
 def generated_run() -> tuple[Path, int]:
     """The generator's output folder for the scenario's seed and its exit code, made once per
     test session. It exits 1 after writing when a self-check misses (docs/phases/P2.md, T2)."""
-    out = Path(tempfile.mkdtemp(prefix="p2-generated-"))
+    out = temporary_folder("p2-generated-")
     return out, generate(out)
 
 
