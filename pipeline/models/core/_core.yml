@@ -211,7 +211,7 @@ models:
     data_tests:
     - not_null
   - name: event_type
-    description: hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay.
+    description: 'hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay.'
     data_tests:
     - not_null
   - name: event_reason
