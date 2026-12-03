@@ -2,6 +2,7 @@
 
 Newest first. One line per merged PR, decision, model override and gate: date and time, what happened, link.
 
+- 2026-12-03: Data model and ERD, closes #33: [#37](https://github.com/ItayOfer/solid-hr-demo/pull/37) `feat(spec): data model and ERD (P1-T3)`. `spec/schema.yml` with 14 source files (28 `raw_` and `stg_` tables), 14 core tables and 13 marts; `docs/erd.md` written by `make erd`. G2 hand check: pending (Itay, at this PR).
 - 2026-12-03 11:25: P1 acceptance tests PR (tests first), closes #31: [#36](https://github.com/ItayOfer/solid-hr-demo/pull/36) `test: P1 acceptance tests and make gate-p1`. 27 tests for G1 to G4, all strict expected failures; `make gate-p1` with 28 rows. Its first run exits 1 as designed (6 of 28 pass). Issues #31 to #35 opened for P1-T1 to T5 in milestone P1.
 - 2026-12-03 10:40: P1 spec READY after three readiness checks by the phase-auditor (first: 6 gaps and 7 minor points; second: 1 gap). Itay gave the go and accepted [ADR-011](decisions/ADR-011-spec-formats.md) (spec formats) and the P1 amendment to [ADR-008](decisions/ADR-008-delivery-process.md) (hand checks at each task's PR). [P1.md](phases/P1.md)
 - 2026-12-03 00:15: Gate G0 passed: automated checks (29 of 29), exit audit, and Itay's three hand checks (hand check 1 recorded at T6, hand check 2 accepted, hand check 3: Itay read the gate report). Closing PR [#27](https://github.com/ItayOfer/solid-hr-demo/pull/27) `docs: close P0 at gate G0`; `docs/phases/CURRENT` set to P1.
