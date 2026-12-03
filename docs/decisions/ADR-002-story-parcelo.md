@@ -4,6 +4,7 @@
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** R1–R5, A1.2, A2.3, A3.2, A3.3
+- **Name check:** 2026-12-03, a web search found no well-known company called Parcelo; only small companies with similar names (Parcello, Parcelio, Parcelow). The name stays.
 
 ## Context
 

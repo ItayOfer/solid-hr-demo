@@ -1,0 +1,348 @@
+# The story the demo data tells (P1-T2, gate G1). Format: spec/README.md; decision: ADR-002.
+#
+# Parcelo is a fictional e-commerce fulfilment and delivery company of about 900 people.
+# History runs from January 2023 to November 2026, in six beats:
+#   growth         2023: steady hiring; a November-December peak with heavy overtime.
+#   rollout        mid-2024: a support copilot and an AI shift planner at North; an AI and
+#                  Automation team forms at head office, partly through transfers.
+#   split          late 2024: North's peak overtime falls; South still plans by hand and spikes.
+#   cost           early 2025: South's resignations jump, concentrated in one manager's teams and
+#                  among people with long overtime streaks and no recent promotion.
+#   fix            mid-2025: South gets the planner in June; overtime and turnover settle by 2026.
+#   clock_wrinkle  March 2025: South's new time clocks drop clock-outs for about six weeks;
+#                  the pipeline flags them instead of hiding them.
+#
+# Rates are the normal levels the generator aims for, each inside a public benchmark range.
+# Planted facts are the story's departures from normal, each a number the marts must reproduce
+# within its tolerance at gate G5.
+
+seed: 20261203
+
+company:
+  name: Parcelo
+  industry: E-commerce fulfilment and delivery
+  headcount_target: 900
+  start_date: 2023-01-01
+  end_date: 2026-11-30
+
+sites:
+  - {id: head_office, name: Head office, kind: head_office}
+  - {id: north, name: North fulfilment centre, kind: fulfilment_centre}
+  - {id: south, name: South fulfilment centre, kind: fulfilment_centre}
+  - {id: support, name: Customer support centre, kind: support_centre}
+
+# headcount_start and headcount_end: planned people in post in January 2023 and November 2026,
+# for the generator. Fulfilment departments are staffed by hourly shift workers.
+departments:
+  - {id: executive, name: Executive office, site: head_office, parent: null, headcount_start: 6, headcount_end: 6}
+  - {id: technology, name: Technology, site: head_office, parent: executive, headcount_start: 40, headcount_end: 41}
+  - {id: ai_automation, name: AI and Automation, site: head_office, parent: technology, headcount_start: 0, headcount_end: 24}
+  - {id: finance, name: Finance, site: head_office, parent: executive, headcount_start: 18, headcount_end: 18}
+  - {id: people, name: People (HR), site: head_office, parent: executive, headcount_start: 14, headcount_end: 17}
+  - {id: sales, name: Sales and partnerships, site: head_office, parent: executive, headcount_start: 34, headcount_end: 40}
+  - {id: operations, name: Operations management, site: head_office, parent: executive, headcount_start: 10, headcount_end: 14}
+  - {id: north_receiving, name: North receiving, site: north, parent: operations, headcount_start: 80, headcount_end: 88}
+  - {id: north_picking, name: North picking and packing, site: north, parent: operations, headcount_start: 150, headcount_end: 166}
+  - {id: north_shipping, name: North shipping, site: north, parent: operations, headcount_start: 72, headcount_end: 80}
+  - {id: south_receiving, name: South receiving, site: south, parent: operations, headcount_start: 76, headcount_end: 84}
+  - {id: south_picking, name: South picking and packing, site: south, parent: operations, headcount_start: 146, headcount_end: 162}
+  - {id: south_shipping, name: South shipping, site: south, parent: operations, headcount_start: 70, headcount_end: 78}
+  - {id: customer_support, name: Customer support, site: support, parent: executive, headcount_start: 112, headcount_end: 82}
+
+# People the story names, so planted facts can filter on them. The generator gives them these
+# employee ids.
+key_people:
+  - {key: south_picking_manager, employee_id: 4012, department: south_picking, role: Shift manager, note: Leads the South teams that lose the most people in early 2025.}
+
+# The company-events table: dashboards mark these dates, and the agent can explain a spike.
+events:
+  - {id: support_copilot_live, date: 2024-06-03, site: support, kind: support_copilot, title: Support copilot goes live, description: An AI assistant drafts replies for customer support agents.}
+  - {id: ai_team_formed, date: 2024-05-06, site: head_office, kind: team_formed, title: AI and Automation team formed, description: A new team at head office, staffed partly by transfers from support and operations.}
+  - {id: north_planner_live, date: 2024-07-01, site: north, kind: ai_shift_planner, title: AI shift planner at North, description: North plans shifts with an AI planner instead of by hand.}
+  - {id: support_hiring_freeze, date: 2024-09-02, site: support, kind: hiring_freeze, title: Support hiring freeze, description: Customer support stops hiring; the copilot absorbs growth in contacts.}
+  - {id: south_clocks_replaced, date: 2025-03-10, site: south, kind: time_clock_replacement, title: South time clocks replaced, description: New time clocks at South drop some clock-outs for about six weeks.}
+  - {id: south_planner_live, date: 2025-06-02, site: south, kind: ai_shift_planner, title: AI shift planner at South, description: South moves to the AI shift planner.}
+
+# Normal levels, each inside a public benchmark. Read on 2026-12-03 from the URL given.
+rates:
+  - id: quits_hourly_monthly
+    area: R1
+    description: Hourly fulfilment workers who resign in a month, as a share of headcount
+    unit: share of headcount per month
+    applies_to: Hourly workers at North and South, outside the story's turnover wave
+    target: 0.025
+    benchmark:
+      low: 0.022
+      high: 0.030
+      source: "BLS JOLTS, Table 22: annual average quits rate, transportation, warehousing and utilities: 3.0% (2022), 2.6% (2023), 2.2% (2024), 2.2% (2025)"
+      url: https://www.bls.gov/news.release/jolts.t22.htm
+      retrieved: 2026-12-03
+  - id: quits_office_monthly
+    area: R1
+    description: Head office and support staff who resign in a month, as a share of headcount
+    unit: share of headcount per month
+    applies_to: Salaried staff at head office and the support centre
+    target: 0.024
+    benchmark:
+      low: 0.023
+      high: 0.033
+      source: "BLS JOLTS, Table 22: annual average quits rate, professional and business services: 3.3% (2022), 2.6% (2023), 2.4% (2024), 2.3% (2025)"
+      url: https://www.bls.gov/news.release/jolts.t22.htm
+      retrieved: 2026-12-03
+  - id: overtime_hours_weekly
+    area: R3
+    description: Average weekly overtime hours per hourly worker outside the November-December peak
+    unit: hours per worker per week
+    applies_to: Hourly workers at North and South, January to October
+    target: 3.7
+    benchmark:
+      low: 3.6
+      high: 3.8
+      source: "BLS CES via The Economics Daily (2026): average weekly overtime of production and nonsupervisory employees in manufacturing, 3.6 hours (2023, 2024) and 3.8 hours (2025). BLS publishes overtime only for manufacturing; we use it as the nearest hourly-workforce benchmark."
+      url: https://www.bls.gov/opub/ted/2026/overtime-hours-in-manufacturing-industries.htm
+      retrieved: 2026-12-03
+  - id: absence_rate_weekly
+    area: R4
+    description: Share of full-time hourly workers absent from work in a given week (illness, injury or other reasons)
+    unit: share of workers per week
+    applies_to: Hourly workers at North and South
+    target: 0.034
+    benchmark:
+      low: 0.032
+      high: 0.034
+      source: "BLS CPS, Table 47 (2024 annual averages): absence rate 3.2% for all full-time wage and salary workers, 3.4% for transportation and material moving occupations"
+      url: https://www.bls.gov/cps/data/aa2024/cpsaat47.htm
+      retrieved: 2026-12-03
+  - id: illness_absence_rate_weekly
+    area: R4
+    description: Share of full-time workers absent in a given week because of illness or injury (sick leave)
+    unit: share of workers per week
+    applies_to: All employees; higher for hourly workers and in winter
+    target: 0.024
+    benchmark:
+      low: 0.022
+      high: 0.026
+      source: "BLS CPS, Table 47 (2024 annual averages): illness or injury absence rate 2.2% for all full-time wage and salary workers, 2.6% for transportation and material moving occupations"
+      url: https://www.bls.gov/cps/data/aa2024/cpsaat47.htm
+      retrieved: 2026-12-03
+  - id: vacation_days_after_one_year
+    area: R4
+    description: Paid vacation days a year after one year of service
+    unit: days per year
+    applies_to: All employees after their first year
+    target: 12
+    benchmark:
+      low: 10
+      high: 14
+      source: "BLS Employee Benefits in the United States, March 2024: private industry, 10 days after 1 year at establishments with 1 to 99 employees, 14 days at 500 or more"
+      url: https://www.bls.gov/news.release/archives/ebs2_09192024.htm
+      retrieved: 2026-12-03
+  - id: salary_increase_budget
+    area: R5
+    description: Average annual salary increase budget, as a share of pay
+    unit: share of pay per year
+    applies_to: Every employee's yearly pay review
+    target: 0.038
+    benchmark:
+      low: 0.037
+      high: 0.039
+      source: "WorldatWork Salary Budget Survey 2025-2026: US average overall salary increase budget 3.9% (2024 actual), 3.7% (2025)"
+      url: https://worldatwork.org/about/press-room/2025-salary-increase-budgets-moderate-2026-projections-indicate-further-contraction
+      retrieved: 2026-12-03
+  - id: promotion_rate_annual
+    area: R5
+    description: Share of employees promoted in a year
+    unit: share of employees per year
+    applies_to: All employees, outside the story's AI-team moves
+    target: 0.075
+    benchmark:
+      low: 0.07
+      high: 0.09
+      source: "WorldatWork Promotional Guidelines survey, reported by SHRM (2015): 7% of employees promoted a year in 2010, 9% in 2014. The newest public all-employee figure we could read; Mercer's 2024 figures did not load."
+      url: https://www.shrm.org/mena/topics-tools/news/benefits-compensation/promotions-see-uptick-not-related-pay-increases
+      retrieved: 2026-12-03
+
+# The story's checkable numbers. Each is one metric value under named filters on a mart
+# (spec/schema.yml); the metric ids are defined in spec/glossary.yml (P1-T4). A comparison is
+# two facts. Month ranges are inclusive and name each month by its first day.
+planted_facts:
+  # growth: steady hiring through 2023.
+  - id: headcount_jan_2023
+    beat: growth
+    statement: Headcount at the end of January 2023, the first month of history.
+    metric: headcount
+    table: mart_fct_employee_month
+    unit: count
+    filters: {month_start_date: 2023-01-01}
+    target: 830
+    tolerance: {abs: 15}
+  - id: headcount_dec_2023
+    beat: growth
+    statement: Headcount at the end of December 2023, after a year of steady hiring.
+    metric: headcount
+    table: mart_fct_employee_month
+    unit: count
+    filters: {month_start_date: 2023-12-01}
+    target: 860
+    tolerance: {abs: 15}
+
+  # rollout: the AI and Automation team fills partly by transfers; support stops hiring.
+  - id: transfers_into_ai_team
+    beat: rollout
+    statement: Transfers into the AI and Automation department from its start (May 2024) to the end of 2025.
+    metric: transfers
+    table: mart_fct_lifecycle_event
+    unit: count
+    filters: {to_department_id: ai_automation, event_date: {from: 2024-05-01, to: 2025-12-31}}
+    target: 16
+    tolerance: {abs: 3}
+  - id: support_to_ai_pay_change
+    beat: rollout
+    statement: Average pay change for support agents who moved into the AI and Automation team, as a fraction of their old pay.
+    metric: avg_pay_change_pct
+    table: mart_fct_lifecycle_event
+    unit: percent
+    filters: {event_type: transfer, from_department_id: customer_support, to_department_id: ai_automation}
+    target: 0.12
+    tolerance: {abs: 0.03}
+  - id: support_hires_during_freeze
+    beat: rollout
+    statement: People hired at the customer support centre from the hiring freeze (September 2024) to December 2025, which is none.
+    metric: hires
+    table: mart_fct_employee_month
+    unit: count
+    filters: {site_id: support, month_start_date: {from: 2024-09-01, to: 2025-12-01}}
+    target: 0
+    tolerance: {abs: 0.5}
+
+  # split: North's peak overtime falls with the planner; South, still planning by hand, spikes.
+  - id: north_peak_overtime_2023
+    beat: split
+    statement: Average weekly overtime hours per hourly worker at North in the November-December 2023 peak, before the planner.
+    metric: avg_weekly_overtime_hours
+    table: mart_fct_employee_month
+    unit: hours
+    filters: {site_id: north, pay_basis: hourly, month_start_date: {from: 2023-11-01, to: 2023-12-01}}
+    target: 7.5
+    tolerance: {abs: 0.8}
+  - id: north_peak_overtime_2024
+    beat: split
+    statement: Average weekly overtime hours per hourly worker at North in the November-December 2024 peak, with the planner.
+    metric: avg_weekly_overtime_hours
+    table: mart_fct_employee_month
+    unit: hours
+    filters: {site_id: north, pay_basis: hourly, month_start_date: {from: 2024-11-01, to: 2024-12-01}}
+    target: 4.5
+    tolerance: {abs: 0.6}
+  - id: south_peak_overtime_2024
+    beat: split
+    statement: Average weekly overtime hours per hourly worker at South in the November-December 2024 peak, still planned by hand.
+    metric: avg_weekly_overtime_hours
+    table: mart_fct_employee_month
+    unit: hours
+    filters: {site_id: south, pay_basis: hourly, month_start_date: {from: 2024-11-01, to: 2024-12-01}}
+    target: 9.5
+    tolerance: {abs: 1.0}
+
+  # cost: South's resignations jump in January-February 2025, concentrated in one manager's
+  # teams and among people with long overtime streaks and no promotion in two years.
+  - id: south_voluntary_turnover_2024
+    beat: cost
+    statement: South's average monthly voluntary turnover rate in 2024, the baseline before the wave.
+    metric: voluntary_turnover_rate
+    table: mart_fct_employee_month
+    unit: percent
+    filters: {site_id: south, month_start_date: {from: 2024-01-01, to: 2024-12-01}}
+    target: 0.025
+    tolerance: {abs: 0.004}
+  - id: south_voluntary_turnover_jan_feb_2025
+    beat: cost
+    statement: South's average monthly voluntary turnover rate in January and February 2025, about three times its 2024 level.
+    metric: voluntary_turnover_rate
+    table: mart_fct_employee_month
+    unit: percent
+    filters: {site_id: south, month_start_date: {from: 2025-01-01, to: 2025-02-01}}
+    target: 0.075
+    tolerance: {abs: 0.012}
+  - id: north_voluntary_turnover_jan_feb_2025
+    beat: cost
+    statement: North's average monthly voluntary turnover rate in January and February 2025, which stays normal.
+    metric: voluntary_turnover_rate
+    table: mart_fct_employee_month
+    unit: percent
+    filters: {site_id: north, month_start_date: {from: 2025-01-01, to: 2025-02-01}}
+    target: 0.025
+    tolerance: {abs: 0.006}
+  - id: manager_teams_voluntary_turnover_q1_2025
+    beat: cost
+    statement: Average monthly voluntary turnover rate in Q1 2025 among people reporting to South's picking shift manager (key person south_picking_manager).
+    metric: voluntary_turnover_rate
+    table: mart_fct_employee_month
+    unit: percent
+    filters: {manager_employee_id: 4012, month_start_date: {from: 2025-01-01, to: 2025-03-01}}
+    target: 0.14
+    tolerance: {abs: 0.03}
+  - id: south_voluntary_turnover_q1_2025
+    beat: cost
+    statement: South's average monthly voluntary turnover rate in Q1 2025, all teams, to compare with that manager's teams.
+    metric: voluntary_turnover_rate
+    table: mart_fct_employee_month
+    unit: percent
+    filters: {site_id: south, month_start_date: {from: 2025-01-01, to: 2025-03-01}}
+    target: 0.06
+    tolerance: {abs: 0.01}
+  - id: streak_no_promotion_voluntary_turnover_jan_feb_2025
+    beat: cost
+    statement: Average monthly voluntary turnover rate in January and February 2025 among South hourly workers with an overtime streak of 6 weeks or more and no promotion in 24 months or more.
+    metric: voluntary_turnover_rate
+    table: mart_fct_employee_month
+    unit: percent
+    filters:
+      site_id: south
+      pay_basis: hourly
+      current_overtime_streak_weeks: {from: 6, to: 260}
+      months_since_last_promotion: {from: 24, to: 600}
+      month_start_date: {from: 2025-01-01, to: 2025-02-01}
+    target: 0.15
+    tolerance: {abs: 0.04}
+
+  # fix: South gets the planner in June 2025; its peak and its turnover come back to normal.
+  - id: south_peak_overtime_2025
+    beat: fix
+    statement: Average weekly overtime hours per hourly worker at South in the November-December 2025 peak, with the planner.
+    metric: avg_weekly_overtime_hours
+    table: mart_fct_employee_month
+    unit: hours
+    filters: {site_id: south, pay_basis: hourly, month_start_date: {from: 2025-11-01, to: 2025-12-01}}
+    target: 4.8
+    tolerance: {abs: 0.6}
+  - id: south_voluntary_turnover_2026
+    beat: fix
+    statement: South's average monthly voluntary turnover rate from January to November 2026, back to its baseline.
+    metric: voluntary_turnover_rate
+    table: mart_fct_employee_month
+    unit: percent
+    filters: {site_id: south, month_start_date: {from: 2026-01-01, to: 2026-11-01}}
+    target: 0.025
+    tolerance: {abs: 0.004}
+
+  # clock_wrinkle: South's new clocks drop clock-outs for about six weeks. No public benchmark
+  # exists for missing clock-outs, so both numbers are our assumption.
+  - id: south_missing_clock_out_baseline_2024
+    beat: clock_wrinkle
+    statement: Share of South's clocked-in days with a missing clock-out in 2024, the normal level (our assumption, no public benchmark).
+    metric: missing_clock_out_rate
+    table: mart_fct_employee_day
+    unit: percent
+    filters: {site_id: south, work_date: {from: 2024-01-01, to: 2024-12-31}}
+    target: 0.008
+    tolerance: {abs: 0.003}
+  - id: south_missing_clock_out_after_replacement
+    beat: clock_wrinkle
+    statement: Share of South's clocked-in days with a missing clock-out in the six weeks after the clocks were replaced (10 March to 20 April 2025; our assumption).
+    metric: missing_clock_out_rate
+    table: mart_fct_employee_day
+    unit: percent
+    filters: {site_id: south, work_date: {from: 2025-03-10, to: 2025-04-20}}
+    target: 0.06
+    tolerance: {abs: 0.015}
