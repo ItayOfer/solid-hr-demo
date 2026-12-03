@@ -26,7 +26,12 @@ P2 turns the approved design (`spec/scenario.yml`, `spec/schema.yml`, `spec/glos
 
 ## Result
 
-_Filled at P2-T4: which sign-in route dbt uses, and the dbt-core and dbt-snowflake versions pinned._
+Recorded at P2-T4 (2026-12-03).
+
+- **Versions:** dbt-core 1.12.8 and dbt-snowflake 1.12.6, pinned exactly in the `dev` group of `pyproject.toml`. The Snowflake connector stays at the version already locked.
+- **Sign-in route: the wrapper.** dbt-snowflake 1.12.6 can't sign in through a named connection: its profile needs the account and the other settings as fields of its own. So `make dbt` runs `scripts/sf/run_dbt.py`. It reads the `solid_hr` entry with the Snowflake connector's own configuration reader and checks that the entry signs in with a programmatic access token. Then it passes the account, user, role and warehouse to the dbt process as `DBT_SNOWFLAKE_…` variables, and the token as `DBT_ENV_SECRET_SNOWFLAKE_TOKEN`. `pipeline/profiles.yml` names those variables and sets `authenticator: programmatic_access_token`, database `TEST_SANDBOX` and schema `ASSIGNMENT_ITAY`. It holds no credential and no account identifier.
+- **What the wrapper guards.** It refuses any target but `TEST_SANDBOX.ASSIGNMENT_ITAY`, and any argument that would point dbt at another project, profile, target or output folder. dbt's output passes through with the account, user, role and warehouse shown as `<set>`. After every run, the wrapper fails if the token appears in any file under `pipeline/target` or `pipeline/logs`, and deletes that file without printing the token. dbt's usage statistics are switched off, so nothing but the queries leaves the machine.
+- **Proof:** `make dbt ARGS=debug < /dev/null` gave exit 0, with no prompt and dbt's "Connection test: OK connection ok".
 
 ## Why
 

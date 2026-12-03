@@ -1,0 +1,20 @@
+# The connection settings come from the named connection in ~/.snowflake/connections.toml:
+# `make dbt` (scripts/sf/run_dbt.py) reads it with the Snowflake connector's own reader and
+# hands the values to the dbt process in its environment only (ADR-010, ADR-012). This file
+# holds no credential and no account identifier.
+parcelo:
+  target: sandbox
+  outputs:
+    sandbox:
+      type: snowflake
+      account: "{{ env_var('DBT_SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('DBT_SNOWFLAKE_USER') }}"
+      role: "{{ env_var('DBT_SNOWFLAKE_ROLE') }}"
+      warehouse: "{{ env_var('DBT_SNOWFLAKE_WAREHOUSE') }}"
+      authenticator: programmatic_access_token
+      token: "{{ env_var('DBT_ENV_SECRET_SNOWFLAKE_TOKEN') }}"
+      database: TEST_SANDBOX
+      schema: ASSIGNMENT_ITAY
+      threads: 4
+      connect_retries: 1
+      connect_timeout: 60

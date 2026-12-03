@@ -1,0 +1,487 @@
+# Generated from spec/schema.yml by `uv run python -m hr_datagen.dbt_yaml` (make dbt-yaml).
+# Do not edit by hand: change the spec and regenerate.
+version: 2
+models:
+- name: core_sites
+  description: 'Parcelo''s four work sites: head office, the North and South fulfilment centres, and the customer support centre.'
+  columns:
+  - name: site_id
+    description: 'Short text id of the site: head_office, north, south or support.'
+    data_tests:
+    - not_null
+    - unique
+  - name: site_name
+    description: Display name of the site.
+    data_tests:
+    - not_null
+  - name: site_kind
+    description: 'What the site does: head_office, fulfilment_centre or support_centre.'
+    data_tests:
+    - not_null
+  - name: city
+    description: Fictional city the site is in.
+- name: core_departments
+  description: Departments, each at one site, arranged as a tree through parent_department_id.
+  columns:
+  - name: department_id
+    description: Short text id of the department, such as ai_automation.
+    data_tests:
+    - not_null
+    - unique
+  - name: department_name
+    description: Display name of the department.
+    data_tests:
+    - not_null
+  - name: site_id
+    description: Site the department works at.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_sites')
+          field: site_id
+  - name: parent_department_id
+    description: Department this one reports into; null for a top-level department.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_departments')
+          field: department_id
+- name: core_jobs
+  description: 'The job catalogue: title, family, level and pay basis of every job. A promotion is a move to a job with a higher level in the same family and department.'
+  columns:
+  - name: job_id
+    description: Short text id of the job, such as fulfilment_associate_1.
+    data_tests:
+    - not_null
+    - unique
+  - name: job_title
+    description: Job title.
+    data_tests:
+    - not_null
+  - name: job_family
+    description: Group of related jobs, such as fulfilment, support, technology or ai_automation.
+    data_tests:
+    - not_null
+  - name: job_level
+    description: Seniority level within the family, 1 the most junior. A promotion is a move to a higher level in the same job family and department; a move to another department is a transfer.
+    data_tests:
+    - not_null
+  - name: pay_basis
+    description: hourly (shift workers who clock in and out and earn overtime) or salaried.
+    data_tests:
+    - not_null
+- name: core_employees
+  description: 'One profile per employee: personal and contact details, hire date and, for leavers, exit date, type and reason. The only table with contact details; they never reach a mart.'
+  columns:
+  - name: employee_id
+    description: Employee number, unique and never reused.
+    data_tests:
+    - not_null
+    - unique
+  - name: first_name
+    description: Given name.
+    data_tests:
+    - not_null
+  - name: last_name
+    description: Family name.
+    data_tests:
+    - not_null
+  - name: birth_date
+    description: Date of birth.
+    data_tests:
+    - not_null
+  - name: gender
+    description: 'Gender as self-reported: female, male or undisclosed.'
+  - name: email
+    description: Work email address.
+    data_tests:
+    - not_null
+  - name: phone_number
+    description: Personal phone number.
+  - name: home_address
+    description: Home postal address on one line.
+  - name: hire_date
+    description: First day of employment.
+    data_tests:
+    - not_null
+  - name: exit_date
+    description: Last day of employment; null while the person still works here. Never before hire_date.
+  - name: exit_type
+    description: voluntary (resigned) or involuntary (let go); null while employed.
+  - name: exit_reason
+    description: Main reason recorded at exit, such as better_pay, workload, career_growth, relocation, performance or redundancy; null while employed.
+- name: core_assignments
+  description: 'Where each person sat in the organization over time: department (and so site), job and direct manager, one row per unchanged period, from the hire date (before 2023 too).'
+  columns:
+  - name: assignment_id
+    description: Id of the assignment period.
+    data_tests:
+    - not_null
+    - unique
+  - name: employee_id
+    description: Who held the assignment.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_employees')
+          field: employee_id
+  - name: department_id
+    description: Department during the period; its site is the person's site.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_departments')
+          field: department_id
+  - name: job_id
+    description: Job held during the period.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_jobs')
+          field: job_id
+  - name: manager_employee_id
+    description: Direct manager during the period, an employee at the time; null only for the chief executive.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_employees')
+          field: employee_id
+  - name: valid_from_date
+    description: First day of the period.
+    data_tests:
+    - not_null
+  - name: valid_to_date
+    description: Last day of the period, inclusive; null while it is current.
+- name: core_compensation
+  description: Base pay over time, one row per period of unchanged pay rate, with the rate turned into a yearly figure so hourly and salaried pay compare. Goes back to the hire date (before 2023 too).
+  columns:
+  - name: compensation_id
+    description: Id of the pay period.
+    data_tests:
+    - not_null
+    - unique
+  - name: employee_id
+    description: Whose pay this is.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_employees')
+          field: employee_id
+  - name: hourly_rate_usd
+    description: Base hourly rate in US dollars, for hourly jobs; null for salaried jobs.
+  - name: annual_salary_usd
+    description: Base annual salary in US dollars, for salaried jobs; null for hourly jobs.
+  - name: annualized_pay_usd
+    description: 'Base pay for a full year in US dollars: the annual salary, or the hourly rate times 2,080 hours (40 a week).'
+    data_tests:
+    - not_null
+  - name: change_reason
+    description: 'Why the rate was set: hire, promotion, transfer, merit_increase or market_adjustment.'
+    data_tests:
+    - not_null
+  - name: valid_from_date
+    description: First day the rate applies.
+    data_tests:
+    - not_null
+  - name: valid_to_date
+    description: Last day the rate applies, inclusive; null while it is current.
+- name: core_lifecycle_events
+  description: 'Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
+  columns:
+  - name: lifecycle_event_id
+    description: Id of the event.
+    data_tests:
+    - not_null
+    - unique
+  - name: employee_id
+    description: Who the event happened to.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_employees')
+          field: employee_id
+  - name: event_date
+    description: Date the change took effect.
+    data_tests:
+    - not_null
+  - name: event_type
+    description: hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay.
+    data_tests:
+    - not_null
+  - name: event_reason
+    description: Reason recorded with the event; for an exit, the exit reason.
+  - name: from_department_id
+    description: Department just before the event; null for a hire.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_departments')
+          field: department_id
+  - name: to_department_id
+    description: Department just after the event; null for an exit.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_departments')
+          field: department_id
+  - name: from_job_id
+    description: Job just before the event; null for a hire.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_jobs')
+          field: job_id
+  - name: to_job_id
+    description: Job just after the event; null for an exit.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_jobs')
+          field: job_id
+  - name: old_annualized_pay_usd
+    description: Yearly base pay just before the event, in US dollars; null for a hire.
+  - name: new_annualized_pay_usd
+    description: Yearly base pay just after the event, in US dollars; null for an exit.
+- name: core_scheduled_shifts
+  description: 'The shift roster: who was scheduled to work, where, from when to when, and whether a manager or the AI shift planner made the roster.'
+  columns:
+  - name: shift_id
+    description: Id of the scheduled shift.
+    data_tests:
+    - not_null
+    - unique
+  - name: employee_id
+    description: Who is scheduled.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_employees')
+          field: employee_id
+  - name: site_id
+    description: Site where the shift is worked.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_sites')
+          field: site_id
+  - name: shift_date
+    description: Date of the shift.
+    data_tests:
+    - not_null
+  - name: shift_start_time
+    description: Scheduled start, site local time.
+    data_tests:
+    - not_null
+  - name: shift_end_time
+    description: Scheduled end, site local time, on the same day.
+    data_tests:
+    - not_null
+  - name: break_minutes
+    description: Unpaid break within the shift, in minutes.
+    data_tests:
+    - not_null
+  - name: scheduled_hours
+    description: 'Paid hours scheduled: end minus start minus the break.'
+    data_tests:
+    - not_null
+  - name: planning_method
+    description: manual (a shift manager made the roster) or ai_planner (the AI shift planner did).
+    data_tests:
+    - not_null
+- name: core_clock_punches
+  description: 'Every clock-in and clock-out on the time clocks, linked to the scheduled shift it belongs to, with the anomaly flags from staging. Nothing is deleted: anomalies stay, flagged.'
+  columns:
+  - name: punch_id
+    description: Id of the punch.
+    data_tests:
+    - not_null
+    - unique
+  - name: employee_id
+    description: Whose badge was swiped.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_employees')
+          field: employee_id
+  - name: site_id
+    description: Site of the clock.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_sites')
+          field: site_id
+  - name: shift_id
+    description: 'Scheduled shift the punch belongs to: the person''s shift on the same date; null when they had none.'
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_scheduled_shifts')
+          field: shift_id
+  - name: device_id
+    description: Id of the clock device; South's devices change in March 2025.
+    data_tests:
+    - not_null
+  - name: punch_type
+    description: in (start of work) or out (end of work).
+    data_tests:
+    - not_null
+  - name: punch_local_at
+    description: Date and time of the punch, site local time.
+    data_tests:
+    - not_null
+  - name: work_date
+    description: Local date of the punch, the day it counts towards.
+    data_tests:
+    - not_null
+  - name: is_double_punch
+    description: True when this punch repeats the previous one (same person and type within 2 minutes); it is ignored when hours are counted.
+    data_tests:
+    - not_null
+  - name: is_missing_clock_out
+    description: True on a clock-in that has no matching clock-out, so the hours of that shift are unknown. A repeated clock-in (a double punch) never counts as one.
+    data_tests:
+    - not_null
+  - name: is_late_arrival
+    description: True on the day's first clock-in when it is more than 5 minutes after the scheduled start.
+    data_tests:
+    - not_null
+- name: core_leave_types
+  description: 'The three kinds of leave: vacation, sick leave and unpaid leave.'
+  columns:
+  - name: leave_type_id
+    description: 'Short text id: vacation, sick or unpaid.'
+    data_tests:
+    - not_null
+    - unique
+  - name: leave_type_name
+    description: Display name of the leave type.
+    data_tests:
+    - not_null
+  - name: is_paid
+    description: True when the employee is paid during this leave.
+    data_tests:
+    - not_null
+- name: core_leave_requests
+  description: Leave requests, whole days only, with their status. Approved requests of one person never overlap.
+  columns:
+  - name: leave_request_id
+    description: Id of the request.
+    data_tests:
+    - not_null
+    - unique
+  - name: employee_id
+    description: Who asked for the leave.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_employees')
+          field: employee_id
+  - name: leave_type_id
+    description: Kind of leave.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_leave_types')
+          field: leave_type_id
+  - name: start_date
+    description: First day of leave.
+    data_tests:
+    - not_null
+  - name: end_date
+    description: Last day of leave, inclusive.
+    data_tests:
+    - not_null
+  - name: leave_days
+    description: Working days covered, not counting weekends and public holidays.
+    data_tests:
+    - not_null
+  - name: request_status
+    description: approved, rejected or cancelled; only approved leave was taken.
+    data_tests:
+    - not_null
+  - name: requested_date
+    description: Date the request was made.
+    data_tests:
+    - not_null
+- name: core_public_holidays
+  description: Public holidays observed at every site, for every year from 2010 to 2026, so the calendars are right in every year. Nobody is scheduled on them and they don't count as leave days.
+  columns:
+  - name: holiday_date
+    description: Date of the holiday.
+    data_tests:
+    - not_null
+    - unique
+  - name: holiday_name
+    description: Name of the holiday.
+    data_tests:
+    - not_null
+- name: core_department_budgets
+  description: 'Monthly people budget per department from finance: planned pay cost and planned headcount.'
+  data_tests:
+  - unique:
+      arguments:
+        column_name: coalesce(to_varchar(department_id), '') || '|' || coalesce(to_varchar(month_start_date), '')
+  columns:
+  - name: department_id
+    description: Department the budget is for.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('core_departments')
+          field: department_id
+  - name: month_start_date
+    description: First day of the budget month.
+    data_tests:
+    - not_null
+  - name: budget_usd
+    description: Planned pay cost for the month in US dollars.
+    data_tests:
+    - not_null
+  - name: budgeted_headcount
+    description: Number of people the department planned to employ that month.
+    data_tests:
+    - not_null
+- name: core_company_events
+  description: 'Dated company changes that explain movements in the data: the AI shift planner and support copilot rollouts, the new AI and Automation team, South''s time-clock replacement.'
+  columns:
+  - name: company_event_id
+    description: Short text id of the event.
+    data_tests:
+    - not_null
+    - unique
+  - name: event_date
+    description: Date the change took effect.
+    data_tests:
+    - not_null
+  - name: site_id
+    description: Site affected; null when the whole company is.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('core_sites')
+          field: site_id
+  - name: event_kind
+    description: Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.
+    data_tests:
+    - not_null
+  - name: event_title
+    description: One-line title, as shown on a dashboard marker.
+    data_tests:
+    - not_null
+  - name: event_description
+    description: A few sentences on what changed and why.
+    data_tests:
+    - not_null

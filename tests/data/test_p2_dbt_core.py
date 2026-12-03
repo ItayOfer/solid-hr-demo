@@ -17,8 +17,6 @@ from p2_helpers import (
     yaml_problems,
 )
 
-pytestmark = pytest.mark.xfail(strict=True)
-
 FORBIDDEN_PROJECT_KEYS = {"schema", "+schema", "database", "+database", "store_failures"}
 FORBIDDEN_PROJECT_KEYS |= {"+store_failures"}
 SETTINGS = ("account", "user", "role", "warehouse")
