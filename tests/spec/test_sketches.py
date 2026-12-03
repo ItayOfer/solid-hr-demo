@@ -8,10 +8,7 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Any
 
-import pytest
 from spec_files import GLOSSARY, SCENARIO, SKETCHES, load, report, text
-
-pytestmark = pytest.mark.xfail(strict=True, reason="P1-T5 writes tableau/sketches/")
 
 PALETTE = "palette.yml"
 COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")

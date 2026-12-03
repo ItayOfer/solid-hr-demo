@@ -1,0 +1,54 @@
+dashboard: Attendance and overtime anomalies
+title: Where and when do hours, overtime and clock-in behaviour look abnormal?
+headline: Overtime split after North's AI planner; South's fell after its own
+palette: palette.yml
+filters: [date, site, department]
+kpi_tiles:
+  - {id: overtime_tile, label: Weekly overtime per hourly worker, metric: avg_weekly_overtime_hours}
+  - {id: late_tile, label: Late arrivals, metric: late_arrival_rate}
+  - {id: missing_tile, label: Missing clock-outs, metric: missing_clock_out_rate}
+  - {id: budget_tile, label: Department budget used, metric: budget_used_rate}
+  # A small trend inside the tile, by week (week_start_date from mart_dim_date).
+  - {id: absence_tile, label: Weekly absence, metric: absence_rate_weekly, sparkline: true}
+main_chart:
+  id: overtime_by_month_site
+  kind: line
+  title: Weekly overtime, North vs South
+  metrics: [avg_weekly_overtime_hours]
+  dimensions: [month_start_date, site_id]
+  # Hourly workers only, by the metric's definition: head office and support staff are salaried.
+  chart_filters: {site_id: [north, south]}
+  event_markers: true
+  # What it should show: North falling after its planner (1 Jul 2024), South's 2024 peak
+  # and South's planner (2 Jun 2025).
+  event_ids: [north_planner_live, south_planner_live]
+supporting_charts:
+  - id: overtime_heatmap
+    kind: heatmap
+    title: Overtime by department
+    metrics: [avg_weekly_overtime_hours]
+    dimensions: [department_id, month_start_date, site_id]
+    # Departments at North and South only (hourly workers). South's late-2024 cells are the hot spot.
+    # site_id is on the view (one site per department, so no cell changes) so action 3 can highlight it.
+    chart_filters: {site_id: [north, south]}
+  - id: missing_clock_outs_by_week_site
+    kind: line
+    title: Missing clock-outs by week
+    metrics: [missing_clock_out_rate]
+    dimensions:
+      - "week (calendar week of work_date, from mart_dim_date.week_start_date)"
+      - site_id
+    chart_filters: {site_id: [north, south, support]}
+    event_markers: true
+    # The South time-clock replacement (10 Mar 2025) shows as a six-week spike.
+    # Event dates come from mart_dim_company_event.
+    event_ids: [south_clocks_replaced]
+click_actions:
+  # 1. Click a site's line on the main chart: the heatmap and the clock-out chart show only that site.
+  - {source: overtime_by_month_site, targets: [overtime_heatmap, missing_clock_outs_by_week_site], kind: filter, fields: [site_id]}
+  # 2. Click a heatmap cell: the main chart and the clock-out chart show only that department.
+  - {source: overtime_heatmap, targets: [overtime_by_month_site, missing_clock_outs_by_week_site], kind: filter, fields: [department_id]}
+  # 3. Click a spike in missing clock-outs: that site is highlighted in the heatmap.
+  - {source: missing_clock_outs_by_week_site, targets: [overtime_heatmap], kind: highlight, fields: [site_id]}
+data_as_of: true
+metric_tooltips: glossary

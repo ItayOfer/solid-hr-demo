@@ -1,0 +1,57 @@
+dashboard: Retention and turnover risk
+title: Who is leaving, from where, and what predicts it?
+headline: "South's early-2025 wave: one team, long overtime, no promotion"
+palette: palette.yml
+filters: [date, site, department]
+kpi_tiles:
+  - {id: headcount_tile, label: Headcount, metric: headcount}
+  - {id: turnover_tile, label: Voluntary turnover (monthly), metric: voluntary_turnover_rate}
+  - {id: exits_tile, label: Leavers, metric: exits}
+  - {id: hires_tile, label: Hires, metric: hires}
+main_chart:
+  id: turnover_by_month_site
+  kind: line
+  title: Voluntary turnover by site
+  metrics: [voluntary_turnover_rate]
+  dimensions: [month_start_date, site_id]
+  event_markers: true
+  # What it should show: South's wave in January and February 2025, then back to normal
+  # after its planner (2 Jun 2025). Event dates come from mart_dim_company_event.
+  event_ids: [north_planner_live, support_hiring_freeze, south_planner_live]
+supporting_charts:
+  - id: risk_matrix
+    kind: highlight_table
+    title: Overtime streak vs promotion gap
+    metrics: [voluntary_turnover_rate]
+    dimensions:
+      - "overtime streak band (from current_overtime_streak_weeks)"
+      - "promotion gap band (from months_since_last_promotion)"
+      - pay_basis
+    bands:
+      current_overtime_streak_weeks: ["0", "1-5", "6+"]
+      months_since_last_promotion: ["0-11", "12-23", "24+"]
+    # Hourly workers only: salaried staff log no overtime and would all land in "0". pay_basis is
+    # on the view (one value) so action 3 can pass it.
+    # In early 2025 (action 1 on South, January 2025) the 6+ weeks / 24+ months cell is the darkest;
+    # over the whole history the wave is diluted and the cells are close.
+    chart_filters: {pay_basis: hourly}
+  - id: turnover_by_manager
+    kind: bar
+    title: Top managers by turnover
+    metrics: [voluntary_turnover_rate]
+    dimensions: [manager_employee_id]
+    # Only managers with at least 10 direct reports on average in the period, so a tiny team
+    # cannot outrank a manager with a big one. In early 2025 Manager 4012 comes first; over the whole
+    # history the wave is diluted and 4012 sits near the others.
+    min_team_size: 10
+click_actions:
+  # 1. Click a site's point in a month on the trend: the matrix and the managers show that
+  #    site and month (South in January 2025 shows that month's managers and bands).
+  - {source: turnover_by_month_site, targets: [risk_matrix, turnover_by_manager], kind: filter, fields: [site_id, month_start_date]}
+  # 2. Click a manager's bar: the trend shows that manager's team by month.
+  - {source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [manager_employee_id]}
+  # 3. Click a matrix cell: the managers chart shows only hourly people in that cell
+  #    (pay_basis is passed on too, so the "0 weeks" row does not bring in every salaried person).
+  - {source: risk_matrix, targets: [turnover_by_manager], kind: filter, fields: ["overtime streak band (from current_overtime_streak_weeks)", "promotion gap band (from months_since_last_promotion)", pay_basis]}
+data_as_of: true
+metric_tooltips: glossary
