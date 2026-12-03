@@ -50,7 +50,9 @@ def test_qa_readme_links_every_file() -> None:
     files = {
         p.resolve()
         for p in QA.rglob("*")
-        if p.is_file() and p != readme and not any(part.startswith(".") for part in p.parts)
+        if p.is_file()
+        and p != readme
+        and not any(part.startswith(".") for part in p.relative_to(QA).parts)
     }
     missing = sorted(str(p.relative_to(QA.resolve())) for p in files - linked)
     assert files, "no evidence files"
