@@ -1,4 +1,4 @@
-{{ config(enabled=false, tags=['consistency']) }}
+{{ config(tags=['consistency']) }}
 -- A3.2: the marts hold every person, event, employee-month and leave day the core holds, and
 -- nothing more. An employee-month exists for each month from January 2023 to November 2026 in
 -- which the person was employed for at least one day. A leave day exists for each working day
