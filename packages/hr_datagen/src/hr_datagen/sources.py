@@ -14,13 +14,14 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from hr_datagen.daily import DEVICES, PATTERNS, SHIFT_CLASSES, SITES, SOUTH, Daily
+from hr_datagen.daily import DEVICES, PATTERNS, SHIFT_CLASSES, SITE_CODE, SITES, SOUTH, Daily
 from hr_datagen.marts import month_costs
 from hr_datagen.org import CITIES, JOBS
-from hr_datagen.people import Careers
+from hr_datagen.people import SITE_OF, Careers
 
-# Overtime finance budgets for, in hours per hourly worker-week: normal months and the peak.
-PLANNED_OVERTIME = {"normal": 3.7, "peak": 7.0}
+# Overtime finance budgets for, in hours per hourly worker-week: normal months, the peak, and
+# the peak at a site whose AI shift planner is live.
+PLANNED_OVERTIME = {"normal": 3.7, "peak": 7.0, "peak_with_planner": 5.0}
 
 LEAVE_TYPES = (("sick", "Sick leave", True), ("unpaid", "Unpaid leave", False))
 LEAVE_TYPES += (("vacation", "Vacation", True),)
@@ -225,7 +226,11 @@ class Sources:
                 if cost is None or cost.heads == 0:
                     continue
                 planned = max(careers.budget_plan[dept][index], 1)
-                hours = PLANNED_OVERTIME["peak" if month.month >= 11 else "normal"]
+                hours = PLANNED_OVERTIME["normal"]
+                if month.month >= 11:
+                    live = self.daily.planner.get(SITE_CODE[SITE_OF[dept]])
+                    planner = live is not None and month.toordinal() >= live
+                    hours = PLANNED_OVERTIME["peak_with_planner" if planner else "peak"]
                 overtime = cost.hourly_base / cost.base * hours * 1.5 / 40
                 cents = cost.base * planned / cost.heads * (1 + overtime) * rng.uniform(0.98, 1.03)
                 rows.append((dept, month, money(round(cents)), planned))

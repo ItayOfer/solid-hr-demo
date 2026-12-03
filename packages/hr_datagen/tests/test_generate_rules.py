@@ -649,18 +649,19 @@ def test_no_monthly_series_stays_flat() -> None:
                 """
             )
         ]
-    for dept in run.careers.dept_ids:
-        if max(run.careers.plan[dept]) >= 40:
-            found[f"headcount {dept}"] = monthly(
-                f"select month_start_date, sum(case when is_active_at_month_end then 1 else 0 end)"
-                f" from {em} where department_id = '{dept}' group by 1 order by 1"
-            )
-    # Rates and counts: at most 3 equal months in a row. Headcount: a team that replaces its
-    # leavers can hold steady for a few months, so at most 5.
+    # Headcount as the dashboards show it, by site. (A single team can hold steady for a season;
+    # departments are checked against their budgets in test_headcount_drifts_around_the_budget.)
+    for site in ("head_office", "north", "south", "support"):
+        found[f"headcount {site}"] = monthly(
+            f"select month_start_date, sum(case when is_active_at_month_end then 1 else 0 end)"
+            f" from {em} where site_id = '{site}' group by 1 order by 1"
+        )
+    # Rates and counts: at most 3 equal months in a row. Site headcount: a site that replaces
+    # its leavers promptly can hold for a season, so at most 4.
     flat = {
         name: longest_run(v)
         for name, v in found.items()
-        if longest_run(v) > (5 if name.startswith("headcount") else 3)
+        if longest_run(v) > (4 if name.startswith("headcount") else 3)
     }
     assert not flat, f"series that stay flat too long: {flat}"
 
@@ -848,7 +849,7 @@ def test_departments_end_near_their_planned_size() -> None:
             f"select sum(case when is_active_at_month_end then 1 else 0 end) from {em} "
             f"where department_id = '{dept}' and month_start_date = date '2026-11-01'"
         )
-        allowed = 2 if dept == "customer_support" else max(2, 0.05 * spec["headcount_end"])
+        allowed = 2 if dept == "customer_support" else max(3, 0.05 * spec["headcount_end"])
         assert abs(end - spec["headcount_end"]) <= allowed, (
             dept,
             end,

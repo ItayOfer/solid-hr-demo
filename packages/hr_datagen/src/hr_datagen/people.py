@@ -47,7 +47,7 @@ KEY_PERSON_HIRE = dt.date(2019, 8, 19)
 SOUTH_SETTLING_QUITS = 0.026  # South after the wave, until the 2026 fact window
 # The most any month at South may lose to resignations once it settles (hourly workers),
 # while it settles (April to June 2025) and after its planner (from July 2025).
-SOUTH_CAP_SETTLING, SOUTH_CAP_SETTLED = 0.05, 0.036
+SOUTH_CAP_SETTLING, SOUTH_CAP_SETTLED = 0.05, 0.034
 PEAK_STAFFING = {10: 0.004, 11: 0.01, 12: 0.01}  # fulfilment staffing for the peak, by month
 HIRING_LAG = 18  # openings unfilled at a month end, about, across the company
 # How resignations, dismissals and promotions fall over the year (1 is an average month).
@@ -226,12 +226,39 @@ class Window:
         self.done = 0
         self.past = 0.0
         self.counts: dict[dt.date, int] | None = None
+        self.caps: dict[dt.date, int] | None = None
+        self.expected = dict(zip(months, expected, strict=True)) if expected is not None else None
         if expected is not None:
             total = round(rate * sum(expected))
             mass = [w * e for w, e in zip(weights, expected, strict=True)]
-            counts = split(rng, total, mass)
-            if caps is not None:
-                counts = self.capped(counts, [math.floor(c) for c in caps])
+            if caps is None:
+                counts = split(rng, total, mass)
+            else:
+                # A settled stretch: the total shared out by weight (largest remainders), so
+                # months scatter only by their season and noise, then kept under the caps.
+                exact = [total * m / sum(mass) for m in mass]
+                counts = [math.floor(x) for x in exact]
+                order = sorted(range(len(exact)), key=lambda i: exact[i] - counts[i], reverse=True)
+                for i in order[: total - sum(counts)]:
+                    counts[i] += 1
+                self.caps = dict(zip(months, (math.floor(c) for c in caps), strict=True))
+                counts = self.capped(counts, list(self.caps.values()))
+                # Scatter a little: move leavers between pairs of months, each month staying
+                # within 2 of its share and under its cap, so settled months don't read the same
+                # count month after month.
+                limit = list(self.caps.values())
+                base = list(counts)
+                for _ in range(2):
+                    for a in range(len(counts)):
+                        b = rng.randrange(len(counts))
+                        if (
+                            a != b
+                            and rng.random() < 0.6
+                            and counts[a] > max(0, base[a] - 2)
+                            and counts[b] < min(limit[b], base[b] + 2)
+                        ):
+                            counts[a] -= 1
+                            counts[b] += 1
             self.counts = dict(zip(months, counts, strict=True))
 
     @staticmethod
@@ -250,9 +277,17 @@ class Window:
     def draw(self, rng: random.Random, month: dt.date, count: float) -> int:
         if month == self.months[-1]:
             return max(0, round(self.rate * (self.past + count)) - self.done)
-        if self.counts is not None:
-            return self.counts[month]
         left = [m for m in self.months if m >= month]
+        if self.counts is not None and self.expected is not None:
+            # The drawn count, plus this month's share of any difference between the window's
+            # target (on the realized denominators so far and the expected ones ahead) and what
+            # is planned, so the last month only absorbs what remains.
+            ahead = sum(self.expected[m] for m in left)
+            target = round(self.rate * (self.past + ahead)) - self.done
+            planned = sum(self.counts[m] for m in left)
+            share = self.counts[month] / planned if planned else 1 / len(left)
+            n = max(0, self.counts[month] + round((target - planned) * share))
+            return min(n, self.caps[month]) if self.caps is not None else n
         remaining = max(0, round(self.rate * (self.past + count * len(left))) - self.done)
         share = self.weights[month] / sum(self.weights[m] for m in left)
         return rng.binomialvariate(remaining, share) if remaining else 0
@@ -398,6 +433,15 @@ class Careers:
         )
         self.headcount_dec_2023 = s.fact("headcount_dec_2023")
         assert s.window("headcount_dec_2023")[0] == dt.date(2023, 12, 1)
+        # Headcount facts are planted in their month (land_headcount).
+        self.headcount_targets = {
+            s.window(f["id"])[0]: round(f["target"])
+            for f in self.scenario["planted_facts"]
+            if f["metric"] == "headcount"
+            and set(f["filters"]) == {"month_start_date"}
+            and s.window(f["id"])[0] == s.window(f["id"])[1]
+        }
+        assert len(self.headcount_targets) == 2
 
     # --- helpers ---------------------------------------------------------------------------
 
@@ -747,6 +791,13 @@ class Careers:
         for dept in self.dept_ids:
             if dept in growing or dept == "executive":
                 self.plan[dept] = [planned(dept, g, m) for m in range(n)]
+                if FAMILY[dept] not in ("fulfilment", "executive") and self.plan[dept][0] >= 30:
+                    # Finance re-plans the larger office teams by a person now and then.
+                    walk = 0
+                    for m in range(n - 1):
+                        if self.noise.random() < 0.3:
+                            walk = max(-2, min(2, walk + self.noise.choice((-1, 1))))
+                        self.plan[dept][m] += walk
             elif dept == "ai_automation":
                 b = departments[dept]["headcount_end"]
                 first = self.months.index(self.ai_start.replace(day=1))
@@ -781,7 +832,7 @@ class Careers:
             caps = None
             if key == calm_key and span[0] > self.quarter[-1]:
                 mix = [
-                    w if m < calm_from else season[m.month - 1] * noise.lognormvariate(0, 0.05)
+                    w if m < calm_from else season[m.month - 1] * noise.lognormvariate(0, 0.15)
                     for w, m in zip(mix, span, strict=True)
                 ]
                 if expected is not None:
@@ -859,8 +910,10 @@ class Careers:
         ]
 
     def initial_pipeline(self) -> None:
-        """Replacements for people who left in late 2022 start in January 2023."""
+        """Replacements for people who left in late 2022 start in January 2023: about a month
+        of leavers per department."""
         days = self.start_days(dt.date(2023, 1, 3), dt.date(2023, 1, 27))
+        rng = random.Random(f"{self.seed}:pipeline")
         for dept in self.dept_ids:
             if dept == "executive" or self.start_headcount[dept] < 10:
                 continue
@@ -869,12 +922,69 @@ class Careers:
                 self.quit_rate[site] + self.dismissal_rate[site]
             )
             for _ in range(round(monthly)):
-                day = self.rng.choice(days)
+                day = rng.choice(days)
                 self.schedule(day, "hire", dept, "replacement")
                 self.pipeline[dept].append(day)
 
     def window_for(self, kind: str, seg: Any, month: dt.date) -> Window:
         return next(w for w in self.windows[(kind, seg)] if month in w.weights)
+
+    def headcount(self, month: dt.date) -> int:
+        """People employed on the last day of a month (the headcount metric)."""
+        end = D.month_end(month)
+        return sum(1 for p in self.persons if p.hire <= end and (p.exit is None or p.exit >= end))
+
+    def land_headcount(self, month: dt.date, target: int) -> None:
+        """Plant a headcount fact: after the month's exits and hires are scheduled, count the
+        exact month-end headcount they give, then add hires in the largest departments or move
+        some of the month's hires to early next month until it equals the target."""
+        rng = self.rng
+        end = D.month_end(month)
+        leaving = sum(
+            1 for p in self.active.values() if p.planned_exit is not None and p.planned_exit < end
+        )
+        successors = sum(
+            1
+            for p in self.active.values()
+            if p.role == "manager"
+            and p.planned_exit is not None
+            and p.planned_exit < end
+            and not self.frozen(p.dept, p.planned_exit + D.DAY)
+        )
+        hires = [
+            (day, action)
+            for day, actions in self.agenda.items()
+            if month <= day <= end
+            for action in actions
+            if action[0] in ("hire", "manager_gone")
+            and (action[0] == "hire" or not self.frozen(action[1].dept, day))
+        ]
+        gap = target - (len(self.active) - leaving + successors + len(hires))
+        open_depts = [
+            d
+            for d in self.dept_ids
+            if not self.frozen(d, month) and (d != "ai_automation" or month > self.ai_start)
+        ]
+        largest = sorted(open_depts, key=lambda d: (-self.plan[d][self.months.index(month)], d))
+        days = self.start_days(month, end)
+        for i in range(max(0, gap)):
+            dept = largest[i % 4]
+            day = rng.choice(days)
+            self.schedule(day, "hire", dept, "new_position")
+            self.pipeline[dept].append(day)
+        movable = sorted(
+            ((day, a) for day, a in hires if a[0] == "hire" and a[1] in open_depts),
+            key=lambda h: (h[0], h[1][1]),
+            reverse=True,
+        )
+        nxt = D.add_months(month, 1)
+        later = self.start_days(nxt, D.month_end(nxt))
+        for day, action in movable[: max(0, -gap)]:
+            self.agenda[day].remove(action)
+            self.pipeline[action[1]].remove(day)
+            new_day = rng.choice(later[:10])
+            self.schedule(new_day, *action)
+            self.pipeline[action[1]].append(new_day)
 
     # --- monthly simulation ------------------------------------------------------------------
 
@@ -952,8 +1062,8 @@ class Careers:
         last = D.month_end(month)
         at_start = {k for k, p in self.active.items() if p.hire <= month}
         moves: dict[str, int] = {d: 0 for d in self.dept_ids}
-        if month == self.freeze[0].replace(day=1):
-            self.plan_support_decline(index)
+        if self.frozen("customer_support", month):
+            self.plan_support_decline(index, month)
         if month == (self.freeze[1] + D.DAY).replace(day=1):
             # Support hires again, only to replace leavers, and not all of them: it steps down
             # to the scenario's planned size by the last month.
@@ -1114,7 +1224,14 @@ class Careers:
             before = self.plan[dept][index - 1] if index else self.start_headcount[dept]
             growth = max(0, planned - before)
             for i in range(max(0, need)):
-                odds = (0.55, 0.38, 0.07) if planned >= 30 else (0.85, 0.15, 0.0)
+                # Time to fill: this month, next or the one after. Small teams fill fast:
+                # teams under 20 within the month, or a single opening would be over 5%.
+                if planned < 20:
+                    odds = (1.0, 0.0, 0.0)
+                elif planned < 30:
+                    odds = (0.85, 0.15, 0.0)
+                else:
+                    odds = (0.55, 0.38, 0.07)
                 delay = rng.choices((0, 1, 2), odds)[0]
                 target = D.add_months(month, delay)
                 if target > D.END:
@@ -1133,6 +1250,8 @@ class Careers:
                 day = rng.choice(days)
                 self.schedule(day, "hire", dept, reason)
                 self.pipeline[dept].append(day)
+        if month in self.headcount_targets:
+            self.land_headcount(month, self.headcount_targets[month])
         # 6. The days of the month, in order.
         day = month
         while day <= last:
@@ -1160,23 +1279,20 @@ class Careers:
             self.realized.setdefault(seg, {})[month] = averages.get(seg, 0.0)
         self.realized.setdefault("promotion", {})[month] = float(end_count)
 
-    def plan_support_decline(self, index: int) -> None:
-        """Finance's 2025 plan for support under the freeze: leavers at the scenario's office
-        rates, plus the scheduled moves into the AI team."""
+    def plan_support_decline(self, index: int, month: dt.date) -> None:
+        """Finance's plan for support under the freeze, re-forecast each month: today's people,
+        less the month's expected leavers at the scenario's office rates and its scheduled
+        moves into the AI team."""
         rate = self.quit_rate["support"] + self.dismissal_rate["support"]
         count = len(self.dept_people["customer_support"])
-        for m in range(index, len(self.months)):
-            month = self.months[m]
-            if month > self.freeze[1]:
-                break
-            moves = sum(
-                1
-                for d, src, _ in self.ai_transfers
-                if src == "customer_support" and self.freeze[0] <= d <= D.month_end(month)
-            )
-            planned = round(count * (1 - rate) ** (m - index + 1)) - moves
-            self.plan["customer_support"][m] = planned
-            self.budget_plan["customer_support"][m] = planned
+        moves = sum(
+            1
+            for d, src, _ in self.ai_transfers
+            if src == "customer_support" and month <= d <= D.month_end(month)
+        )
+        planned = round(count * (1 - rate)) - moves
+        self.plan["customer_support"][index] = planned
+        self.budget_plan["customer_support"][index] = planned
 
     def frozen(self, dept: str, day: dt.date) -> bool:
         return dept == "customer_support" and self.freeze[0] <= day <= self.freeze[1]
