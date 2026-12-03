@@ -156,7 +156,11 @@ def test_scenario_validates() -> None:
     # Only the documented fields (spec/README.md). A plain value holding a comma inside {…} is
     # cut there by YAML, and the rest of it turns into a stray key: this catches that too.
     for section, fields in FIELDS.items():
-        for item in s.get(section) or []:
+        items = s.get(section)
+        if section in s and not isinstance(items, list):
+            errors.append(f"{section} must be a list")
+            continue
+        for item in items or []:
             if isinstance(item, dict) and set(item) - fields:
                 stray = sorted(str(k) for k in set(item) - fields)
                 errors.append(f"{section} {item.get('id')}: unknown fields {stray}")
