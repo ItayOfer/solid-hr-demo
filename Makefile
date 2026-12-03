@@ -53,16 +53,18 @@ load: ## Load data/out into the raw_ tables in Snowflake
 	uv run python scripts/sf/load_raw.py
 
 dbt: ## Run dbt in pipeline/ through the named connection: make dbt ARGS="build --select ..."
-	$(call pending,P2-T4)
+	uv run python scripts/sf/run_dbt.py $(ARGS)
 
 dbt-build: ## Build every dbt model and run every dbt test
-	$(call pending,P2-T4)
+	uv run python scripts/sf/run_dbt.py build
 
 dbt-yaml: ## Write dbt's descriptions and tests from spec/schema.yml
-	$(call pending,P2-T4)
+	uv run python -m hr_datagen.dbt_yaml
 
 pipeline: ## From the seed to the marts: data, load, dbt-build
-	$(call pending,P2-T4)
+	$(MAKE) --no-print-directory data
+	$(MAKE) --no-print-directory load
+	$(MAKE) --no-print-directory dbt-build
 
 truth: ## Planted facts and rates, recomputed from the marts (G5)
 	uv run python scripts/gates/truth.py

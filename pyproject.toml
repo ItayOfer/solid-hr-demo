@@ -20,6 +20,9 @@ dev = [
     # The P1 design-file tests (tests/spec/): YAML reader, and DuckDB for worked examples (ADR-011).
     "pyyaml>=6",
     "duckdb>=1.1",
+    # dbt builds the staging, core and mart models in pipeline/ (ADR-012); pinned exactly.
+    "dbt-core==1.12.8",
+    "dbt-snowflake==1.12.6",
 ]
 
 [tool.uv]
