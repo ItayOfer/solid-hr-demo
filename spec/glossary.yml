@@ -209,7 +209,7 @@ metrics:
     definition: The overtime hours an average hourly worker puts in each week they are employed. Salaried staff log no overtime and are not part of it.
     formula: overtime hours of hourly workers ÷ their worker-weeks, where worker-weeks are employed days ÷ 7
     table: mart_fct_employee_month
-    grain: month, by site, department, manager or pay basis
+    grain: month, by site, department or manager
     filters:
       - Hourly workers only (pay_basis = 'hourly'), always; it is part of the metric, not a choice.
       - Overtime is time worked beyond the scheduled shift; days with a missing clock-out add none.
