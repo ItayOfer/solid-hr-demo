@@ -1,0 +1,459 @@
+# The metric glossary (P1-T4, gate G3). Format: spec/README.md; decisions: ADR-011.
+#
+# One approved meaning per metric. Tableau's calculated fields (P4) and the semantic layer (P3)
+# are written from these definitions, and the evals (P5) test the agent against them.
+#
+# Each worked example runs, as written, on the hand-made fixture in spec/fixtures/glossary/
+# (eight people at two sites over January and February 2025, two weeks of their attendance in
+# March 2025, seven lifecycle events, three department budgets). A percent is stored as a
+# fraction from 0 to 1. Every metric reads one mart; dimensions such as site, department,
+# manager, pay basis and month filter or group it.
+
+version: 1
+
+metrics:
+  # R1, employee profiles: how many people, who joins, who leaves.
+  - id: headcount
+    name: Headcount
+    area: R1
+    definition: The number of people employed on the last day of the month. For a period of several months, the last month's number.
+    formula: count of employee-months with is_active_at_month_end, in the last month of the period
+    table: mart_fct_employee_month
+    grain: month, by site, department, job, manager or pay basis (month-end placement)
+    filters:
+      - Employees only; Parcelo has no contractors in the data.
+      - A person counts once, in the department they are in on the last day of the month.
+    unit: count
+    worked_example:
+      question: What was headcount at the end of February 2025?
+      by_hand: In February, employee 4 (let go on 14 February) is not active at month end; employees 1, 2, 3, 5, 6, 8 and 9 (hired on 10 February) are. 7 people.
+      sql: |
+        select count(*)
+        from mart_fct_employee_month
+        where month_start_date = date '2025-02-01'
+          and is_active_at_month_end
+      expected: 7
+
+  - id: hires
+    name: Hires
+    area: R1
+    definition: The number of people who joined Parcelo in the period.
+    formula: count of employee-months with is_hired_this_month
+    table: mart_fct_employee_month
+    grain: month, by site, department, job, manager or pay basis (month-end placement)
+    filters:
+      - "No filter: every hire in the period counts, in the department they joined."
+    unit: count
+    worked_example:
+      question: How many people were hired in January and February 2025?
+      by_hand: Only employee 9, hired at South on 10 February. 1 hire.
+      sql: |
+        select sum(case when is_hired_this_month then 1 else 0 end)
+        from mart_fct_employee_month
+        where month_start_date between date '2025-01-01' and date '2025-02-01'
+      expected: 1
+
+  - id: exits
+    name: Leavers
+    area: R1
+    definition: The number of people who left Parcelo in the period, whether they resigned or were let go.
+    formula: count of employee-months with is_exited_this_month
+    table: mart_fct_employee_month
+    grain: month, by site, department, job, manager or pay basis (their placement on their last day)
+    filters:
+      - "No filter: resignations and dismissals both count; is_voluntary_exit tells them apart."
+    unit: count
+    worked_example:
+      question: How many people left in January and February 2025?
+      by_hand: Employee 7 resigned in January and employee 4 was let go in February. 2 leavers.
+      sql: |
+        select sum(case when is_exited_this_month then 1 else 0 end)
+        from mart_fct_employee_month
+        where month_start_date between date '2025-01-01' and date '2025-02-01'
+      expected: 2
+
+  - id: voluntary_turnover_rate
+    name: Voluntary turnover rate (monthly)
+    area: R1
+    definition: Of the people we had in an average month, the share who resigned that month. Over several months it is the average monthly rate, not the total for the period.
+    formula: resignations in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
+    table: mart_fct_employee_month
+    grain: month, by site, department, manager or pay basis (each month placed by the month-end rule)
+    filters:
+      - Resignations only (is_voluntary_exit true); people let go are not counted.
+      - The denominator is the same group the filters select, month by month.
+    unit: percent
+    worked_example:
+      question: What was South's voluntary turnover rate in January 2025?
+      by_hand: South had 4 people on 1 January (5, 6, 7, 8) and 3 on 31 January (7 resigned), so average headcount is (4 + 3) ÷ 2 = 3.5. One resignation ÷ 3.5 = 0.2857.
+      sql: |
+        select sum(case when is_voluntary_exit then 1 else 0 end)
+             / ((sum(case when is_active_at_month_start then 1 else 0 end)
+               + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+        from mart_fct_employee_month
+        where site_id = 'south'
+          and month_start_date = date '2025-01-01'
+      expected: 0.2857
+
+  - id: turnover_rate
+    name: Total turnover rate (monthly)
+    area: R1
+    definition: Of the people we had in an average month, the share who left that month for any reason. Over several months it is the average monthly rate.
+    formula: leavers in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
+    table: mart_fct_employee_month
+    grain: month, by site, department, manager or pay basis (each month placed by the month-end rule)
+    filters:
+      - Resignations and dismissals both count.
+      - The denominator is the same group the filters select, month by month.
+    unit: percent
+    worked_example:
+      question: What was Parcelo's total turnover rate in February 2025?
+      by_hand: 7 people on 1 February (1, 2, 3, 4, 5, 6, 8) and 7 on 28 February (4 left, 9 joined), so average headcount is 7. One leaver ÷ 7 = 0.1429.
+      sql: |
+        select sum(case when is_exited_this_month then 1 else 0 end)
+             / ((sum(case when is_active_at_month_start then 1 else 0 end)
+               + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+        from mart_fct_employee_month
+        where month_start_date = date '2025-02-01'
+      expected: 0.1429
+
+  # R2, organizational structure: managers, departments and their budgets.
+  - id: avg_span_of_control
+    name: Average span of control
+    area: R2
+    definition: How many people the average manager directly manages at the end of the month.
+    formula: people employed at month end who have a manager ÷ the number of distinct managers they report to
+    table: mart_fct_employee_month
+    grain: month, by site or department of the people managed
+    filters:
+      - Direct reports only; a manager's manager is not counted twice.
+      - People with no manager (the top of the tree) are left out.
+    unit: count
+    worked_example:
+      question: What was the average span of control at the end of February 2025?
+      by_hand: At month end, employees 2 and 3 report to manager 1, and 6, 8 and 9 report to manager 5. 5 people ÷ 2 managers = 2.5.
+      sql: |
+        select count(*) / count(distinct manager_employee_id)
+        from mart_fct_employee_month
+        where month_start_date = date '2025-02-01'
+          and is_active_at_month_end
+          and manager_employee_id is not null
+      expected: 2.5
+
+  - id: budget_used_rate
+    name: Budget used
+    area: R2
+    definition: The share of the planned pay budget that departments actually spent on pay. Above 100% means over budget.
+    formula: pay cost ÷ budget, summed over the department-months selected
+    table: mart_fct_department_month
+    grain: month, by department or site
+    filters:
+      - Only department-months that have a budget (budget_usd not null).
+    unit: percent
+    worked_example:
+      question: What share of their January 2025 pay budgets did the three departments use?
+      by_hand: Pay cost 27,000 + 31,600 + 18,000 = 76,600 against budgets 30,000 + 30,000 + 20,000 = 80,000. 76,600 ÷ 80,000 = 0.9575.
+      sql: |
+        select sum(pay_cost_usd) / sum(budget_usd)
+        from mart_fct_department_month
+        where month_start_date = date '2025-01-01'
+          and budget_usd is not null
+      expected: 0.9575
+
+  - id: pay_cost_usd
+    name: Pay cost
+    area: R2
+    definition: What the people in a department cost in pay in the period, in US dollars, including overtime pay.
+    formula: sum of pay_cost_usd over the department-months selected
+    table: mart_fct_department_month
+    grain: month, by department or site
+    filters:
+      - "No filter: every department-month counts, with or without a budget."
+    unit: usd
+    worked_example:
+      question: What did the three departments cost in pay in January 2025?
+      by_hand: 27,000 + 31,600 + 18,000 = 76,600 dollars.
+      sql: |
+        select sum(pay_cost_usd)
+        from mart_fct_department_month
+        where month_start_date = date '2025-01-01'
+      expected: 76600
+
+  # R3, time and attendance: hours, overtime and clock-in behaviour.
+  - id: avg_weekly_overtime_hours
+    name: Average weekly overtime per worker
+    area: R3
+    definition: The overtime hours an average worker puts in each week they are employed.
+    formula: overtime hours ÷ worker-weeks, where worker-weeks are employed days ÷ 7
+    table: mart_fct_employee_month
+    grain: month, by site, department, manager or pay basis
+    filters:
+      - Usually filtered to hourly workers (pay_basis = 'hourly'); salaried staff log no overtime.
+      - Overtime is time worked beyond the scheduled shift; days with a missing clock-out add none.
+    unit: hours
+    worked_example:
+      question: How much overtime did North's hourly workers average per week in January 2025?
+      by_hand: Employees 2, 3 and 4 worked 4 + 6 + 2 = 12 overtime hours over 3 × 31 = 93 employed days, which is 93 ÷ 7 = 13.29 worker-weeks. 12 ÷ 13.29 = 0.9032 hours a week.
+      sql: |
+        select sum(overtime_hours) / (sum(employed_days) / 7.0)
+        from mart_fct_employee_month
+        where site_id = 'north'
+          and pay_basis = 'hourly'
+          and month_start_date = date '2025-01-01'
+      expected: 0.9032
+
+  - id: overtime_hours
+    name: Overtime hours
+    area: R3
+    definition: Total hours worked beyond the scheduled shifts in the period.
+    formula: sum of overtime_hours
+    table: mart_fct_employee_month
+    grain: month, by site, department, manager or pay basis
+    filters:
+      - "No filter: every employee-month counts; days with a missing clock-out add none."
+    unit: hours
+    worked_example:
+      question: How many overtime hours did South work in February 2025?
+      by_hand: Employees 5, 6, 8 and 9 worked 0 + 9 + 11 + 0 = 20 overtime hours.
+      sql: |
+        select sum(overtime_hours)
+        from mart_fct_employee_month
+        where site_id = 'south'
+          and month_start_date = date '2025-02-01'
+      expected: 20
+
+  - id: worked_hours
+    name: Worked hours
+    area: R3
+    definition: Total paid hours worked in the period, from the time clocks.
+    formula: sum of worked_hours
+    table: mart_fct_employee_month
+    grain: month, by site, department, manager or pay basis
+    filters:
+      - "No filter: every employee-month counts; days with a missing clock-out add nothing, since their hours are unknown."
+    unit: hours
+    worked_example:
+      question: How many hours did North work in January 2025?
+      by_hand: Employees 1 to 4 worked 160 + 168 + 170 + 166 = 664 hours.
+      sql: |
+        select sum(worked_hours)
+        from mart_fct_employee_month
+        where site_id = 'north'
+          and month_start_date = date '2025-01-01'
+      expected: 664
+
+  - id: late_arrival_rate
+    name: Late-arrival rate
+    area: R3
+    definition: The share of scheduled shifts where the person clocked in more than 5 minutes after the shift's start.
+    formula: late arrivals ÷ scheduled days with at least one clock punch
+    table: mart_fct_employee_day
+    grain: day, by site, department, manager or pay basis
+    filters:
+      - Scheduled days the person clocked in on; leave days and days with no punch are left out.
+    unit: percent
+    worked_example:
+      question: What was the late-arrival rate across the fixture's two weeks in March 2025?
+      by_hand: 3 people × 10 scheduled days = 30, less 2 leave days = 28 days clocked in. Late on 3 of them (employee 6 on 12 March, 8 on 14 March, 2 on 17 March). 3 ÷ 28 = 0.1071.
+      sql: |
+        select sum(case when is_late_arrival then 1 else 0 end)
+             / sum(case when is_scheduled and punch_count > 0 then 1 else 0 end)
+        from mart_fct_employee_day
+      expected: 0.1071
+
+  - id: missing_clock_out_rate
+    name: Missing clock-out rate
+    area: R3
+    definition: The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
+    formula: days with a missing clock-out ÷ days with at least one clock punch
+    table: mart_fct_employee_day
+    grain: day, by site, department, manager or pay basis
+    filters:
+      - Days the person clocked in on; a double punch never counts as a missing clock-out.
+    unit: percent
+    worked_example:
+      question: What share of South's clocked-in days in the fixture's two weeks had a missing clock-out?
+      by_hand: Employees 6 and 8 clocked in on 9 days each (one leave day each), 18 days. Clock-outs went missing on 2 of them (6 on 11 March, 8 on 10 March). 2 ÷ 18 = 0.1111.
+      sql: |
+        select sum(case when is_missing_clock_out then 1 else 0 end)
+             / sum(case when punch_count > 0 then 1 else 0 end)
+        from mart_fct_employee_day
+        where site_id = 'south'
+      expected: 0.1111
+
+  - id: double_punch_rate
+    name: Double-punch rate
+    area: R3
+    definition: The share of clocked-in days with at least one repeated punch, a sign of a faulty clock or a mistake at the clock.
+    formula: days with a double punch ÷ days with at least one clock punch
+    table: mart_fct_employee_day
+    grain: day, by site, department, manager or pay basis
+    filters:
+      - Days the person clocked in on.
+    unit: percent
+    worked_example:
+      question: What was the double-punch rate across the fixture's two weeks?
+      by_hand: 28 clocked-in days; repeated punches on 2 (employee 2 on 11 March, 6 on 20 March). 2 ÷ 28 = 0.0714.
+      sql: |
+        select sum(case when is_double_punch then 1 else 0 end)
+             / sum(case when punch_count > 0 then 1 else 0 end)
+        from mart_fct_employee_day
+      expected: 0.0714
+
+  # R4, absences and leave.
+  - id: sick_days_per_employee_month
+    name: Sick days per employee per month
+    area: R4
+    definition: The average number of working days of sick leave a person takes in a month.
+    formula: working days of sick leave ÷ employee-months
+    table: mart_fct_employee_month
+    grain: month, by site, department, manager or pay basis
+    filters:
+      - Approved sick leave only; vacation and unpaid leave are not counted.
+      - Every employee-month counts in the denominator, including partial months.
+    unit: days
+    worked_example:
+      question: How many sick days did the average person take in January 2025?
+      by_hand: Employee 2 took 1 sick day and employee 6 took 2, 3 days across 8 employee-months. 3 ÷ 8 = 0.375.
+      sql: |
+        select sum(sick_leave_days) / count(*)
+        from mart_fct_employee_month
+        where month_start_date = date '2025-01-01'
+      expected: 0.375
+
+  - id: absence_rate_weekly
+    name: Absence rate (weekly)
+    area: R4
+    definition: The share of people absent from work for at least one day in a given week, for illness or other unplanned reasons. Planned vacation does not count. It matches how the US Bureau of Labor Statistics measures absence.
+    formula: person-weeks with at least one day of sick or unpaid leave ÷ person-weeks with any scheduled day or leave (Monday-to-Sunday weeks)
+    table: mart_fct_employee_day
+    grain: week, by site, department or pay basis
+    filters:
+      - Sick and unpaid leave count; vacation does not.
+      - People with no scheduled shifts or leave that week (mostly salaried staff) are left out.
+    unit: percent
+    worked_example:
+      question: What was the absence rate over the fixture's two weeks?
+      by_hand: 3 people × 2 weeks = 6 person-weeks. Employee 6 was off sick in the second week and employee 8 took unpaid leave in it. 2 ÷ 6 = 0.3333.
+      sql: |
+        select avg(absent)
+        from (
+          select employee_id,
+                 date_trunc('week', work_date) as week_start_date,
+                 max(case when leave_type_id in ('sick', 'unpaid') then 1.0 else 0.0 end) as absent
+          from mart_fct_employee_day
+          where is_scheduled or is_on_leave
+          group by employee_id, date_trunc('week', work_date)
+        ) as person_weeks
+      expected: 0.3333
+
+  - id: illness_absence_rate_weekly
+    name: Sick-leave absence rate (weekly)
+    area: R4
+    definition: The share of people off sick for at least one day in a given week.
+    formula: person-weeks with at least one day of sick leave ÷ person-weeks with any scheduled day or leave (Monday-to-Sunday weeks)
+    table: mart_fct_employee_day
+    grain: week, by site, department or pay basis
+    filters:
+      - Sick leave only.
+      - People with no scheduled shifts or leave that week are left out.
+    unit: percent
+    worked_example:
+      question: What was the sick-leave absence rate over the fixture's two weeks?
+      by_hand: 6 person-weeks; employee 6 was off sick in the second week. 1 ÷ 6 = 0.1667.
+      sql: |
+        select avg(absent)
+        from (
+          select employee_id,
+                 date_trunc('week', work_date) as week_start_date,
+                 max(case when leave_type_id = 'sick' then 1.0 else 0.0 end) as absent
+          from mart_fct_employee_day
+          where is_scheduled or is_on_leave
+          group by employee_id, date_trunc('week', work_date)
+        ) as person_weeks
+      expected: 0.1667
+
+  # R5, lifecycle events: promotions, pay changes and transfers.
+  - id: promotions
+    name: Promotions
+    area: R5
+    definition: The number of promotions in the period, where a promotion is a move to a higher job level in the same department and job family.
+    formula: count of lifecycle events of type promotion
+    table: mart_fct_lifecycle_event
+    grain: event date, by site or department after the event
+    filters:
+      - Promotions only; a move to another department is a transfer, even with a higher level.
+    unit: count
+    worked_example:
+      question: How many promotions were there in January and February 2025?
+      by_hand: Only employee 3, promoted on 1 February. 1 promotion.
+      sql: |
+        select count(*)
+        from mart_fct_lifecycle_event
+        where event_type = 'promotion'
+          and event_date between date '2025-01-01' and date '2025-02-28'
+      expected: 1
+
+  - id: promotion_rate
+    name: Promotion rate
+    area: R5
+    definition: The share of people promoted in the period. Over a year it is the yearly promotion rate.
+    formula: promotions in the period ÷ average month-end headcount over the period's months
+    table: mart_fct_employee_month
+    grain: month, by site, department or pay basis
+    filters:
+      - The denominator is the same group the filters select.
+    unit: percent
+    worked_example:
+      question: What share of people were promoted in January and February 2025?
+      by_hand: One promotion (employee 3, February). Month-end headcount was 7 in January and 7 in February, so the average is 7. 1 ÷ 7 = 0.1429.
+      sql: |
+        select sum(case when is_promoted_this_month then 1 else 0 end)
+             / (sum(case when is_active_at_month_end then 1 else 0 end)
+                / count(distinct month_start_date))
+        from mart_fct_employee_month
+        where month_start_date between date '2025-01-01' and date '2025-02-01'
+      expected: 0.1429
+
+  - id: transfers
+    name: Transfers
+    area: R5
+    definition: The number of moves from one department to another in the period, whatever happened to job and pay with them.
+    formula: count of lifecycle events of type transfer
+    table: mart_fct_lifecycle_event
+    grain: event date, by the department or site moved from or to
+    filters:
+      - Transfers only; filter on to_department_id or from_department_id for moves into or out of a department.
+    unit: count
+    worked_example:
+      question: How many people moved into the AI and Automation team in January and February 2025?
+      by_hand: Employee 10 from customer support on 15 January and employee 11 from North picking on 3 February. 2 transfers.
+      sql: |
+        select count(*)
+        from mart_fct_lifecycle_event
+        where event_type = 'transfer'
+          and to_department_id = 'ai_automation'
+          and event_date between date '2025-01-01' and date '2025-02-28'
+      expected: 2
+
+  - id: avg_pay_change_pct
+    name: Average pay change
+    area: R5
+    definition: The average change in yearly base pay that came with an event, as a fraction of the old pay. Filter on the event type to get raises from promotions, transfers or pay reviews.
+    formula: average of pay_change_pct over the events selected
+    table: mart_fct_lifecycle_event
+    grain: event date, by event type, site or department
+    filters:
+      - Hires and exits have no pay change and are left out.
+      - Usually filtered to one event type (promotion, salary_adjustment or transfer).
+    unit: percent
+    worked_example:
+      question: What raise did people get, on average, when they moved into the AI and Automation team in January and February 2025?
+      by_hand: Employee 10 got 12% (50,000 to 56,000) and employee 11 got 10% (42,000 to 46,200). (0.12 + 0.10) ÷ 2 = 0.11.
+      sql: |
+        select avg(pay_change_pct)
+        from mart_fct_lifecycle_event
+        where event_type = 'transfer'
+          and to_department_id = 'ai_automation'
+          and event_date between date '2025-01-01' and date '2025-02-28'
+      expected: 0.11

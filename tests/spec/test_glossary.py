@@ -8,7 +8,6 @@ import csv
 from decimal import Decimal
 from typing import Any
 
-import pytest
 from spec_files import (
     AREAS,
     FIXTURES,
@@ -23,8 +22,6 @@ from spec_files import (
     report,
     text,
 )
-
-pytestmark = pytest.mark.xfail(strict=True, reason="P1-T4 writes spec/glossary.yml and its fixture")
 
 FIELDS = (
     "id",
