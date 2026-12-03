@@ -1,6 +1,6 @@
 # ADR-008 Delivery like a real product
 
-- **Status:** Accepted (amended 2026-12-02 with the P0 exceptions and the hook scripts' location; approved by Itay)
+- **Status:** Accepted (amended 2026-12-02 with the P0 exceptions and the hook scripts' location; amended 2026-12-03 with P1's hand checks at each task's PR; approved by Itay)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** how every requirement is delivered and shown
@@ -26,6 +26,12 @@ Two more P0 exceptions:
 
 - The initial commit that creates `main` (only `.gitignore`) is made on `main`, once, after Itay's OK, before the pre-commit hook is enabled.
 - G0 hand check 1 (Tableau shows the probe table) is done during P0-T6, before `make gate-p0` runs, because the probe table must be dropped before the gate's cleanup check. Itay's confirmation is recorded in ADR-005, the T6 PR and the journal.
+
+### P1: hand checks at each task's PR
+
+_Approved by Itay on 2026-12-03, at the P1 go._
+
+P1 has four gates (G1 to G4), each on one design file made by one task. Itay does each gate's hand check on that task's PR, before it merges, instead of all four after `make gate-p1`: each check then reads one artifact while it is fresh, and the next task builds on an approved one (the glossary on the approved model, the sketches on the approved glossary). The PR records the result in its journal line (G1 also in ADR-002's status). If a later PR changes an approved artifact, that PR asks Itay to re-check the change. At the gate, `make gate-p1` still runs every automated check, and Itay confirms the four records and reads the gate report.
 
 ## Why
 

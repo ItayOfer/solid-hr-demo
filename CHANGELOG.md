@@ -4,6 +4,15 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## Unreleased
 
+## v0.2.0 design (2026-12-03)
+
+- test: P1 acceptance tests and make gate-p1 (#36)
+- feat(spec): data model and ERD (P1-T3) (#37)
+- feat(spec): Parcelo's story, rates and planted facts (P1-T2) (#38)
+- feat(spec): metric glossary with worked examples (P1-T4) (#39)
+- feat(tableau): dashboard sketches (P1-T5) (#42)
+- docs: close P1 at gates G1 to G4 (#43)
+
 ## v0.1.0 setup (2026-12-03)
 
 - chore: bootstrap repository rules, process and guards (#10)
