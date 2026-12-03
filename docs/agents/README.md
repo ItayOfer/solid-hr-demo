@@ -17,7 +17,7 @@ Tool-neutral role cards. Any coding agent can play a role by reading its card an
 | [phase-auditor](phase-auditor.md) | All, at entry and exit | Readiness check of each phase spec; exit audit with evidence for every criterion | Opus 5.5 | high | Read-only; runs tests and checks |
 | [reviewer](reviewer.md) | All | Every PR against its issue and AGENTS.md, without the builder's reasoning | Opus 5.5 | xhigh | Read-only; runs tests |
 | [data-engineer](data-engineer.md) | P1, P2 | Spec, ERD, generator, loader, dbt models and tests | Opus 5.5 | high | `spec/`, `packages/hr_datagen/`, `pipeline/`, `scripts/` |
-| [data-qa](data-qa.md) | P2 | Profile report, rates against benchmarks, three full employee histories for G5 | Sonnet 5.5 | medium | Read-only; runs queries; writes only under `docs/phases/` reports |
+| [data-qa](data-qa.md) | P2 | Profile report, rates against benchmarks, three full employee histories for G5 | Sonnet 5.5 | medium | Read-only on data; runs queries; writes only its evidence under `docs/phases/`, the script that makes it (`scripts/qa/`), its unit tests (`tests/test_qa_p2.py`), its `make` recipe and the dependencies it needs |
 | [semantic-engineer](semantic-engineer.md) | P3 | Introspection (warehouse, dbt, Tableau workbook), drafting, validation, SQL compiler | Opus 5.5 | high | `packages/semantic_mcp/` (core), `semantic/` |
 | [mcp-engineer](mcp-engineer.md) | P3 | MCP server, CLI, guardrails, packaging, README quickstart | Opus 5.5 | high | `packages/semantic_mcp/` (server, CLI), `README.md`, `.mcp.json` |
 | [tableau-guide](tableau-guide.md) | P1, P4 | Dashboard sketches, click-by-click build guide, calculated fields from the glossary, parity export | Sonnet 5.5 | high | `tableau/` |
