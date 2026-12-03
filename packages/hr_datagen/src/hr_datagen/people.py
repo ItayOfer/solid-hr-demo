@@ -1068,13 +1068,16 @@ class Careers:
         self, person: Person, month: dt.date, last: dt.date, voluntary: bool, wave: bool
     ) -> None:
         """An exit date in the month, mostly on a working day, and never one whose whole-month
-        tenure would read differently by a calendar-month count (11 against 12 months)."""
+        tenure (dates.whole_months) would read differently by a calendar-month count (11
+        against 12 months)."""
         rng = self.rng
         first = max(month, person.hire + D.DAY)
         days = [first + dt.timedelta(days=i) for i in range((last - first).days + 1)]
         days = [d for d in days if d not in person.event_dates]
         clear = [
-            d for d in days if not (months_apart(person.hire, d) == 12 and d.day < person.hire.day)
+            d
+            for d in days
+            if not (months_apart(person.hire, d) == 12 and D.whole_months(person.hire, d) < 12)
         ]
         days = clear or days
         working = [d for d in days if self.working_day(d)]

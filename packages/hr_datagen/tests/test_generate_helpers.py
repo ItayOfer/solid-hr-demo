@@ -18,8 +18,30 @@ from hr_datagen.story import Story
 def test_whole_months_counts_complete_months() -> None:
     assert D.whole_months(dt.date(2023, 1, 15), dt.date(2025, 1, 14)) == 23
     assert D.whole_months(dt.date(2023, 1, 15), dt.date(2025, 1, 15)) == 24
-    assert D.whole_months(dt.date(2023, 1, 31), dt.date(2023, 2, 28)) == 0
+    assert D.whole_months(dt.date(2023, 1, 31), dt.date(2023, 2, 28)) == 1  # February ran out
+    assert D.whole_months(dt.date(2024, 1, 30), dt.date(2024, 2, 29)) == 1
+    assert D.whole_months(dt.date(2024, 1, 31), dt.date(2024, 2, 28)) == 0  # not its last day
+    assert D.whole_months(dt.date(2024, 1, 31), dt.date(2024, 3, 30)) == 1
+    assert D.whole_months(dt.date(2024, 1, 31), dt.date(2024, 3, 31)) == 2
+    assert D.whole_months(dt.date(2023, 1, 31), dt.date(2023, 1, 31)) == 0
     assert D.whole_months(dt.date(2023, 5, 1), dt.date(2023, 4, 30)) == 0
+
+
+def test_whole_months_neither_skips_nor_repeats_at_month_ends() -> None:
+    """Read at each month end (the last employed day of a full month), the count goes 0, 1, 2,
+    ... from the start's month, whatever the start day, the 29th to 31st included; and within a
+    month it never falls as the day moves on."""
+    start = dt.date(2023, 1, 1)
+    while start <= dt.date(2024, 12, 31):
+        month = start.replace(day=1)
+        series = [D.whole_months(start, D.month_end(D.add_months(month, i))) for i in range(30)]
+        assert series == list(range(30)), (start, series)
+        day, previous = start, 0
+        while day <= D.month_end(D.add_months(month, 3)):
+            value = D.whole_months(start, day)
+            assert previous <= value <= previous + 1, (start, day)
+            day, previous = day + D.DAY, value
+        start += D.DAY
 
 
 def test_public_holidays_stop_at_thanksgiving_2026() -> None:

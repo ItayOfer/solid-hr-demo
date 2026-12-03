@@ -4,8 +4,10 @@
 --     person's last employed day of the month: the month's last day, the exit date, or
 --     30 November 2026, whichever comes first.
 --   * Whole months (tenure, months since the last promotion) from day a to day b: the calendar
---     months between them, less one when b's day of the month is before a's (15 January to
---     14 March is 1).
+--     months between them, less one when b's day of the month is before a's, unless b is the
+--     last day of its month (15 January to 14 March is 1; 31 January to 28 February is 1). So a
+--     count read at each month end goes up by exactly one a month, whatever a's day. The
+--     generator counts the same way (hr_datagen.dates.whole_months).
 --   * Overtime weeks run Monday to Sunday from 2 January 2023 (the first full week of hours
 --     data). A week counts with at least 1.0 overtime hour in mart_fct_employee_day. Streaks end
 --     at the last full week ending on or before the last employed day of the month. The week
@@ -213,14 +215,24 @@ select
     cast(p.is_promoted_this_month as boolean) as is_promoted_this_month,
     cast(
         greatest(
-            datediff(month, m.hire_date, m.last_day) - iff(day(m.last_day) < day(m.hire_date), 1, 0),
+            datediff(month, m.hire_date, m.last_day)
+            - iff(
+                day(m.last_day) < day(m.hire_date) and m.last_day <> last_day(m.last_day, 'month'),
+                1,
+                0
+            ),
             0
         ) as integer
     ) as tenure_months,
     cast(
         greatest(
             datediff(month, coalesce(p.last_promotion_date, m.hire_date), m.last_day)
-            - iff(day(m.last_day) < day(coalesce(p.last_promotion_date, m.hire_date)), 1, 0),
+            - iff(
+                day(m.last_day) < day(coalesce(p.last_promotion_date, m.hire_date))
+                and m.last_day <> last_day(m.last_day, 'month'),
+                1,
+                0
+            ),
             0
         ) as integer
     ) as months_since_last_promotion,

@@ -34,9 +34,12 @@ def months(first: dt.date, last: dt.date) -> list[dt.date]:
 
 
 def whole_months(start: dt.date, end: dt.date) -> int:
-    """Complete months from `start` to `end` (0 when end is before start's first monthiversary)."""
+    """Complete months from `start` to `end`: the calendar months between them, less one when
+    `end`'s day of the month is before `start`'s, unless `end` is the last day of its month (a
+    month that runs out of days still counts). 15 January to 14 March is 1; 31 January to
+    28 February is 1. 0 when `end` is before the first complete month."""
     count = (end.year - start.year) * 12 + end.month - start.month
-    if end.day < start.day:
+    if end.day < start.day and end != month_end(end):
         count -= 1
     return max(count, 0)
 
