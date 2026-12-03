@@ -4,10 +4,11 @@
 # are written from these definitions, and the evals (P5) test the agent against them.
 #
 # Each worked example runs, as written, on the hand-made fixture in spec/fixtures/glossary/
-# (eight people at two sites over January and February 2025, two weeks of their attendance in
+# (eight people at North and South over January and February 2025, two weeks of attendance in
 # March 2025, seven lifecycle events, three department budgets). A percent is stored as a
 # fraction from 0 to 1. Every metric reads one mart; dimensions such as site, department,
-# manager, pay basis and month filter or group it.
+# manager, pay basis and month filter or group it. A week runs Monday to Sunday and belongs to the
+# period that contains its Monday (P3 uses the calendar's week start, not the session's setting).
 
 version: 1
 
@@ -25,7 +26,7 @@ metrics:
       - A person counts once, in the department they are in on the last day of the month.
     unit: count
     worked_example:
-      question: What was headcount at the end of February 2025?
+      question: What was headcount at North and South at the end of February 2025?
       by_hand: In February, employee 4 (let go on 14 February) is not active at month end; employees 1, 2, 3, 5, 6, 8 and 9 (hired on 10 February) are. 7 people.
       sql: |
         select count(*)
@@ -42,7 +43,7 @@ metrics:
     table: mart_fct_employee_month
     grain: month, by site, department, job, manager or pay basis (month-end placement)
     filters:
-      - "No filter: every hire in the period counts, in the department they joined."
+      - "No filter: every hire in the period counts, placed by the month-end rule (their department on the last day of their first month)."
     unit: count
     worked_example:
       question: How many people were hired in January and February 2025?
@@ -75,7 +76,7 @@ metrics:
   - id: voluntary_turnover_rate
     name: Voluntary turnover rate (monthly)
     area: R1
-    definition: Of the people we had in an average month, the share who resigned that month. Over several months it is the average monthly rate, not the total for the period.
+    definition: Of the people we had in an average month, the share who resigned that month. Over several months it is one ratio, total resignations over total average headcount, which weights busier months more; it equals the plain average of the monthly rates only when headcount is flat. Tableau must compute it as that one ratio.
     formula: resignations in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
     table: mart_fct_employee_month
     grain: month, by site, department, manager or pay basis (each month placed by the month-end rule)
@@ -98,7 +99,7 @@ metrics:
   - id: turnover_rate
     name: Total turnover rate (monthly)
     area: R1
-    definition: Of the people we had in an average month, the share who left that month for any reason. Over several months it is the average monthly rate.
+    definition: Of the people we had in an average month, the share who left that month for any reason. Over several months it is one ratio, total leavers over total average headcount, as for voluntary turnover.
     formula: leavers in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
     table: mart_fct_employee_month
     grain: month, by site, department, manager or pay basis (each month placed by the month-end rule)
@@ -107,7 +108,7 @@ metrics:
       - The denominator is the same group the filters select, month by month.
     unit: percent
     worked_example:
-      question: What was Parcelo's total turnover rate in February 2025?
+      question: What was the total turnover rate at North and South in February 2025?
       by_hand: 7 people on 1 February (1, 2, 3, 4, 5, 6, 8) and 7 on 28 February (4 left, 9 joined), so average headcount is 7. One leaver ÷ 7 = 0.1429.
       sql: |
         select sum(case when is_exited_this_month then 1 else 0 end)
@@ -116,6 +117,28 @@ metrics:
         from mart_fct_employee_month
         where month_start_date = date '2025-02-01'
       expected: 0.1429
+
+  - id: involuntary_turnover_rate
+    name: Involuntary turnover rate (monthly)
+    area: R1
+    definition: Of the people we had in an average month, the share who were let go that month (layoffs and dismissals). Over several months it is one ratio, as for voluntary turnover.
+    formula: dismissals in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
+    table: mart_fct_employee_month
+    grain: month, by site, department, manager or pay basis (each month placed by the month-end rule)
+    filters:
+      - Dismissals only (is_voluntary_exit false); resignations are not counted.
+      - The denominator is the same group the filters select, month by month.
+    unit: percent
+    worked_example:
+      question: What was the involuntary turnover rate at North and South over January and February 2025?
+      by_hand: One person let go (employee 4, February). Average headcount was (8 + 7) ÷ 2 = 7.5 in January and (7 + 7) ÷ 2 = 7 in February, 14.5 in all. 1 ÷ 14.5 = 0.0690.
+      sql: |
+        select sum(case when is_voluntary_exit = false then 1 else 0 end)
+             / ((sum(case when is_active_at_month_start then 1 else 0 end)
+               + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+        from mart_fct_employee_month
+        where month_start_date between date '2025-01-01' and date '2025-02-01'
+      expected: 0.0690
 
   # R2, organizational structure: managers, departments and their budgets.
   - id: avg_span_of_control
@@ -181,14 +204,14 @@ metrics:
 
   # R3, time and attendance: hours, overtime and clock-in behaviour.
   - id: avg_weekly_overtime_hours
-    name: Average weekly overtime per worker
+    name: Average weekly overtime per hourly worker
     area: R3
-    definition: The overtime hours an average worker puts in each week they are employed.
-    formula: overtime hours ÷ worker-weeks, where worker-weeks are employed days ÷ 7
+    definition: The overtime hours an average hourly worker puts in each week they are employed. Salaried staff log no overtime and are not part of it.
+    formula: overtime hours of hourly workers ÷ their worker-weeks, where worker-weeks are employed days ÷ 7
     table: mart_fct_employee_month
     grain: month, by site, department, manager or pay basis
     filters:
-      - Usually filtered to hourly workers (pay_basis = 'hourly'); salaried staff log no overtime.
+      - Hourly workers only (pay_basis = 'hourly'), always; it is part of the metric, not a choice.
       - Overtime is time worked beyond the scheduled shift; days with a missing clock-out add none.
     unit: hours
     worked_example:
@@ -230,7 +253,7 @@ metrics:
     table: mart_fct_employee_month
     grain: month, by site, department, manager or pay basis
     filters:
-      - "No filter: every employee-month counts; days with a missing clock-out add nothing, since their hours are unknown."
+      - "No filter: every employee-month counts; days with a missing clock-out add nothing, since their hours are unknown, and head-office staff, who do not clock in, add none."
     unit: hours
     worked_example:
       question: How many hours did North work in January 2025?
@@ -254,12 +277,12 @@ metrics:
     unit: percent
     worked_example:
       question: What was the late-arrival rate across the fixture's two weeks in March 2025?
-      by_hand: 3 people × 10 scheduled days = 30, less 2 leave days = 28 days clocked in. Late on 3 of them (employee 6 on 12 March, 8 on 14 March, 2 on 17 March). 3 ÷ 28 = 0.1071.
+      by_hand: 3 people × 10 weekday shifts = 30, less 2 leave days, plus employee 8's Sunday shift on 23 March = 29 days clocked in. Late on 3 of them (employee 6 on 12 March, 8 on 14 March, 2 on 17 March). 3 ÷ 29 = 0.1034.
       sql: |
         select sum(case when is_late_arrival then 1 else 0 end)
              / sum(case when is_scheduled and punch_count > 0 then 1 else 0 end)
         from mart_fct_employee_day
-      expected: 0.1071
+      expected: 0.1034
 
   - id: missing_clock_out_rate
     name: Missing clock-out rate
@@ -273,13 +296,13 @@ metrics:
     unit: percent
     worked_example:
       question: What share of South's clocked-in days in the fixture's two weeks had a missing clock-out?
-      by_hand: Employees 6 and 8 clocked in on 9 days each (one leave day each), 18 days. Clock-outs went missing on 2 of them (6 on 11 March, 8 on 10 March). 2 ÷ 18 = 0.1111.
+      by_hand: Employee 6 clocked in on 9 days (one sick day) and employee 8 on 10 (one unpaid day, plus a Sunday shift), 19 days. Clock-outs went missing on 2 of them (6 on 11 March, 8 on 10 March). 2 ÷ 19 = 0.1053.
       sql: |
         select sum(case when is_missing_clock_out then 1 else 0 end)
              / sum(case when punch_count > 0 then 1 else 0 end)
         from mart_fct_employee_day
         where site_id = 'south'
-      expected: 0.1111
+      expected: 0.1053
 
   - id: double_punch_rate
     name: Double-punch rate
@@ -293,12 +316,12 @@ metrics:
     unit: percent
     worked_example:
       question: What was the double-punch rate across the fixture's two weeks?
-      by_hand: 28 clocked-in days; repeated punches on 2 (employee 2 on 11 March, 6 on 20 March). 2 ÷ 28 = 0.0714.
+      by_hand: 29 clocked-in days; repeated punches on 2 (employee 2 on 11 March, 6 on 20 March). 2 ÷ 29 = 0.0690.
       sql: |
         select sum(case when is_double_punch then 1 else 0 end)
              / sum(case when punch_count > 0 then 1 else 0 end)
         from mart_fct_employee_day
-      expected: 0.0714
+      expected: 0.0690
 
   # R4, absences and leave.
   - id: sick_days_per_employee_month
@@ -324,17 +347,18 @@ metrics:
   - id: absence_rate_weekly
     name: Absence rate (weekly)
     area: R4
-    definition: The share of people absent from work for at least one day in a given week, for illness or other unplanned reasons. Planned vacation does not count. It matches how the US Bureau of Labor Statistics measures absence.
-    formula: person-weeks with at least one day of sick or unpaid leave ÷ person-weeks with any scheduled day or leave (Monday-to-Sunday weeks)
+    definition: The share of people on a roster who were absent from work for at least one day in a given week, for illness or other unplanned reasons. Planned vacation does not count. It matches how the US Bureau of Labor Statistics measures absence.
+    formula: person-weeks with at least one day of sick or unpaid leave ÷ person-weeks with any scheduled day or leave, at the rostered sites (North, South and support), in Monday-to-Sunday weeks
     table: mart_fct_employee_day
     grain: week, by site, department or pay basis
     filters:
       - Sick and unpaid leave count; vacation does not.
-      - People with no scheduled shifts or leave that week (mostly salaried staff) are left out.
+      - Rostered sites only. Head-office staff have no rosters and appear in the day mart only on leave days, so counting them would inflate the rate.
+      - A week belongs to the period that contains its Monday.
     unit: percent
     worked_example:
       question: What was the absence rate over the fixture's two weeks?
-      by_hand: 3 people × 2 weeks = 6 person-weeks. Employee 6 was off sick in the second week and employee 8 took unpaid leave in it. 2 ÷ 6 = 0.3333.
+      by_hand: 3 people at North and South × 2 weeks = 6 person-weeks (employee 8's Sunday shift on 23 March belongs to the week starting Monday 17 March). Employee 6 was off sick in the second week and employee 8 took unpaid leave in it. Employee 12's sick day at head office is left out. 2 ÷ 6 = 0.3333.
       sql: |
         select avg(absent)
         from (
@@ -342,7 +366,8 @@ metrics:
                  date_trunc('week', work_date) as week_start_date,
                  max(case when leave_type_id in ('sick', 'unpaid') then 1.0 else 0.0 end) as absent
           from mart_fct_employee_day
-          where is_scheduled or is_on_leave
+          where (is_scheduled or is_on_leave)
+            and site_id <> 'head_office'
           group by employee_id, date_trunc('week', work_date)
         ) as person_weeks
       expected: 0.3333
@@ -350,17 +375,18 @@ metrics:
   - id: illness_absence_rate_weekly
     name: Sick-leave absence rate (weekly)
     area: R4
-    definition: The share of people off sick for at least one day in a given week.
-    formula: person-weeks with at least one day of sick leave ÷ person-weeks with any scheduled day or leave (Monday-to-Sunday weeks)
+    definition: The share of people on a roster who were off sick for at least one day in a given week.
+    formula: person-weeks with at least one day of sick leave ÷ person-weeks with any scheduled day or leave, at the rostered sites (North, South and support), in Monday-to-Sunday weeks
     table: mart_fct_employee_day
     grain: week, by site, department or pay basis
     filters:
       - Sick leave only.
-      - People with no scheduled shifts or leave that week are left out.
+      - Rostered sites only, as for the absence rate.
+      - A week belongs to the period that contains its Monday.
     unit: percent
     worked_example:
       question: What was the sick-leave absence rate over the fixture's two weeks?
-      by_hand: 6 person-weeks; employee 6 was off sick in the second week. 1 ÷ 6 = 0.1667.
+      by_hand: 6 person-weeks at North and South; employee 6 was off sick in the second week. Employee 12's sick day at head office is left out. 1 ÷ 6 = 0.1667.
       sql: |
         select avg(absent)
         from (
@@ -368,10 +394,32 @@ metrics:
                  date_trunc('week', work_date) as week_start_date,
                  max(case when leave_type_id = 'sick' then 1.0 else 0.0 end) as absent
           from mart_fct_employee_day
-          where is_scheduled or is_on_leave
+          where (is_scheduled or is_on_leave)
+            and site_id <> 'head_office'
           group by employee_id, date_trunc('week', work_date)
         ) as person_weeks
       expected: 0.1667
+
+  - id: vacation_days_per_employee_year
+    name: Vacation days per employee per year
+    area: R4
+    definition: How many working days of vacation a person who has been with us at least a year takes in a year.
+    formula: working days of vacation ÷ person-years (employee-months ÷ 12), for people with at least 12 months' tenure
+    table: mart_fct_employee_month
+    grain: month or year, by site, department or pay basis
+    filters:
+      - People with at least 12 months' tenure in that month (tenure_months >= 12), as the benchmark counts days after a year of service.
+      - Approved vacation only; sick and unpaid leave are not counted.
+    unit: days
+    worked_example:
+      question: At what yearly rate did people with a year's service take vacation in January and February 2025?
+      by_hand: 13 employee-months have at least 12 months' tenure (all but employee 8, at 8 and 9 months, and employee 9, just hired), 13 ÷ 12 = 1.083 person-years. They took 3 vacation days (employee 2 two in January, 5 one in February; employee 8's day doesn't count). 3 ÷ 1.083 = 2.7692.
+      sql: |
+        select sum(vacation_leave_days) / (count(*) / 12.0)
+        from mart_fct_employee_month
+        where month_start_date between date '2025-01-01' and date '2025-02-01'
+          and tenure_months >= 12
+      expected: 2.7692
 
   # R5, lifecycle events: promotions, pay changes and transfers.
   - id: promotions
@@ -397,7 +445,7 @@ metrics:
   - id: promotion_rate
     name: Promotion rate
     area: R5
-    definition: The share of people promoted in the period. Over a year it is the yearly promotion rate.
+    definition: The share of people promoted in the period. Over a year it is the yearly promotion rate. It is one ratio, total promotions over average month-end headcount, not an average of monthly rates.
     formula: promotions in the period ÷ average month-end headcount over the period's months
     table: mart_fct_employee_month
     grain: month, by site, department or pay basis
@@ -405,7 +453,7 @@ metrics:
       - The denominator is the same group the filters select.
     unit: percent
     worked_example:
-      question: What share of people were promoted in January and February 2025?
+      question: What share of people at North and South were promoted in January and February 2025?
       by_hand: One promotion (employee 3, February). Month-end headcount was 7 in January and 7 in February, so the average is 7. 1 ÷ 7 = 0.1429.
       sql: |
         select sum(case when is_promoted_this_month then 1 else 0 end)
@@ -446,6 +494,7 @@ metrics:
     filters:
       - Hires and exits have no pay change and are left out.
       - Usually filtered to one event type (promotion, salary_adjustment or transfer).
+      - The salary-increase benchmark is a payroll-wide budget that includes people with no raise. It matches this metric over salary_adjustment events because the generator writes one pay-review event for every person every year, 0% raises included.
     unit: percent
     worked_example:
       question: What raise did people get, on average, when they moved into the AI and Automation team in January and February 2025?

@@ -1,4 +1,4 @@
-department_id,month_start_date,site_id,budget_usd,pay_cost_usd,headcount_at_month_end
-north_picking,2025-01-01,north,30000.00,27000.00,4
-south_picking,2025-01-01,south,30000.00,31600.00,3
-ai_automation,2025-01-01,head_office,20000.00,18000.00,12
+department_id,month_start_date,site_id,budget_usd,pay_cost_usd
+north_picking,2025-01-01,north,30000.00,27000.00
+south_picking,2025-01-01,south,30000.00,31600.00
+ai_automation,2025-01-01,head_office,20000.00,18000.00

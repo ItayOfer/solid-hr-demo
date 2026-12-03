@@ -3,6 +3,6 @@ lifecycle_event_id,employee_id,event_date,event_type,is_voluntary_exit,site_id,d
 2,10,2025-01-15,transfer,,head_office,ai_automation,customer_support,ai_automation,2,2,50000.00,56000.00,0.1200
 3,7,2025-01-20,exit,true,south,south_picking,south_picking,,1,,40000.00,,
 4,3,2025-02-01,promotion,,north,north_picking,north_picking,north_picking,1,2,40000.00,44000.00,0.1000
-5,11,2025-02-03,transfer,,head_office,ai_automation,north_picking,ai_automation,1,2,42000.00,46200.00,0.1000
+5,11,2025-02-03,transfer,,head_office,ai_automation,customer_support,ai_automation,1,2,42000.00,46200.00,0.1000
 6,9,2025-02-10,hire,,south,south_picking,,south_picking,,1,,39000.00,
 7,4,2025-02-14,exit,false,north,north_picking,north_picking,,1,,40500.00,,
