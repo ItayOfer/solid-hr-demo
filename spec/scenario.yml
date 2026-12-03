@@ -118,7 +118,7 @@ rates:
     benchmark:
       low: 0.011
       high: 0.012
-      source: "BLS JOLTS, Table 24: annual average layoffs and discharges rate, total private: 1.1% (2021, 2022), 1.2% (2023, 2024, 2025)"
+      source: "BLS JOLTS, Table 24: annual average layoffs and discharges rate, total private: 1.1% (2021, 2022), 1.2% (2023, 2024, 2025). Total private rather than professional and business services (1.6% to 2.0%), whose layoffs include temporary-help agencies and run far above a head office's."
       url: https://www.bls.gov/news.release/jolts.t24.htm
       retrieved: 2026-12-03
   - id: overtime_hours_weekly
@@ -220,22 +220,22 @@ planted_facts:
 
   - id: sick_days_winter_2023_24
     beat: growth
-    statement: Average sick leave days per employee per month in winter (December 2023 to February 2024).
+    statement: Average sick leave days per employee per month in winter (December 2023 to February 2024), about 2.9% of people off sick in a week with spells of about 2.5 days.
     metric: sick_days_per_employee_month
     table: mart_fct_employee_month
     unit: days
     filters: {month_start_date: {from: 2023-12-01, to: 2024-02-01}}
-    target: 0.65
-    tolerance: {abs: 0.1}
+    target: 0.32
+    tolerance: {abs: 0.06}
   - id: sick_days_summer_2024
     beat: growth
-    statement: Average sick leave days per employee per month in summer (June to August 2024), lower than in winter.
+    statement: Average sick leave days per employee per month in summer (June to August 2024), about 1.75% of people off sick in a week; over the year the share averages the illness rate's 2.4%.
     metric: sick_days_per_employee_month
     table: mart_fct_employee_month
     unit: days
     filters: {month_start_date: {from: 2024-06-01, to: 2024-08-01}}
-    target: 0.38
-    tolerance: {abs: 0.08}
+    target: 0.19
+    tolerance: {abs: 0.05}
 
   # rollout: the AI and Automation team fills partly by transfers.
   - id: transfers_into_ai_team
