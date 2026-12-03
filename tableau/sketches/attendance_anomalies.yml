@@ -23,26 +23,36 @@ supporting_charts:
     kind: line
     title: Missing clock-outs, by week and site
     metrics: [missing_clock_out_rate]
-    dimensions: [week_start_date, site_id]
+    dimensions:
+      - "week (calendar week of work_date, from mart_dim_date.week_start_date)"
+      - site_id
     event_markers: true
     # The South time-clock replacement (10 Mar 2025) shows as a six-week spike.
+    # Event dates come from mart_dim_company_event.
     event_ids: [south_clocks_replaced]
-  - id: late_arrivals_by_department
+  - id: absence_by_month_site
+    kind: line
+    title: Weekly absence rate, by month and site
+    metrics: [absence_rate_weekly]
+    dimensions:
+      - "month (calendar month of work_date, from mart_dim_date.month_start_date)"
+      - site_id
+    # Rostered sites only (North, South, support), as the metric defines it.
+    # It shows the winter-sickness beat. Itay can swap it for late arrivals at G4.
+  - id: overtime_by_department
     kind: bar
-    title: Late arrivals, by department
-    metrics: [late_arrival_rate]
+    title: Weekly overtime, by department
+    metrics: [avg_weekly_overtime_hours]
     dimensions: [department_id]
-  - id: overtime_hours_by_department
-    kind: bar
-    title: Overtime hours, by department
-    metrics: [overtime_hours]
-    dimensions: [department_id]
+    # Hourly workers only, by the metric's definition, so only departments at North, South
+    # and support appear (head office staff are salaried).
+    chart_filters: {site_id: [north, south, support]}
 click_actions:
   # 1. Click a site's line on the main chart: the three supporting charts show only that site.
-  - {source: overtime_by_month_site, targets: [missing_clock_outs_by_week_site, late_arrivals_by_department, overtime_hours_by_department], kind: filter}
-  # 2. Click a department's bar in late arrivals: the same department stays bright in overtime hours.
-  - {source: late_arrivals_by_department, targets: [overtime_hours_by_department], kind: highlight}
-  # 3. Click a spike in missing clock-outs: that period is highlighted on the main chart.
-  - {source: missing_clock_outs_by_week_site, targets: [overtime_by_month_site], kind: highlight}
+  - {source: overtime_by_month_site, targets: [missing_clock_outs_by_week_site, absence_by_month_site, overtime_by_department], kind: filter, fields: [site_id]}
+  # 2. Click a department's bar: the main chart shows only that department.
+  - {source: overtime_by_department, targets: [overtime_by_month_site], kind: filter, fields: [department_id]}
+  # 3. Click a site's line in the absence chart: that site is highlighted in missing clock-outs.
+  - {source: absence_by_month_site, targets: [missing_clock_outs_by_week_site], kind: highlight, fields: [site_id]}
 data_as_of: true
 metric_tooltips: glossary

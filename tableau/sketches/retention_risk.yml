@@ -7,7 +7,7 @@ kpi_tiles:
   - {id: turnover_tile, label: Voluntary turnover (monthly), metric: voluntary_turnover_rate}
   - {id: hires_tile, label: Hires, metric: hires}
   - {id: exits_tile, label: Leavers, metric: exits}
-  - {id: promotion_tile, label: Promotion rate, metric: promotion_rate}
+  - {id: promotion_tile, label: Promotion rate (in period), metric: promotion_rate}
 main_chart:
   id: turnover_by_month_site
   kind: line
@@ -16,7 +16,7 @@ main_chart:
   dimensions: [month_start_date, site_id]
   event_markers: true
   # What it should show: South's wave in January and February 2025, then back to normal
-  # after its planner (2 Jun 2025).
+  # after its planner (2 Jun 2025). Event dates come from mart_dim_company_event.
   event_ids: [north_planner_live, support_hiring_freeze, south_planner_live]
 supporting_charts:
   - id: turnover_by_manager
@@ -24,22 +24,31 @@ supporting_charts:
     title: Voluntary turnover, top managers
     metrics: [voluntary_turnover_rate]
     dimensions: [manager_employee_id]
+    # Only managers with at least 10 direct reports on average in the period, so a tiny team
+    # cannot outrank a manager with a big one.
+    min_team_size: 10
   - id: turnover_by_overtime_streak
     kind: bar
     title: Voluntary turnover, by current overtime streak
     metrics: [voluntary_turnover_rate]
     dimensions: ["overtime streak band (from current_overtime_streak_weeks)"]
+    bands: {current_overtime_streak_weeks: ["0", "1-5", "6+"]}
+    # Hourly workers only: salaried staff log no overtime and would all land in "0".
+    chart_filters: {pay_basis: hourly}
   - id: turnover_by_promotion_gap
     kind: bar
     title: Voluntary turnover, by time since last promotion
     metrics: [voluntary_turnover_rate]
     dimensions: ["promotion gap band (from months_since_last_promotion)"]
+    bands: {months_since_last_promotion: ["0-11", "12-23", "24+"]}
+    chart_filters: {pay_basis: hourly}
 click_actions:
-  # 1. Click a site's line on the main chart: the three supporting charts show only that site.
-  - {source: turnover_by_month_site, targets: [turnover_by_manager, turnover_by_overtime_streak, turnover_by_promotion_gap], kind: filter}
-  # 2. Click a manager's bar: that manager's own months stand out on the main chart.
-  - {source: turnover_by_manager, targets: [turnover_by_month_site], kind: highlight}
+  # 1. Click a site's point in a month on the main chart: the three supporting charts show
+  #    that site and that month (click South in January 2025 to see that month's managers and bands).
+  - {source: turnover_by_month_site, targets: [turnover_by_manager, turnover_by_overtime_streak, turnover_by_promotion_gap], kind: filter, fields: [site_id, month_start_date]}
+  # 2. Click a manager's bar: the main chart shows that manager's team by month.
+  - {source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [manager_employee_id]}
   # 3. Click an overtime-streak band: the managers chart shows only people in that band.
-  - {source: turnover_by_overtime_streak, targets: [turnover_by_manager], kind: filter}
+  - {source: turnover_by_overtime_streak, targets: [turnover_by_manager], kind: filter, fields: ["overtime streak band (from current_overtime_streak_weeks)"]}
 data_as_of: true
 metric_tooltips: glossary
