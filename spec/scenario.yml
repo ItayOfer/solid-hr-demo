@@ -22,7 +22,8 @@ company:
   name: Parcelo
   industry: E-commerce fulfilment and delivery
   headcount_target: 900
-  start_date: 2023-01-01
+  founded_date: 2010-03-01      # no hire date is earlier; lifecycle history goes back to each hire
+  start_date: 2023-01-01        # daily history (shifts, punches, leave, hours) starts here
   end_date: 2026-11-30
 
 sites:
