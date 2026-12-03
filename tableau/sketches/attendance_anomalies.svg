@@ -1,127 +1,377 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="att-t">
-<title id="att-t">Wireframe: Attendance and overtime anomalies</title>
+<title id="att-t">Wireframe: Where and when do hours, overtime and clock-in behaviour look abnormal?</title>
 <rect width="1200" height="800" fill="#FFFFFF"/>
-<text x="20" y="28" font-size="22" fill="#1F2933" font-weight="bold" text-anchor="start" >Where and when do hours, overtime and clock-in behaviour look abnormal?</text>
-<text x="20" y="48" font-size="12" fill="#52606D" font-weight="normal" text-anchor="start" >Dashboard: Attendance and overtime anomalies  |  Wireframe, shapes are illustrative, not data</text>
-<rect x="940" y="14" width="240" height="34" rx="17" fill="#F5F7FA" stroke="#7B8794" />
-<text x="1060" y="36" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >Data as of: &lt;last refresh date&gt;</text>
-<text x="20" y="82" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Filters</text>
-<rect x="80" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
-<text x="94" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Date range   ▾</text>
-<rect x="280" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
-<text x="294" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Site (all sites)   ▾</text>
-<rect x="480" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
-<text x="494" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Department (all)   ▾</text>
-<text x="700" y="84" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Site colours</text>
-<rect x="790" y="74" width="14" height="14" fill="#0072B2" rx="2"/>
-<text x="810" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Head office</text>
-<rect x="890" y="74" width="14" height="14" fill="#009E73" rx="2"/>
-<text x="910" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >North</text>
-<rect x="990" y="74" width="14" height="14" fill="#D55E00" rx="2"/>
-<text x="1010" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >South</text>
-<rect x="1090" y="74" width="14" height="14" fill="#CC79A7" rx="2"/>
-<text x="1110" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Support</text>
-<rect x="20" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="32" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Weekly overtime / hourly worker</text>
-<text x="32" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0 h</text>
-<text x="32" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: avg_weekly_overtime_hours</text>
-<rect x="254" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="266" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Late arrivals</text>
-<text x="266" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
-<text x="266" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: late_arrival_rate</text>
-<rect x="489" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="501" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Missing clock-outs</text>
-<text x="501" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
-<text x="501" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: missing_clock_out_rate</text>
-<rect x="723" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="735" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Weekly absence</text>
-<text x="735" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
-<text x="735" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: absence_rate_weekly</text>
-<rect x="958" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="970" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Department budget used</text>
-<text x="970" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0%</text>
-<text x="970" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: budget_used_rate</text>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2933"/></marker></defs>
-<rect x="20" y="200" width="1160" height="260" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="32" y="220" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Weekly overtime per hourly worker, by month and site</text>
-<text x="32" y="235" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: avg_weekly_overtime_hours | one line per site | dashed markers = company events</text>
-<line x1="34" y1="432" x2="1166" y2="432" stroke="#CBD2D9"/>
-<line x1="34" y1="262" x2="34" y2="432" stroke="#CBD2D9"/>
-<line x1="34" y1="390" x2="1166" y2="390" stroke="#EDF0F3"/>
-<line x1="34" y1="347" x2="1166" y2="347" stroke="#EDF0F3"/>
-<line x1="34" y1="304" x2="1166" y2="304" stroke="#EDF0F3"/>
-<polyline points="34.0,396.5 58.6,396.5 83.2,396.5 107.8,396.5 132.4,396.5 157.0,396.5 181.7,396.4 206.3,395.8 230.9,391.7 255.5,377.9 280.1,356.4 304.7,348.6 329.3,364.8 353.9,384.9 378.5,394.1 403.1,396.2 427.7,396.5 452.3,396.5 477.0,407.8 501.6,407.5 526.2,405.6 550.8,399.1 575.4,389.1 600.0,385.4 624.6,393.0 649.2,402.4 673.8,406.7 698.4,407.7 723.0,407.8 747.7,407.8 772.3,407.8 796.9,407.5 821.5,406.0 846.1,401.0 870.7,393.1 895.3,390.2 919.9,396.2 944.5,403.5 969.1,406.9 993.7,407.7 1018.3,407.8 1043.0,407.8 1067.6,407.8 1092.2,407.4 1116.8,404.7 1141.4,397.1 1166.0,391.6" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="34.0,393.2 58.6,393.2 83.2,393.2 107.8,393.2 132.4,393.2 157.0,393.2 181.7,393.2 206.3,392.6 230.9,388.8 255.5,375.9 280.1,355.8 304.7,348.6 329.3,363.7 353.9,382.4 378.5,391.1 403.1,393.0 427.7,393.2 452.3,393.2 477.0,392.7 501.6,389.7 526.2,377.7 550.8,350.0 575.4,316.2 600.0,305.2 624.6,328.7 649.2,362.9 673.8,384.1 698.4,391.5 723.0,393.0 747.7,401.3 772.3,401.3 796.9,401.0 821.5,399.4 846.1,393.9 870.7,385.3 895.3,382.2 919.9,388.7 944.5,396.7 969.1,400.4 993.7,401.2 1018.3,401.3 1043.0,401.3 1067.6,401.3 1092.2,400.8 1116.8,397.6 1141.4,388.5 1166.0,381.9" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
-<line x1="477.0" y1="256" x2="477.0" y2="432" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
-<path d="M472.0,256 l5,-8 l5,8 z" fill="#1F2933"/>
-<text x="469.0" y="254" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >North planner (Jul 2024)</text>
-<line x1="747.7" y1="256" x2="747.7" y2="432" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
-<path d="M742.7,256 l5,-8 l5,8 z" fill="#1F2933"/>
-<text x="755.7" y="254" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="start" >South planner (Jun 2025)</text>
-<text x="34" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Jan 2023</text>
-<text x="329" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2024</text>
-<text x="625" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2025</text>
-<text x="920" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2026</text>
-<text x="1142" y="226" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >click a site's line: filters the charts below</text><circle cx="1160" cy="222" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="1160" y="226.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
-<text x="631" y="278" font-size="11" fill="#D55E00" font-weight="bold" text-anchor="start" >South peak, 2024</text>
-<text x="509" y="424" font-size="11" fill="#009E73" font-weight="bold" text-anchor="start" >North fell after its planner</text>
-<rect x="20" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="32" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Missing clock-outs, by week and site</text>
-<text x="32" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: missing_clock_out_rate | event markers</text>
-<line x1="34" y1="678" x2="384" y2="678" stroke="#CBD2D9"/>
-<line x1="34" y1="538" x2="34" y2="678" stroke="#CBD2D9"/>
-<line x1="34" y1="643" x2="384" y2="643" stroke="#EDF0F3"/>
-<line x1="34" y1="608" x2="384" y2="608" stroke="#EDF0F3"/>
-<line x1="34" y1="573" x2="384" y2="573" stroke="#EDF0F3"/>
-<polyline points="34.0,673.8 35.9,672.1 37.7,670.4 39.6,673.8 41.5,672.1 43.4,670.4 45.2,673.8 47.1,672.1 49.0,670.4 50.8,673.8 52.7,672.1 54.6,670.4 56.5,673.8 58.3,672.1 60.2,670.4 62.1,673.8 63.9,672.1 65.8,670.4 67.7,673.8 69.6,672.1 71.4,670.4 73.3,673.8 75.2,672.1 77.0,670.4 78.9,673.8 80.8,672.1 82.7,670.4 84.5,673.8 86.4,672.1 88.3,670.4 90.1,673.8 92.0,672.1 93.9,670.4 95.8,673.8 97.6,672.1 99.5,670.4 101.4,673.8 103.3,672.1 105.1,670.4 107.0,673.8 108.9,672.1 110.7,670.4 112.6,673.8 114.5,672.1 116.4,670.4 118.2,673.8 120.1,672.1 122.0,670.4 123.8,673.8 125.7,672.1 127.6,670.4 129.5,673.8 131.3,672.1 133.2,670.4 135.1,673.8 136.9,672.1 138.8,670.4 140.7,673.8 142.6,672.1 144.4,670.4 146.3,673.8 148.2,672.1 150.0,670.4 151.9,673.8 153.8,672.1 155.7,670.4 157.5,673.8 159.4,672.1 161.3,670.4 163.1,673.8 165.0,672.1 166.9,670.4 168.8,673.8 170.6,672.1 172.5,670.4 174.4,673.8 176.2,672.1 178.1,670.4 180.0,673.8 181.9,672.1 183.7,670.4 185.6,673.8 187.5,672.1 189.3,670.4 191.2,673.8 193.1,672.1 195.0,670.4 196.8,673.8 198.7,672.1 200.6,670.4 202.4,673.8 204.3,672.1 206.2,670.4 208.1,673.8 209.9,672.1 211.8,670.4 213.7,673.8 215.6,672.1 217.4,670.4 219.3,673.8 221.2,672.1 223.0,670.4 224.9,673.8 226.8,672.1 228.7,670.4 230.5,673.8 232.4,672.1 234.3,670.4 236.1,673.8 238.0,672.1 239.9,670.4 241.8,673.8 243.6,672.1 245.5,670.4 247.4,673.8 249.2,672.1 251.1,670.4 253.0,673.8 254.9,672.1 256.7,670.4 258.6,673.8 260.5,672.1 262.3,670.4 264.2,673.8 266.1,672.1 268.0,670.4 269.8,673.8 271.7,672.1 273.6,670.4 275.4,673.8 277.3,672.1 279.2,670.4 281.1,673.8 282.9,672.1 284.8,670.4 286.7,673.8 288.5,672.1 290.4,670.4 292.3,673.8 294.2,672.1 296.0,670.4 297.9,673.8 299.8,672.1 301.6,670.4 303.5,673.8 305.4,672.1 307.3,670.4 309.1,673.8 311.0,672.1 312.9,670.4 314.7,673.8 316.6,672.1 318.5,670.4 320.4,673.8 322.2,672.1 324.1,670.4 326.0,673.8 327.9,672.1 329.7,670.4 331.6,673.8 333.5,672.1 335.3,670.4 337.2,673.8 339.1,672.1 341.0,670.4 342.8,673.8 344.7,672.1 346.6,670.4 348.4,673.8 350.3,672.1 352.2,670.4 354.1,673.8 355.9,672.1 357.8,670.4 359.7,673.8 361.5,672.1 363.4,670.4 365.3,673.8 367.2,672.1 369.0,670.4 370.9,673.8 372.8,672.1 374.6,670.4 376.5,673.8 378.4,672.1 380.3,670.4 382.1,673.8 384.0,672.1" fill="none" stroke="#CC79A7" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="34.0,668.6 35.9,666.9 37.7,670.3 39.6,668.6 41.5,666.9 43.4,670.3 45.2,668.6 47.1,666.9 49.0,670.3 50.8,668.6 52.7,666.9 54.6,670.3 56.5,668.6 58.3,666.9 60.2,670.3 62.1,668.6 63.9,666.9 65.8,670.3 67.7,668.6 69.6,666.9 71.4,670.3 73.3,668.6 75.2,666.9 77.0,670.3 78.9,668.6 80.8,666.9 82.7,670.3 84.5,668.6 86.4,666.9 88.3,670.3 90.1,668.6 92.0,666.9 93.9,670.3 95.8,668.6 97.6,666.9 99.5,670.3 101.4,668.6 103.3,666.9 105.1,670.3 107.0,668.6 108.9,666.9 110.7,670.3 112.6,668.6 114.5,666.9 116.4,670.3 118.2,668.6 120.1,666.9 122.0,670.3 123.8,668.6 125.7,666.9 127.6,670.3 129.5,668.6 131.3,666.9 133.2,670.3 135.1,668.6 136.9,666.9 138.8,670.3 140.7,668.6 142.6,666.9 144.4,670.3 146.3,668.6 148.2,666.9 150.0,670.3 151.9,668.6 153.8,666.9 155.7,670.3 157.5,668.6 159.4,666.9 161.3,670.3 163.1,668.6 165.0,666.9 166.9,670.3 168.8,668.6 170.6,666.9 172.5,670.3 174.4,668.6 176.2,666.9 178.1,670.3 180.0,668.6 181.9,666.9 183.7,670.3 185.6,668.6 187.5,666.9 189.3,670.3 191.2,668.6 193.1,666.9 195.0,670.3 196.8,668.6 198.7,666.9 200.6,670.3 202.4,668.6 204.3,666.9 206.2,670.3 208.1,668.6 209.9,666.9 211.8,670.3 213.7,668.6 215.6,666.9 217.4,670.3 219.3,668.6 221.2,666.9 223.0,670.3 224.9,668.6 226.8,666.9 228.7,670.3 230.5,668.6 232.4,666.9 234.3,670.3 236.1,668.6 238.0,666.9 239.9,670.3 241.8,668.6 243.6,666.9 245.5,670.3 247.4,668.6 249.2,666.9 251.1,670.3 253.0,668.6 254.9,666.9 256.7,670.3 258.6,668.6 260.5,666.9 262.3,670.3 264.2,668.6 266.1,666.9 268.0,670.3 269.8,668.6 271.7,666.9 273.6,670.3 275.4,668.6 277.3,666.9 279.2,670.3 281.1,668.6 282.9,666.9 284.8,670.3 286.7,668.6 288.5,666.9 290.4,670.3 292.3,668.6 294.2,666.9 296.0,670.3 297.9,668.6 299.8,666.9 301.6,670.3 303.5,668.6 305.4,666.9 307.3,670.3 309.1,668.6 311.0,666.9 312.9,670.3 314.7,668.6 316.6,666.9 318.5,670.3 320.4,668.6 322.2,666.9 324.1,670.3 326.0,668.6 327.9,666.9 329.7,670.3 331.6,668.6 333.5,666.9 335.3,670.3 337.2,668.6 339.1,666.9 341.0,670.3 342.8,668.6 344.7,666.9 346.6,670.3 348.4,668.6 350.3,666.9 352.2,670.3 354.1,668.6 355.9,666.9 357.8,670.3 359.7,668.6 361.5,666.9 363.4,670.3 365.3,668.6 367.2,666.9 369.0,670.3 370.9,668.6 372.8,666.9 374.6,670.3 376.5,668.6 378.4,666.9 380.3,670.3 382.1,668.6 384.0,666.9" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="34.0,663.4 35.9,666.8 37.7,665.1 39.6,663.4 41.5,666.8 43.4,665.1 45.2,663.4 47.1,666.8 49.0,665.1 50.8,663.4 52.7,666.8 54.6,665.1 56.5,663.4 58.3,666.8 60.2,665.1 62.1,663.4 63.9,666.8 65.8,665.1 67.7,663.4 69.6,666.8 71.4,665.1 73.3,663.4 75.2,666.8 77.0,665.1 78.9,663.4 80.8,666.8 82.7,665.1 84.5,663.4 86.4,666.8 88.3,665.1 90.1,663.4 92.0,666.8 93.9,665.1 95.8,663.4 97.6,666.8 99.5,665.1 101.4,663.4 103.3,666.8 105.1,665.1 107.0,663.4 108.9,666.8 110.7,665.1 112.6,663.4 114.5,666.8 116.4,665.1 118.2,663.4 120.1,666.8 122.0,665.1 123.8,663.4 125.7,666.8 127.6,665.1 129.5,663.4 131.3,666.8 133.2,665.1 135.1,663.4 136.9,666.8 138.8,665.1 140.7,663.4 142.6,666.8 144.4,665.1 146.3,663.4 148.2,666.8 150.0,665.1 151.9,663.4 153.8,666.8 155.7,665.1 157.5,663.4 159.4,666.8 161.3,665.1 163.1,663.4 165.0,666.8 166.9,665.1 168.8,663.4 170.6,666.8 172.5,665.1 174.4,663.4 176.2,666.8 178.1,665.1 180.0,663.4 181.9,666.8 183.7,665.1 185.6,663.4 187.5,666.8 189.3,665.1 191.2,663.4 193.1,666.8 195.0,665.1 196.8,663.4 198.7,666.8 200.6,665.1 202.4,663.4 204.3,666.8 206.2,665.1 208.1,663.4 209.9,666.8 211.8,665.1 213.7,663.4 215.6,666.6 217.4,664.4 219.3,661.6 221.2,662.6 223.0,656.2 224.9,646.3 226.8,636.9 228.7,617.8 230.5,595.5 232.4,578.4 234.3,560.7 236.1,551.7 238.0,558.2 239.9,569.5 241.8,587.1 243.6,611.5 245.5,628.8 247.4,641.8 249.2,655.1 251.1,659.4 253.0,660.9 254.9,665.8 256.7,664.7 258.6,663.3 260.5,666.8 262.3,665.1 264.2,663.4 266.1,666.8 268.0,665.1 269.8,663.4 271.7,666.8 273.6,665.1 275.4,663.4 277.3,666.8 279.2,665.1 281.1,663.4 282.9,666.8 284.8,665.1 286.7,663.4 288.5,666.8 290.4,665.1 292.3,663.4 294.2,666.8 296.0,665.1 297.9,663.4 299.8,666.8 301.6,665.1 303.5,663.4 305.4,666.8 307.3,665.1 309.1,663.4 311.0,666.8 312.9,665.1 314.7,663.4 316.6,666.8 318.5,665.1 320.4,663.4 322.2,666.8 324.1,665.1 326.0,663.4 327.9,666.8 329.7,665.1 331.6,663.4 333.5,666.8 335.3,665.1 337.2,663.4 339.1,666.8 341.0,665.1 342.8,663.4 344.7,666.8 346.6,665.1 348.4,663.4 350.3,666.8 352.2,665.1 354.1,663.4 355.9,666.8 357.8,665.1 359.7,663.4 361.5,666.8 363.4,665.1 365.3,663.4 367.2,666.8 369.0,665.1 370.9,663.4 372.8,666.8 374.6,665.1 376.5,663.4 378.4,666.8 380.3,665.1 382.1,663.4 384.0,666.8" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
-<line x1="232.8" y1="532" x2="232.8" y2="678" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
-<path d="M227.8,532 l5,-8 l5,8 z" fill="#1F2933"/>
-<text x="224.8" y="530" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >South clocks replaced (Mar 2025)</text>
-<text x="34" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >2023</text>
-<text x="125" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2024</text>
-<text x="217" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2025</text>
-<text x="308" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2026</text>
-<rect x="411" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="423" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Weekly absence rate, by month and site</text>
-<text x="423" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: absence_rate_weekly | North, South, support</text>
-<line x1="425" y1="678" x2="775" y2="678" stroke="#CBD2D9"/>
-<line x1="425" y1="538" x2="425" y2="678" stroke="#CBD2D9"/>
-<line x1="425" y1="643" x2="775" y2="643" stroke="#EDF0F3"/>
-<line x1="425" y1="608" x2="775" y2="608" stroke="#EDF0F3"/>
-<line x1="425" y1="573" x2="775" y2="573" stroke="#EDF0F3"/>
-<polyline points="425.0,633.2 432.6,636.4 440.2,650.0 447.8,657.3 455.4,654.1 463.0,656.3 470.7,658.4 478.3,654.1 485.9,655.5 493.5,654.6 501.1,642.7 508.7,633.9 516.3,630.4 523.9,631.8 531.5,644.8 539.1,654.6 546.7,653.4 554.3,656.2 562.0,658.4 569.6,654.1 577.2,655.5 584.8,654.6 592.4,642.7 600.0,633.9 607.6,630.4 615.2,631.8 622.8,644.8 630.4,654.6 638.0,653.4 645.7,656.2 653.3,658.4 660.9,654.1 668.5,655.5 676.1,654.6 683.7,642.7 691.3,633.9 698.9,630.4 706.5,631.8 714.1,644.8 721.7,654.6 729.3,653.4 737.0,656.2 744.6,658.4 752.2,654.2 759.8,656.3 767.4,658.4 775.0,654.2" fill="none" stroke="#CC79A7" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="425.0,621.3 432.6,630.8 440.2,638.1 447.8,645.4 455.4,648.5 463.0,644.4 470.7,646.5 478.3,648.5 485.9,643.6 493.5,642.7 501.1,637.1 508.7,622.0 516.3,618.5 523.9,626.2 531.5,632.9 539.1,642.7 546.7,647.8 554.3,644.3 562.0,646.5 569.6,648.5 577.2,643.6 584.8,642.7 592.4,637.1 600.0,622.0 607.6,618.5 615.2,626.2 622.8,632.9 630.4,642.7 638.0,647.8 645.7,644.3 653.3,646.5 660.9,648.5 668.5,643.6 676.1,642.7 683.7,637.1 691.3,622.0 698.9,618.5 706.5,626.2 714.1,632.9 721.7,642.7 729.3,647.8 737.0,644.3 744.6,646.5 752.2,648.6 759.8,644.4 767.4,646.5 775.0,648.6" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="425.0,609.4 432.6,618.9 440.2,632.5 447.8,633.5 455.4,636.6 463.0,638.8 470.7,634.6 478.3,636.6 485.9,638.0 493.5,630.8 501.1,625.2 508.7,616.4 516.3,606.6 523.9,614.3 531.5,627.3 539.1,630.8 546.7,635.9 554.3,638.7 562.0,634.6 569.6,636.6 577.2,638.0 584.8,630.8 592.4,625.2 600.0,616.4 607.6,606.6 615.2,614.3 622.8,627.3 630.4,630.8 638.0,635.9 645.7,638.7 653.3,634.6 660.9,636.6 668.5,638.0 676.1,630.8 683.7,625.2 691.3,616.4 698.9,606.6 706.5,614.3 714.1,627.3 721.7,630.8 729.3,635.9 737.0,638.7 744.6,634.6 752.2,636.7 759.8,638.8 767.4,634.6 775.0,636.7" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
-<text x="425" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >2023</text>
-<text x="516" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2024</text>
-<text x="608" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2025</text>
-<text x="699" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2026</text>
-<circle cx="765" cy="500" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="765" y="504.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
-<rect x="802" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="814" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Weekly overtime, by department</text>
-<text x="814" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: avg_weekly_overtime_hours | North and South</text>
-<text x="814" y="538" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South picking</text>
-<rect x="952" y="523" width="173" height="22" fill="#D55E00" rx="2"/>
-<text x="814" y="567" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South receiving</text>
-<rect x="952" y="552" width="126" height="22" fill="#D55E00" rx="2"/>
-<text x="814" y="596" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South shipping</text>
-<rect x="952" y="581" width="112" height="22" fill="#D55E00" rx="2"/>
-<text x="814" y="625" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North picking</text>
-<rect x="952" y="610" width="102" height="22" fill="#009E73" rx="2"/>
-<text x="814" y="654" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North receiving</text>
-<rect x="952" y="639" width="71" height="22" fill="#009E73" rx="2"/>
-<text x="814" y="683" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North shipping</text>
-<rect x="952" y="668" width="61" height="22" fill="#009E73" rx="2"/>
-<circle cx="1156" cy="500" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="1156" y="504.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
-<rect x="20" y="714" width="1160" height="76" rx="6" fill="#FFFBEA" stroke="#E0C97A"/>
-<circle cx="38" cy="728" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="731.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
-<text x="54" y="732" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a site's line on the main chart: the three charts below show only that site (filter).</text>
-<circle cx="38" cy="746" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="749.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
-<text x="54" y="750" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a department bar: the main chart shows only that department (filter).</text>
-<circle cx="38" cy="764" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="767.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
-<text x="54" y="768" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a site's line in the absence chart: that site is highlighted in missing clock-outs (highlight).</text>
-<circle cx="38" cy="782" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="785.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >i</text>
-<text x="54" y="786" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Hover any metric: the tooltip shows its glossary definition. Each site keeps its colour on every chart.</text>
+<text x="24" y="40" font-size="22" fill="#1F2933" font-weight="bold" text-anchor="start" >Where and when do hours, overtime and clock-in behaviour look abnormal?</text>
+<text x="24" y="63" font-size="14" fill="#616E7C" font-weight="normal" text-anchor="start" >Overtime split after North's AI planner; South caught up in 2025</text>
+<text x="1146" y="36" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="end" >Data as of &lt;date&gt;</text>
+<circle cx="1167" cy="32" r="9" fill="none" stroke="#616E7C" stroke-width="1.3"/>
+<text x="1167" y="36" font-size="12" fill="#616E7C" font-weight="bold" text-anchor="middle" >i</text>
+<rect x="24.0" y="82.0" width="120.0" height="28.0" rx="14" fill="#FFFFFF" stroke="#9AA5B1"/>
+<text x="40" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Date range  ▾</text>
+<rect x="156.0" y="82.0" width="120.0" height="28.0" rx="14" fill="#FFFFFF" stroke="#9AA5B1"/>
+<text x="172" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Site  ▾</text>
+<rect x="288.0" y="82.0" width="120.0" height="28.0" rx="14" fill="#FFFFFF" stroke="#9AA5B1"/>
+<text x="304" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Department  ▾</text>
+<circle cx="1099" cy="96" r="5" fill="#CC79A7"/>
+<text x="1110" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Support</text>
+<circle cx="1030" cy="96" r="5" fill="#D55E00"/>
+<text x="1041" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >South</text>
+<circle cx="961" cy="96" r="5" fill="#009E73"/>
+<text x="972" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >North</text>
+<rect x="24.0" y="128.0" width="217.6" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="40" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Weekly overtime per hourly worker</text>
+<text x="40" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0 h</text>
+<rect x="257.6" y="128.0" width="217.6" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="274" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Late arrivals</text>
+<text x="274" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
+<rect x="491.2" y="128.0" width="217.6" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="507" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Missing clock-outs</text>
+<text x="507" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
+<rect x="724.8" y="128.0" width="217.6" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="741" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Department budget used</text>
+<text x="741" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0%</text>
+<rect x="958.4" y="128.0" width="217.6" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="974" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Weekly absence</text>
+<text x="974" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
+<polyline points="1071.6,160.8 1073.5,165.1 1075.4,173.2 1077.3,177.5 1079.2,178.3 1081.2,177.7 1083.1,177.1 1085.0,177.5 1086.9,177.8 1088.9,175.8 1090.8,169.8 1092.7,162.2 1094.6,159.0 1096.5,163.5 1098.5,170.5 1100.4,174.9 1102.3,176.6 1104.2,177.8 1106.2,178.5 1108.1,178.0 1110.0,176.7 1111.9,174.7 1113.9,170.3 1115.8,163.5 1117.7,159.2 1119.6,162.2 1121.5,169.6 1123.5,175.6 1125.4,177.9 1127.3,177.7 1129.2,177.1 1131.2,177.4 1133.1,177.7 1135.0,175.9 1136.9,170.0 1138.8,162.1 1140.8,158.9 1142.7,163.4 1144.6,170.6 1146.5,175.0 1148.5,176.6 1150.4,177.7 1152.3,178.4 1154.2,178.2 1156.2,177.4 1158.1,177.2 1160.0,177.9" fill="none" stroke="#616E7C" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="1160.0" cy="177.9" r="3" fill="#1F2933"/>
+<rect x="24.0" y="224.0" width="1152.0" height="280.0" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
+<text x="40" y="250" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Weekly overtime, North vs South</text>
+<circle cx="1156" cy="244" r="9" fill="#FFFFFF" stroke="#1F2933" stroke-width="1.4"/><text x="1156" y="248" font-size="11" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
+<line x1="40" y1="474" x2="1160" y2="474" stroke="#E4E7EB"/>
+<line x1="40" y1="412" x2="1160" y2="412" stroke="#F0F2F5"/>
+<line x1="40" y1="350" x2="1160" y2="350" stroke="#F0F2F5"/>
+<polyline points="40.0,434.7 64.3,434.7 88.7,434.7 113.0,434.7 137.4,434.7 161.7,434.7 186.1,434.6 210.4,434.0 234.8,429.4 259.1,414.2 283.5,390.4 307.8,381.8 332.2,399.7 356.5,421.9 380.9,432.1 405.2,434.4 429.6,434.7 453.9,434.7 478.3,447.2 502.6,446.9 527.0,444.8 551.3,437.6 575.7,426.5 600.0,422.5 624.3,430.9 648.7,441.2 673.0,446.0 697.4,447.1 721.7,447.2 746.1,447.2 770.4,447.2 794.8,446.9 819.1,445.3 843.5,439.7 867.8,431.0 892.2,427.8 916.5,434.4 940.9,442.5 965.2,446.3 989.6,447.1 1013.9,447.2 1038.3,447.2 1062.6,447.2 1087.0,446.8 1111.3,443.8 1135.7,435.4 1160.0,429.4" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="40.0,431.1 64.3,431.1 88.7,431.1 113.0,431.1 137.4,431.1 161.7,431.1 186.1,431.1 210.4,430.4 234.8,426.2 259.1,412.0 283.5,389.8 307.8,381.7 332.2,398.5 356.5,419.2 380.9,428.7 405.2,430.9 429.6,431.1 453.9,431.1 478.3,430.5 502.6,427.2 527.0,413.9 551.3,383.3 575.7,345.9 600.0,333.8 624.3,359.8 648.7,397.6 673.0,421.0 697.4,429.2 721.7,430.9 746.1,440.0 770.4,440.0 794.8,439.8 819.1,438.0 843.5,431.8 867.8,422.3 892.2,418.9 916.5,426.1 940.9,434.9 965.2,439.0 989.6,439.9 1013.9,440.1 1038.3,440.1 1062.6,440.0 1087.0,439.5 1111.3,436.0 1135.7,425.9 1160.0,418.6" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="478.3" y1="272" x2="478.3" y2="474" stroke="#616E7C" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="472" y="281" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >North planner</text>
+<line x1="746.1" y1="272" x2="746.1" y2="474" stroke="#616E7C" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="752" y="281" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="start" >South planner</text>
+<text x="40" y="492" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2023</text>
+<text x="332" y="492" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2024</text>
+<text x="624" y="492" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2025</text>
+<text x="917" y="492" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2026</text>
+<rect x="24.0" y="520.0" width="720.0" height="256.0" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
+<text x="40" y="546" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Overtime by department</text>
+<circle cx="724" cy="540" r="9" fill="#FFFFFF" stroke="#1F2933" stroke-width="1.4"/><text x="724" y="544" font-size="11" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
+<rect x="40" y="569" width="4" height="22" fill="#009E73" rx="2"/>
+<text x="52" y="584" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >North receiving</text>
+<rect x="174.0" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="185.7" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="197.4" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="209.1" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="220.8" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="232.5" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="244.2" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="255.9" y="567.0" width="10.9" height="26.3" fill="#CBD2D8"/>
+<rect x="267.6" y="567.0" width="10.9" height="26.3" fill="#C8CED5"/>
+<rect x="279.3" y="567.0" width="10.9" height="26.3" fill="#BAC2CB"/>
+<rect x="291.0" y="567.0" width="10.9" height="26.3" fill="#A6B0BA"/>
+<rect x="302.7" y="567.0" width="10.9" height="26.3" fill="#9EA9B4"/>
+<rect x="314.4" y="567.0" width="10.9" height="26.3" fill="#AEB7C1"/>
+<rect x="326.1" y="567.0" width="10.9" height="26.3" fill="#C1C8D0"/>
+<rect x="337.8" y="567.0" width="10.9" height="26.3" fill="#CAD0D7"/>
+<rect x="349.5" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="361.2" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="372.9" y="567.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="384.6" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="396.3" y="567.0" width="10.9" height="26.3" fill="#D6DBE1"/>
+<rect x="408.0" y="567.0" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="419.7" y="567.0" width="10.9" height="26.3" fill="#C7CED5"/>
+<rect x="431.4" y="567.0" width="10.9" height="26.3" fill="#B8C1C9"/>
+<rect x="443.1" y="567.0" width="10.9" height="26.3" fill="#B6BFC8"/>
+<rect x="454.9" y="567.0" width="10.9" height="26.3" fill="#C4CBD2"/>
+<rect x="466.6" y="567.0" width="10.9" height="26.3" fill="#D1D6DD"/>
+<rect x="478.3" y="567.0" width="10.9" height="26.3" fill="#D6DBE1"/>
+<rect x="490.0" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="501.7" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="513.4" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="525.1" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="536.8" y="567.0" width="10.9" height="26.3" fill="#D6DCE1"/>
+<rect x="548.5" y="567.0" width="10.9" height="26.3" fill="#D5DAE0"/>
+<rect x="560.2" y="567.0" width="10.9" height="26.3" fill="#CFD5DB"/>
+<rect x="571.9" y="567.0" width="10.9" height="26.3" fill="#C5CCD3"/>
+<rect x="583.6" y="567.0" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="595.3" y="567.0" width="10.9" height="26.3" fill="#C9D0D6"/>
+<rect x="607.0" y="567.0" width="10.9" height="26.3" fill="#D2D7DD"/>
+<rect x="618.7" y="567.0" width="10.9" height="26.3" fill="#D6DBE1"/>
+<rect x="630.4" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="642.1" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="653.8" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="665.5" y="567.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="677.2" y="567.0" width="10.9" height="26.3" fill="#D6DCE1"/>
+<rect x="688.9" y="567.0" width="10.9" height="26.3" fill="#D3D8DE"/>
+<rect x="700.6" y="567.0" width="10.9" height="26.3" fill="#C9CFD6"/>
+<rect x="712.3" y="567.0" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="40" y="597" width="4" height="22" fill="#009E73" rx="2"/>
+<text x="52" y="612" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >North picking</text>
+<rect x="174.0" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="185.7" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="197.4" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="209.1" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="220.8" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="232.5" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="244.2" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="255.9" y="595.3" width="10.9" height="26.3" fill="#C5CCD3"/>
+<rect x="267.6" y="595.3" width="10.9" height="26.3" fill="#C0C8CF"/>
+<rect x="279.3" y="595.3" width="10.9" height="26.3" fill="#B0B9C3"/>
+<rect x="291.0" y="595.3" width="10.9" height="26.3" fill="#98A3AF"/>
+<rect x="302.7" y="595.3" width="10.9" height="26.3" fill="#8F9BA8"/>
+<rect x="314.4" y="595.3" width="10.9" height="26.3" fill="#A1ACB7"/>
+<rect x="326.1" y="595.3" width="10.9" height="26.3" fill="#B8C1C9"/>
+<rect x="337.8" y="595.3" width="10.9" height="26.3" fill="#C3CAD2"/>
+<rect x="349.5" y="595.3" width="10.9" height="26.3" fill="#C5CCD4"/>
+<rect x="361.2" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="372.9" y="595.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="384.6" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="396.3" y="595.3" width="10.9" height="26.3" fill="#D1D7DD"/>
+<rect x="408.0" y="595.3" width="10.9" height="26.3" fill="#CDD3DA"/>
+<rect x="419.7" y="595.3" width="10.9" height="26.3" fill="#BFC7CF"/>
+<rect x="431.4" y="595.3" width="10.9" height="26.3" fill="#AEB7C1"/>
+<rect x="443.1" y="595.3" width="10.9" height="26.3" fill="#ACB5BF"/>
+<rect x="454.9" y="595.3" width="10.9" height="26.3" fill="#BCC4CC"/>
+<rect x="466.6" y="595.3" width="10.9" height="26.3" fill="#CBD1D8"/>
+<rect x="478.3" y="595.3" width="10.9" height="26.3" fill="#D1D7DD"/>
+<rect x="490.0" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="501.7" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="513.4" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="525.1" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="536.8" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="548.5" y="595.3" width="10.9" height="26.3" fill="#D0D6DC"/>
+<rect x="560.2" y="595.3" width="10.9" height="26.3" fill="#C9CFD6"/>
+<rect x="571.9" y="595.3" width="10.9" height="26.3" fill="#BDC5CD"/>
+<rect x="583.6" y="595.3" width="10.9" height="26.3" fill="#B9C1CA"/>
+<rect x="595.3" y="595.3" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="607.0" y="595.3" width="10.9" height="26.3" fill="#CCD3D9"/>
+<rect x="618.7" y="595.3" width="10.9" height="26.3" fill="#D1D7DD"/>
+<rect x="630.4" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="642.1" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="653.8" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="665.5" y="595.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="677.2" y="595.3" width="10.9" height="26.3" fill="#D2D7DD"/>
+<rect x="688.9" y="595.3" width="10.9" height="26.3" fill="#CDD4DA"/>
+<rect x="700.6" y="595.3" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="712.3" y="595.3" width="10.9" height="26.3" fill="#B9C1CA"/>
+<rect x="40" y="626" width="4" height="22" fill="#009E73" rx="2"/>
+<text x="52" y="640" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >North shipping</text>
+<rect x="174.0" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="185.7" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="197.4" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="209.1" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="220.8" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="232.5" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="244.2" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="255.9" y="623.7" width="10.9" height="26.3" fill="#CED4DA"/>
+<rect x="267.6" y="623.7" width="10.9" height="26.3" fill="#CAD0D7"/>
+<rect x="279.3" y="623.7" width="10.9" height="26.3" fill="#BDC5CD"/>
+<rect x="291.0" y="623.7" width="10.9" height="26.3" fill="#AAB4BE"/>
+<rect x="302.7" y="623.7" width="10.9" height="26.3" fill="#A3ADB8"/>
+<rect x="314.4" y="623.7" width="10.9" height="26.3" fill="#B2BBC4"/>
+<rect x="326.1" y="623.7" width="10.9" height="26.3" fill="#C4CBD2"/>
+<rect x="337.8" y="623.7" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="349.5" y="623.7" width="10.9" height="26.3" fill="#CED4DA"/>
+<rect x="361.2" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="372.9" y="623.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="384.6" y="623.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="396.3" y="623.7" width="10.9" height="26.3" fill="#D7DDE2"/>
+<rect x="408.0" y="623.7" width="10.9" height="26.3" fill="#D4D9DF"/>
+<rect x="419.7" y="623.7" width="10.9" height="26.3" fill="#C9D0D7"/>
+<rect x="431.4" y="623.7" width="10.9" height="26.3" fill="#BCC4CC"/>
+<rect x="443.1" y="623.7" width="10.9" height="26.3" fill="#BAC2CA"/>
+<rect x="454.9" y="623.7" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="466.6" y="623.7" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="478.3" y="623.7" width="10.9" height="26.3" fill="#D7DCE2"/>
+<rect x="490.0" y="623.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="501.7" y="623.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="513.4" y="623.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="525.1" y="623.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="536.8" y="623.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="548.5" y="623.7" width="10.9" height="26.3" fill="#D6DCE1"/>
+<rect x="560.2" y="623.7" width="10.9" height="26.3" fill="#D1D6DC"/>
+<rect x="571.9" y="623.7" width="10.9" height="26.3" fill="#C8CED5"/>
+<rect x="583.6" y="623.7" width="10.9" height="26.3" fill="#C4CCD3"/>
+<rect x="595.3" y="623.7" width="10.9" height="26.3" fill="#CBD2D8"/>
+<rect x="607.0" y="623.7" width="10.9" height="26.3" fill="#D3D9DF"/>
+<rect x="618.7" y="623.7" width="10.9" height="26.3" fill="#D7DCE2"/>
+<rect x="630.4" y="623.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="642.1" y="623.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="653.8" y="623.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="665.5" y="623.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="677.2" y="623.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="688.9" y="623.7" width="10.9" height="26.3" fill="#D4DAE0"/>
+<rect x="700.6" y="623.7" width="10.9" height="26.3" fill="#CBD1D8"/>
+<rect x="712.3" y="623.7" width="10.9" height="26.3" fill="#C4CBD3"/>
+<rect x="40" y="654" width="4" height="22" fill="#D55E00" rx="2"/>
+<text x="52" y="669" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >South receiving</text>
+<rect x="174.0" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="185.7" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="197.4" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="209.1" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="220.8" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="232.5" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="244.2" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="255.9" y="652.0" width="10.9" height="26.3" fill="#CBD2D8"/>
+<rect x="267.6" y="652.0" width="10.9" height="26.3" fill="#C8CED5"/>
+<rect x="279.3" y="652.0" width="10.9" height="26.3" fill="#BAC2CB"/>
+<rect x="291.0" y="652.0" width="10.9" height="26.3" fill="#A6B0BA"/>
+<rect x="302.7" y="652.0" width="10.9" height="26.3" fill="#9EA9B4"/>
+<rect x="314.4" y="652.0" width="10.9" height="26.3" fill="#AEB7C1"/>
+<rect x="326.1" y="652.0" width="10.9" height="26.3" fill="#C1C8D0"/>
+<rect x="337.8" y="652.0" width="10.9" height="26.3" fill="#CAD0D7"/>
+<rect x="349.5" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="361.2" y="652.0" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="372.9" y="652.0" width="10.9" height="26.3" fill="#CAD1D8"/>
+<rect x="384.6" y="652.0" width="10.9" height="26.3" fill="#C5CCD3"/>
+<rect x="396.3" y="652.0" width="10.9" height="26.3" fill="#B6BFC8"/>
+<rect x="408.0" y="652.0" width="10.9" height="26.3" fill="#99A4B0"/>
+<rect x="419.7" y="652.0" width="10.9" height="26.3" fill="#707F90"/>
+<rect x="431.4" y="652.0" width="10.9" height="26.3" fill="#4F6275"/>
+<rect x="443.1" y="652.0" width="10.9" height="26.3" fill="#4C5F73"/>
+<rect x="454.9" y="652.0" width="10.9" height="26.3" fill="#687889"/>
+<rect x="466.6" y="652.0" width="10.9" height="26.3" fill="#919DAA"/>
+<rect x="478.3" y="652.0" width="10.9" height="26.3" fill="#B2BBC4"/>
+<rect x="490.0" y="652.0" width="10.9" height="26.3" fill="#C3CAD2"/>
+<rect x="501.7" y="652.0" width="10.9" height="26.3" fill="#CAD0D7"/>
+<rect x="513.4" y="652.0" width="10.9" height="26.3" fill="#D6DCE1"/>
+<rect x="525.1" y="652.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="536.8" y="652.0" width="10.9" height="26.3" fill="#D6DCE1"/>
+<rect x="548.5" y="652.0" width="10.9" height="26.3" fill="#D5DAE0"/>
+<rect x="560.2" y="652.0" width="10.9" height="26.3" fill="#CFD5DB"/>
+<rect x="571.9" y="652.0" width="10.9" height="26.3" fill="#C5CCD3"/>
+<rect x="583.6" y="652.0" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="595.3" y="652.0" width="10.9" height="26.3" fill="#C9D0D6"/>
+<rect x="607.0" y="652.0" width="10.9" height="26.3" fill="#D2D7DD"/>
+<rect x="618.7" y="652.0" width="10.9" height="26.3" fill="#D6DBE1"/>
+<rect x="630.4" y="652.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="642.1" y="652.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="653.8" y="652.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="665.5" y="652.0" width="10.9" height="26.3" fill="#D7DCE1"/>
+<rect x="677.2" y="652.0" width="10.9" height="26.3" fill="#D6DCE1"/>
+<rect x="688.9" y="652.0" width="10.9" height="26.3" fill="#D3D8DE"/>
+<rect x="700.6" y="652.0" width="10.9" height="26.3" fill="#C9CFD6"/>
+<rect x="712.3" y="652.0" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="40" y="682" width="4" height="22" fill="#D55E00" rx="2"/>
+<text x="52" y="697" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >South picking</text>
+<rect x="174.0" y="680.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="185.7" y="680.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="197.4" y="680.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="209.1" y="680.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="220.8" y="680.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="232.5" y="680.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="244.2" y="680.3" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="255.9" y="680.3" width="10.9" height="26.3" fill="#C5CCD3"/>
+<rect x="267.6" y="680.3" width="10.9" height="26.3" fill="#C0C8CF"/>
+<rect x="279.3" y="680.3" width="10.9" height="26.3" fill="#B0B9C3"/>
+<rect x="291.0" y="680.3" width="10.9" height="26.3" fill="#98A3AF"/>
+<rect x="302.7" y="680.3" width="10.9" height="26.3" fill="#8F9BA8"/>
+<rect x="314.4" y="680.3" width="10.9" height="26.3" fill="#A1ACB7"/>
+<rect x="326.1" y="680.3" width="10.9" height="26.3" fill="#B8C1C9"/>
+<rect x="337.8" y="680.3" width="10.9" height="26.3" fill="#C3CAD2"/>
+<rect x="349.5" y="680.3" width="10.9" height="26.3" fill="#C5CCD4"/>
+<rect x="361.2" y="680.3" width="10.9" height="26.3" fill="#C5CCD3"/>
+<rect x="372.9" y="680.3" width="10.9" height="26.3" fill="#C4CBD2"/>
+<rect x="384.6" y="680.3" width="10.9" height="26.3" fill="#BDC5CD"/>
+<rect x="396.3" y="680.3" width="10.9" height="26.3" fill="#ACB5BF"/>
+<rect x="408.0" y="680.3" width="10.9" height="26.3" fill="#8895A3"/>
+<rect x="419.7" y="680.3" width="10.9" height="26.3" fill="#586A7C"/>
+<rect x="431.4" y="680.3" width="10.9" height="26.3" fill="#31465D"/>
+<rect x="443.1" y="680.3" width="10.9" height="26.3" fill="#2C435A"/>
+<rect x="454.9" y="680.3" width="10.9" height="26.3" fill="#4E6175"/>
+<rect x="466.6" y="680.3" width="10.9" height="26.3" fill="#7F8D9C"/>
+<rect x="478.3" y="680.3" width="10.9" height="26.3" fill="#A6B0BB"/>
+<rect x="490.0" y="680.3" width="10.9" height="26.3" fill="#BBC3CB"/>
+<rect x="501.7" y="680.3" width="10.9" height="26.3" fill="#C3CAD2"/>
+<rect x="513.4" y="680.3" width="10.9" height="26.3" fill="#D2D7DD"/>
+<rect x="525.1" y="680.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="536.8" y="680.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="548.5" y="680.3" width="10.9" height="26.3" fill="#D0D6DC"/>
+<rect x="560.2" y="680.3" width="10.9" height="26.3" fill="#C9CFD6"/>
+<rect x="571.9" y="680.3" width="10.9" height="26.3" fill="#BDC5CD"/>
+<rect x="583.6" y="680.3" width="10.9" height="26.3" fill="#B9C1CA"/>
+<rect x="595.3" y="680.3" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="607.0" y="680.3" width="10.9" height="26.3" fill="#CCD3D9"/>
+<rect x="618.7" y="680.3" width="10.9" height="26.3" fill="#D1D7DD"/>
+<rect x="630.4" y="680.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="642.1" y="680.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="653.8" y="680.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="665.5" y="680.3" width="10.9" height="26.3" fill="#D2D8DE"/>
+<rect x="677.2" y="680.3" width="10.9" height="26.3" fill="#D2D7DD"/>
+<rect x="688.9" y="680.3" width="10.9" height="26.3" fill="#CDD4DA"/>
+<rect x="700.6" y="680.3" width="10.9" height="26.3" fill="#C2C9D1"/>
+<rect x="712.3" y="680.3" width="10.9" height="26.3" fill="#B9C1CA"/>
+<rect x="40" y="711" width="4" height="22" fill="#D55E00" rx="2"/>
+<text x="52" y="725" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >South shipping</text>
+<rect x="174.0" y="708.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="185.7" y="708.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="197.4" y="708.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="209.1" y="708.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="220.8" y="708.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="232.5" y="708.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="244.2" y="708.7" width="10.9" height="26.3" fill="#CED4DB"/>
+<rect x="255.9" y="708.7" width="10.9" height="26.3" fill="#CED4DA"/>
+<rect x="267.6" y="708.7" width="10.9" height="26.3" fill="#CAD0D7"/>
+<rect x="279.3" y="708.7" width="10.9" height="26.3" fill="#BDC5CD"/>
+<rect x="291.0" y="708.7" width="10.9" height="26.3" fill="#AAB4BE"/>
+<rect x="302.7" y="708.7" width="10.9" height="26.3" fill="#A3ADB8"/>
+<rect x="314.4" y="708.7" width="10.9" height="26.3" fill="#B2BBC4"/>
+<rect x="326.1" y="708.7" width="10.9" height="26.3" fill="#C4CBD2"/>
+<rect x="337.8" y="708.7" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="349.5" y="708.7" width="10.9" height="26.3" fill="#CED4DA"/>
+<rect x="361.2" y="708.7" width="10.9" height="26.3" fill="#CED4DA"/>
+<rect x="372.9" y="708.7" width="10.9" height="26.3" fill="#CDD3D9"/>
+<rect x="384.6" y="708.7" width="10.9" height="26.3" fill="#C8CED5"/>
+<rect x="396.3" y="708.7" width="10.9" height="26.3" fill="#BAC2CA"/>
+<rect x="408.0" y="708.7" width="10.9" height="26.3" fill="#9EA9B4"/>
+<rect x="419.7" y="708.7" width="10.9" height="26.3" fill="#788696"/>
+<rect x="431.4" y="708.7" width="10.9" height="26.3" fill="#596B7D"/>
+<rect x="443.1" y="708.7" width="10.9" height="26.3" fill="#56687B"/>
+<rect x="454.9" y="708.7" width="10.9" height="26.3" fill="#708090"/>
+<rect x="466.6" y="708.7" width="10.9" height="26.3" fill="#97A2AE"/>
+<rect x="478.3" y="708.7" width="10.9" height="26.3" fill="#B5BEC7"/>
+<rect x="490.0" y="708.7" width="10.9" height="26.3" fill="#C6CDD4"/>
+<rect x="501.7" y="708.7" width="10.9" height="26.3" fill="#CCD2D9"/>
+<rect x="513.4" y="708.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="525.1" y="708.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="536.8" y="708.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="548.5" y="708.7" width="10.9" height="26.3" fill="#D6DCE1"/>
+<rect x="560.2" y="708.7" width="10.9" height="26.3" fill="#D1D6DC"/>
+<rect x="571.9" y="708.7" width="10.9" height="26.3" fill="#C8CED5"/>
+<rect x="583.6" y="708.7" width="10.9" height="26.3" fill="#C4CCD3"/>
+<rect x="595.3" y="708.7" width="10.9" height="26.3" fill="#CBD2D8"/>
+<rect x="607.0" y="708.7" width="10.9" height="26.3" fill="#D3D9DF"/>
+<rect x="618.7" y="708.7" width="10.9" height="26.3" fill="#D7DCE2"/>
+<rect x="630.4" y="708.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="642.1" y="708.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="653.8" y="708.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="665.5" y="708.7" width="10.9" height="26.3" fill="#D8DDE3"/>
+<rect x="677.2" y="708.7" width="10.9" height="26.3" fill="#D8DDE2"/>
+<rect x="688.9" y="708.7" width="10.9" height="26.3" fill="#D4DAE0"/>
+<rect x="700.6" y="708.7" width="10.9" height="26.3" fill="#CBD1D8"/>
+<rect x="712.3" y="708.7" width="10.9" height="26.3" fill="#C4CBD3"/>
+<text x="174" y="760" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2023</text>
+<text x="314" y="760" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2024</text>
+<text x="455" y="760" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2025</text>
+<text x="595" y="760" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2026</text>
+<text x="578" y="541" font-size="10" fill="#616E7C" font-weight="normal" text-anchor="end" >Less</text>
+<rect x="584" y="532" width="16" height="10" fill="#EEF1F4"/>
+<rect x="600" y="532" width="16" height="10" fill="#BCC4CC"/>
+<rect x="616" y="532" width="16" height="10" fill="#8996A4"/>
+<rect x="632" y="532" width="16" height="10" fill="#56687B"/>
+<rect x="648" y="532" width="16" height="10" fill="#243B53"/>
+<text x="668" y="541" font-size="10" fill="#616E7C" font-weight="normal" text-anchor="start" >More</text>
+<rect x="760.0" y="520.0" width="416.0" height="256.0" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
+<text x="776" y="546" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Missing clock-outs by week</text>
+<circle cx="1156" cy="540" r="9" fill="#FFFFFF" stroke="#1F2933" stroke-width="1.4"/><text x="1156" y="544" font-size="11" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
+<line x1="776" y1="746" x2="1160" y2="746" stroke="#E4E7EB"/>
+<line x1="776" y1="692" x2="1160" y2="692" stroke="#F0F2F5"/>
+<line x1="776" y1="638" x2="1160" y2="638" stroke="#F0F2F5"/>
+<polyline points="776.0,741.1 778.1,740.6 780.1,740.4 782.2,740.8 784.2,741.4 786.3,741.7 788.3,741.6 790.4,741.1 792.4,740.6 794.5,740.4 796.5,740.8 798.6,741.4 800.6,741.7 802.7,741.6 804.7,741.1 806.8,740.6 808.9,740.4 810.9,740.8 813.0,741.4 815.0,741.7 817.1,741.6 819.1,741.0 821.2,740.5 823.2,740.4 825.3,740.8 827.3,741.4 829.4,741.7 831.4,741.6 833.5,741.0 835.6,740.5 837.6,740.5 839.7,740.8 841.7,741.4 843.8,741.7 845.8,741.6 847.9,741.0 849.9,740.5 852.0,740.5 854.0,740.9 856.1,741.4 858.1,741.7 860.2,741.6 862.2,741.0 864.3,740.5 866.4,740.5 868.4,740.9 870.5,741.4 872.5,741.7 874.6,741.5 876.6,741.0 878.7,740.5 880.7,740.5 882.8,740.9 884.8,741.4 886.9,741.7 888.9,741.5 891.0,741.0 893.0,740.5 895.1,740.5 897.2,740.9 899.2,741.4 901.3,741.7 903.3,741.5 905.4,741.0 907.4,740.5 909.5,740.5 911.5,740.9 913.6,741.5 915.6,741.7 917.7,741.5 919.7,741.0 921.8,740.5 923.9,740.5 925.9,740.9 928.0,741.5 930.0,741.7 932.1,741.5 934.1,741.0 936.2,740.5 938.2,740.5 940.3,740.9 942.3,741.5 944.4,741.7 946.4,741.5 948.5,740.9 950.5,740.5 952.6,740.5 954.7,740.9 956.7,741.5 958.8,741.7 960.8,741.5 962.9,740.9 964.9,740.5 967.0,740.5 969.0,740.9 971.1,741.5 973.1,741.7 975.2,741.5 977.2,740.9 979.3,740.5 981.3,740.5 983.4,740.9 985.5,741.5 987.5,741.7 989.6,741.5 991.6,740.9 993.7,740.5 995.7,740.5 997.8,741.0 999.8,741.5 1001.9,741.7 1003.9,741.5 1006.0,740.9 1008.0,740.5 1010.1,740.5 1012.1,741.0 1014.2,741.5 1016.3,741.7 1018.3,741.5 1020.4,740.9 1022.4,740.5 1024.5,740.5 1026.5,741.0 1028.6,741.5 1030.6,741.7 1032.7,741.4 1034.7,740.9 1036.8,740.5 1038.8,740.5 1040.9,741.0 1043.0,741.5 1045.0,741.7 1047.1,741.4 1049.1,740.9 1051.2,740.5 1053.2,740.5 1055.3,741.0 1057.3,741.5 1059.4,741.7 1061.4,741.4 1063.5,740.9 1065.5,740.5 1067.6,740.5 1069.6,741.0 1071.7,741.5 1073.8,741.7 1075.8,741.4 1077.9,740.9 1079.9,740.5 1082.0,740.5 1084.0,741.0 1086.1,741.6 1088.1,741.7 1090.2,741.4 1092.2,740.8 1094.3,740.5 1096.3,740.5 1098.4,741.0 1100.4,741.6 1102.5,741.7 1104.6,741.4 1106.6,740.8 1108.7,740.5 1110.7,740.5 1112.8,741.0 1114.8,741.6 1116.9,741.7 1118.9,741.4 1121.0,740.8 1123.0,740.4 1125.1,740.6 1127.1,741.1 1129.2,741.6 1131.3,741.7 1133.3,741.4 1135.4,740.8 1137.4,740.4 1139.5,740.6 1141.5,741.1 1143.6,741.6 1145.6,741.7 1147.7,741.4 1149.7,740.8 1151.8,740.4 1153.8,740.6 1155.9,741.1 1157.9,741.6 1160.0,741.7" fill="none" stroke="#CC79A7" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="776.0,735.6 778.1,735.5 780.1,735.9 782.2,736.5 784.2,736.8 786.3,736.6 788.3,736.1 790.4,735.6 792.4,735.5 794.5,736.0 796.5,736.5 798.6,736.8 800.6,736.6 802.7,736.1 804.7,735.6 806.8,735.5 808.9,736.0 810.9,736.5 813.0,736.8 815.0,736.6 817.1,736.1 819.1,735.6 821.2,735.6 823.2,736.0 825.3,736.5 827.3,736.8 829.4,736.6 831.4,736.1 833.5,735.6 835.6,735.6 837.6,736.0 839.7,736.5 841.7,736.8 843.8,736.6 845.8,736.0 847.9,735.6 849.9,735.6 852.0,736.0 854.0,736.6 856.1,736.8 858.1,736.6 860.2,736.0 862.2,735.6 864.3,735.6 866.4,736.0 868.4,736.6 870.5,736.8 872.5,736.6 874.6,736.0 876.6,735.6 878.7,735.6 880.7,736.0 882.8,736.6 884.8,736.8 886.9,736.6 888.9,736.0 891.0,735.6 893.0,735.6 895.1,736.0 897.2,736.6 899.2,736.8 901.3,736.6 903.3,736.0 905.4,735.6 907.4,735.6 909.5,736.0 911.5,736.6 913.6,736.8 915.6,736.5 917.7,736.0 919.7,735.6 921.8,735.6 923.9,736.0 925.9,736.6 928.0,736.8 930.0,736.5 932.1,736.0 934.1,735.6 936.2,735.6 938.2,736.1 940.3,736.6 942.3,736.8 944.4,736.5 946.4,736.0 948.5,735.5 950.5,735.6 952.6,736.1 954.7,736.6 956.7,736.8 958.8,736.5 960.8,736.0 962.9,735.5 964.9,735.6 967.0,736.1 969.0,736.6 971.1,736.8 973.1,736.5 975.2,735.9 977.2,735.5 979.3,735.6 981.3,736.1 983.4,736.6 985.5,736.8 987.5,736.5 989.6,735.9 991.6,735.5 993.7,735.6 995.7,736.1 997.8,736.6 999.8,736.8 1001.9,736.5 1003.9,735.9 1006.0,735.5 1008.0,735.6 1010.1,736.1 1012.1,736.6 1014.2,736.8 1016.3,736.5 1018.3,735.9 1020.4,735.5 1022.4,735.6 1024.5,736.1 1026.5,736.7 1028.6,736.8 1030.6,736.5 1032.7,735.9 1034.7,735.5 1036.8,735.6 1038.8,736.1 1040.9,736.7 1043.0,736.8 1045.0,736.5 1047.1,735.9 1049.1,735.5 1051.2,735.6 1053.2,736.1 1055.3,736.7 1057.3,736.8 1059.4,736.5 1061.4,735.9 1063.5,735.5 1065.5,735.6 1067.6,736.2 1069.6,736.7 1071.7,736.8 1073.8,736.4 1075.8,735.9 1077.9,735.5 1079.9,735.7 1082.0,736.2 1084.0,736.7 1086.1,736.8 1088.1,736.4 1090.2,735.9 1092.2,735.5 1094.3,735.7 1096.3,736.2 1098.4,736.7 1100.4,736.8 1102.5,736.4 1104.6,735.9 1106.6,735.5 1108.7,735.7 1110.7,736.2 1112.8,736.7 1114.8,736.8 1116.9,736.4 1118.9,735.8 1121.0,735.5 1123.0,735.7 1125.1,736.2 1127.1,736.7 1129.2,736.8 1131.3,736.4 1133.3,735.8 1135.4,735.5 1137.4,735.7 1139.5,736.2 1141.5,736.7 1143.6,736.8 1145.6,736.4 1147.7,735.8 1149.7,735.5 1151.8,735.7 1153.8,736.2 1155.9,736.7 1157.9,736.8 1160.0,736.4" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="776.0,730.6 778.1,731.1 780.1,731.6 782.2,731.9 784.2,731.7 786.3,731.1 788.3,730.7 790.4,730.6 792.4,731.1 794.5,731.7 796.5,731.9 798.6,731.6 800.6,731.1 802.7,730.6 804.7,730.7 806.8,731.1 808.9,731.7 810.9,731.9 813.0,731.6 815.0,731.1 817.1,730.6 819.1,730.7 821.2,731.1 823.2,731.7 825.3,731.9 827.3,731.6 829.4,731.1 831.4,730.6 833.5,730.7 835.6,731.1 837.6,731.7 839.7,731.9 841.7,731.6 843.8,731.1 845.8,730.6 847.9,730.7 849.9,731.1 852.0,731.7 854.0,731.9 856.1,731.6 858.1,731.0 860.2,730.6 862.2,730.7 864.3,731.1 866.4,731.7 868.4,731.9 870.5,731.6 872.5,731.0 874.6,730.6 876.6,730.7 878.7,731.2 880.7,731.7 882.8,731.9 884.8,731.6 886.9,731.0 888.9,730.6 891.0,730.7 893.0,731.2 895.1,731.7 897.2,731.9 899.2,731.6 901.3,731.0 903.3,730.6 905.4,730.7 907.4,731.2 909.5,731.7 911.5,731.9 913.6,731.6 915.6,731.0 917.7,730.6 919.7,730.7 921.8,731.2 923.9,731.7 925.9,731.9 928.0,731.6 930.0,731.0 932.1,730.6 934.1,730.7 936.2,731.2 938.2,731.7 940.3,731.9 942.3,731.6 944.4,731.0 946.4,730.6 948.5,730.7 950.5,731.2 952.6,731.7 954.7,731.9 956.7,731.5 958.8,731.0 960.8,730.6 962.9,730.7 964.9,731.2 967.0,731.7 969.0,731.9 971.1,731.5 973.1,730.9 975.2,730.3 977.2,729.9 979.3,729.1 981.3,726.8 983.4,721.4 985.5,711.4 987.5,695.9 989.6,675.2 991.6,651.2 993.7,627.7 995.7,609.5 997.8,600.9 999.8,604.4 1001.9,618.9 1003.9,641.1 1006.0,665.9 1008.0,688.7 1010.1,706.4 1012.1,718.2 1014.2,724.8 1016.3,727.9 1018.3,729.4 1020.4,730.3 1022.4,731.1 1024.5,731.7 1026.5,731.9 1028.6,731.5 1030.6,730.9 1032.7,730.6 1034.7,730.8 1036.8,731.3 1038.8,731.8 1040.9,731.9 1043.0,731.5 1045.0,730.9 1047.1,730.6 1049.1,730.8 1051.2,731.3 1053.2,731.8 1055.3,731.9 1057.3,731.5 1059.4,730.9 1061.4,730.6 1063.5,730.8 1065.5,731.3 1067.6,731.8 1069.6,731.9 1071.7,731.5 1073.8,730.9 1075.8,730.6 1077.9,730.8 1079.9,731.3 1082.0,731.8 1084.0,731.9 1086.1,731.5 1088.1,730.9 1090.2,730.6 1092.2,730.8 1094.3,731.3 1096.3,731.8 1098.4,731.9 1100.4,731.4 1102.5,730.9 1104.6,730.6 1106.6,730.8 1108.7,731.3 1110.7,731.8 1112.8,731.9 1114.8,731.4 1116.9,730.9 1118.9,730.6 1121.0,730.8 1123.0,731.3 1125.1,731.8 1127.1,731.8 1129.2,731.4 1131.3,730.9 1133.3,730.6 1135.4,730.8 1137.4,731.4 1139.5,731.8 1141.5,731.8 1143.6,731.4 1145.6,730.8 1147.7,730.6 1149.7,730.8 1151.8,731.4 1153.8,731.8 1155.9,731.8 1157.9,731.4 1160.0,730.8" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="994.1" y1="568" x2="994.1" y2="746" stroke="#616E7C" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="988" y="577" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >Clocks replaced</text>
+<text x="776" y="764" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2023</text>
+<text x="876" y="764" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2024</text>
+<text x="976" y="764" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2025</text>
+<text x="1077" y="764" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2026</text>
 </svg>

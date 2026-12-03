@@ -1,17 +1,17 @@
 dashboard: Retention and turnover risk
 title: Who is leaving, from where, and what predicts it?
+headline: "South's early-2025 wave: one team, long overtime, no promotion"
 palette: palette.yml
 filters: [date, site, department]
 kpi_tiles:
   - {id: headcount_tile, label: Headcount, metric: headcount}
   - {id: turnover_tile, label: Voluntary turnover (monthly), metric: voluntary_turnover_rate}
-  - {id: hires_tile, label: Hires, metric: hires}
   - {id: exits_tile, label: Leavers, metric: exits}
-  - {id: promotion_tile, label: Promotion rate (in period), metric: promotion_rate}
+  - {id: hires_tile, label: Hires, metric: hires}
 main_chart:
   id: turnover_by_month_site
   kind: line
-  title: Voluntary turnover, by month and site
+  title: Voluntary turnover by site
   metrics: [voluntary_turnover_rate]
   dimensions: [month_start_date, site_id]
   event_markers: true
@@ -19,37 +19,35 @@ main_chart:
   # after its planner (2 Jun 2025). Event dates come from mart_dim_company_event.
   event_ids: [north_planner_live, support_hiring_freeze, south_planner_live]
 supporting_charts:
+  - id: risk_matrix
+    kind: highlight_table
+    title: Overtime streak vs promotion gap
+    metrics: [voluntary_turnover_rate]
+    dimensions:
+      - "overtime streak band (from current_overtime_streak_weeks)"
+      - "promotion gap band (from months_since_last_promotion)"
+    bands:
+      current_overtime_streak_weeks: ["0", "1-5", "6+"]
+      months_since_last_promotion: ["0-11", "12-23", "24+"]
+    # Hourly workers only: salaried staff log no overtime and would all land in "0".
+    # The 6+ weeks / 24+ months cell should be the darkest.
+    chart_filters: {pay_basis: hourly}
   - id: turnover_by_manager
     kind: bar
-    title: Voluntary turnover, top managers
+    title: Top managers by turnover
     metrics: [voluntary_turnover_rate]
     dimensions: [manager_employee_id]
     # Only managers with at least 10 direct reports on average in the period, so a tiny team
-    # cannot outrank a manager with a big one.
+    # cannot outrank a manager with a big one. Manager 4012 comes first.
     min_team_size: 10
-  - id: turnover_by_overtime_streak
-    kind: bar
-    title: Voluntary turnover, by current overtime streak
-    metrics: [voluntary_turnover_rate]
-    dimensions: ["overtime streak band (from current_overtime_streak_weeks)"]
-    bands: {current_overtime_streak_weeks: ["0", "1-5", "6+"]}
-    # Hourly workers only: salaried staff log no overtime and would all land in "0".
-    chart_filters: {pay_basis: hourly}
-  - id: turnover_by_promotion_gap
-    kind: bar
-    title: Voluntary turnover, by time since last promotion
-    metrics: [voluntary_turnover_rate]
-    dimensions: ["promotion gap band (from months_since_last_promotion)"]
-    bands: {months_since_last_promotion: ["0-11", "12-23", "24+"]}
-    chart_filters: {pay_basis: hourly}
 click_actions:
-  # 1. Click a site's point in a month on the main chart: the three supporting charts show
-  #    that site and that month (click South in January 2025 to see that month's managers and bands).
-  - {source: turnover_by_month_site, targets: [turnover_by_manager, turnover_by_overtime_streak, turnover_by_promotion_gap], kind: filter, fields: [site_id, month_start_date]}
-  # 2. Click a manager's bar: the main chart shows that manager's team by month.
+  # 1. Click a site's point in a month on the trend: the matrix and the managers show that
+  #    site and month (South in January 2025 shows that month's managers and bands).
+  - {source: turnover_by_month_site, targets: [risk_matrix, turnover_by_manager], kind: filter, fields: [site_id, month_start_date]}
+  # 2. Click a manager's bar: the trend shows that manager's team by month.
   - {source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [manager_employee_id]}
-  # 3. Click an overtime-streak band: the managers chart shows only hourly workers in that band
-  #    (pay_basis is passed on too, so "0 weeks" does not bring in every salaried person).
-  - {source: turnover_by_overtime_streak, targets: [turnover_by_manager], kind: filter, fields: ["overtime streak band (from current_overtime_streak_weeks)", pay_basis]}
+  # 3. Click a matrix cell: the managers chart shows only hourly people in that cell
+  #    (pay_basis is passed on too, so the "0 weeks" row does not bring in every salaried person).
+  - {source: risk_matrix, targets: [turnover_by_manager], kind: filter, fields: ["overtime streak band (from current_overtime_streak_weeks)", "promotion gap band (from months_since_last_promotion)", pay_basis]}
 data_as_of: true
 metric_tooltips: glossary

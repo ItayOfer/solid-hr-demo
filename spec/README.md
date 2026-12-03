@@ -164,6 +164,9 @@ metric_tooltips: glossary                  # every metric's tooltip shows its gl
 - `palette.yml`: `sites: {head_office: "#RRGGBB", north: …, south: …, support: …}`, a distinct colour per site, used by both dashboards.
 - Every tile and chart is a mapping (never a bare name), and its metric is a glossary id; at least one chart per dashboard marks the company events (`event_markers: true`).
 - Optional keys, for the P4 build; the tests don't check them:
+  - On the dashboard: `headline` (one short line under the title saying what to look at, 12 words or fewer).
+  - On a tile: `sparkline: true` (a small trend inside the tile).
+  - Chart `kind` values: `line`, `bar`, `heatmap` (one measure over two dimensions, shown as cell shade) and `highlight_table` (a table of cells shaded by one measure, for example two bands).
   - On a chart: `title` (shown above it); `event_ids` (the company events it marks, ids from `scenario.yml`); `bands` (the fixed edges of a dimension Tableau computes from a mart column, `{current_overtime_streak_weeks: ["0", "1-5", "6+"]}`); `chart_filters` (filters fixed on that chart, `{pay_basis: hourly}`); `min_team_size` (the fewest direct reports a manager needs, on average in the period, to appear in a manager chart).
   - On a click action: `fields` (the columns the click passes on, for example `[site_id, month_start_date]`); Tableau must be able to apply each one on the target chart.
   - A dimension that comes from another table says so, for example "week (calendar week of work_date, from mart_dim_date.week_start_date)".

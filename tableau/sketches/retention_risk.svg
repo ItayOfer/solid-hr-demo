@@ -1,121 +1,95 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="ret-t">
-<title id="ret-t">Wireframe: Retention and turnover risk</title>
+<title id="ret-t">Wireframe: Who is leaving, from where, and what predicts it?</title>
 <rect width="1200" height="800" fill="#FFFFFF"/>
-<text x="20" y="28" font-size="22" fill="#1F2933" font-weight="bold" text-anchor="start" >Who is leaving, from where, and what predicts it?</text>
-<text x="20" y="48" font-size="12" fill="#52606D" font-weight="normal" text-anchor="start" >Dashboard: Retention and turnover risk  |  Wireframe, shapes are illustrative, not data</text>
-<rect x="940" y="14" width="240" height="34" rx="17" fill="#F5F7FA" stroke="#7B8794" />
-<text x="1060" y="36" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >Data as of: &lt;last refresh date&gt;</text>
-<text x="20" y="82" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Filters</text>
-<rect x="80" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
-<text x="94" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Date range   ▾</text>
-<rect x="280" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
-<text x="294" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Site (all sites)   ▾</text>
-<rect x="480" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
-<text x="494" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Department (all)   ▾</text>
-<text x="700" y="84" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Site colours</text>
-<rect x="790" y="74" width="14" height="14" fill="#0072B2" rx="2"/>
-<text x="810" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Head office</text>
-<rect x="890" y="74" width="14" height="14" fill="#009E73" rx="2"/>
-<text x="910" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >North</text>
-<rect x="990" y="74" width="14" height="14" fill="#D55E00" rx="2"/>
-<text x="1010" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >South</text>
-<rect x="1090" y="74" width="14" height="14" fill="#CC79A7" rx="2"/>
-<text x="1110" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Support</text>
-<rect x="20" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="32" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Headcount</text>
-<text x="32" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >000</text>
-<text x="32" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: headcount</text>
-<rect x="254" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="266" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Voluntary turnover (monthly)</text>
-<text x="266" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
-<text x="266" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: voluntary_turnover_rate</text>
-<rect x="489" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="501" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Hires</text>
-<text x="501" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >00</text>
-<text x="501" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: hires</text>
-<rect x="723" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="735" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Leavers</text>
-<text x="735" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >00</text>
-<text x="735" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: exits</text>
-<rect x="958" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
-<text x="970" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Promotion rate (in period)</text>
-<text x="970" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
-<text x="970" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: promotion_rate</text>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2933"/></marker></defs>
-<rect x="20" y="200" width="1160" height="260" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="32" y="220" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Voluntary turnover, by month and site</text>
-<text x="32" y="235" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: voluntary_turnover_rate | one line per site | dashed markers = company events</text>
-<line x1="34" y1="432" x2="1166" y2="432" stroke="#CBD2D9"/>
-<line x1="34" y1="262" x2="34" y2="432" stroke="#CBD2D9"/>
-<line x1="34" y1="390" x2="1166" y2="390" stroke="#EDF0F3"/>
-<line x1="34" y1="347" x2="1166" y2="347" stroke="#EDF0F3"/>
-<line x1="34" y1="304" x2="1166" y2="304" stroke="#EDF0F3"/>
-<polyline points="34.0,415.0 58.6,411.6 83.2,413.3 107.8,415.0 132.4,411.6 157.0,413.3 181.7,415.0 206.3,411.6 230.9,413.3 255.5,415.0 280.1,411.6 304.7,413.3 329.3,415.0 353.9,411.6 378.5,413.3 403.1,415.0 427.7,411.6 452.3,413.3 477.0,415.0 501.6,411.6 526.2,413.3 550.8,415.0 575.4,411.6 600.0,413.3 624.6,415.0 649.2,411.6 673.8,413.3 698.4,415.0 723.0,411.6 747.7,413.3 772.3,415.0 796.9,411.6 821.5,413.3 846.1,415.0 870.7,411.6 895.3,413.3 919.9,415.0 944.5,411.6 969.1,413.3 993.7,415.0 1018.3,411.6 1043.0,413.3 1067.6,415.0 1092.2,411.6 1116.8,413.3 1141.4,415.0 1166.0,411.6" fill="none" stroke="#0072B2" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="34.0,408.2 58.6,406.2 83.2,404.1 107.8,408.2 132.4,406.2 157.0,404.1 181.7,408.2 206.3,406.2 230.9,404.1 255.5,408.2 280.1,406.2 304.7,404.1 329.3,408.2 353.9,406.2 378.5,404.1 403.1,408.2 427.7,406.2 452.3,404.1 477.0,409.9 501.6,407.9 526.2,405.8 550.8,409.9 575.4,407.9 600.0,405.8 624.6,409.9 649.2,407.9 673.8,405.8 698.4,409.9 723.0,407.9 747.7,405.8 772.3,409.9 796.9,407.9 821.5,405.8 846.1,409.9 870.7,407.9 895.3,405.8 919.9,409.9 944.5,407.9 969.1,405.8 993.7,409.9 1018.3,407.9 1043.0,405.8 1067.6,409.9 1092.2,407.9 1116.8,405.8 1141.4,409.9 1166.0,407.9" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="34.0,406.5 58.6,406.5 83.2,406.5 107.8,406.5 132.4,406.5 157.0,406.5 181.7,406.5 206.3,406.5 230.9,406.5 255.5,406.5 280.1,406.5 304.7,406.5 329.3,406.5 353.9,406.5 378.5,406.5 403.1,406.5 427.7,406.5 452.3,406.5 477.0,406.5 501.6,406.5 526.2,406.5 550.8,406.4 575.4,404.2 600.0,380.0 624.6,315.3 649.2,313.4 673.8,374.8 698.4,397.5 723.0,401.0 747.7,403.7 772.3,405.6 796.9,406.3 821.5,406.5 846.1,406.5 870.7,406.5 895.3,406.5 919.9,406.5 944.5,406.5 969.1,406.5 993.7,406.5 1018.3,406.5 1043.0,406.5 1067.6,406.5 1092.2,406.5 1116.8,406.5 1141.4,406.5 1166.0,406.5" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="34.0,403.1 58.6,399.0 83.2,401.1 107.8,403.1 132.4,399.0 157.0,401.1 181.7,403.1 206.3,399.0 230.9,401.1 255.5,403.1 280.1,399.0 304.7,401.1 329.3,403.1 353.9,399.0 378.5,401.0 403.1,403.1 427.7,398.9 452.3,400.8 477.0,402.5 501.6,397.9 526.2,398.9 550.8,399.6 575.4,393.9 600.0,394.3 624.6,395.1 649.2,390.5 673.8,393.0 698.4,396.3 723.0,393.9 747.7,397.6 772.3,401.0 796.9,397.9 821.5,400.5 846.1,402.9 870.7,398.9 895.3,401.0 919.9,403.1 944.5,399.0 969.1,401.1 993.7,403.1 1018.3,399.0 1043.0,401.1 1067.6,403.1 1092.2,399.0 1116.8,401.1 1141.4,403.1 1166.0,399.0" fill="none" stroke="#CC79A7" stroke-width="2.4" stroke-linejoin="round"/>
-<line x1="477.0" y1="256" x2="477.0" y2="432" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
-<path d="M472.0,256 l5,-8 l5,8 z" fill="#1F2933"/>
-<text x="469.0" y="254" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >North planner (Jul 2024)</text>
-<line x1="624.6" y1="256" x2="624.6" y2="432" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
-<path d="M619.6,256 l5,-8 l5,8 z" fill="#1F2933"/>
-<text x="632.6" y="241" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="start" >Support freeze (Jan 2025)</text>
-<line x1="747.7" y1="256" x2="747.7" y2="432" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
-<path d="M742.7,256 l5,-8 l5,8 z" fill="#1F2933"/>
-<text x="755.7" y="254" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="start" >South planner (Jun 2025)</text>
-<text x="34" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Jan 2023</text>
-<text x="329" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2024</text>
-<text x="625" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2025</text>
-<text x="920" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2026</text>
-<text x="1142" y="226" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >click a site's point in a month: filters the charts below to that site and month</text><circle cx="1160" cy="222" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="1160" y="226.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
-<text x="596" y="292" font-size="11" fill="#D55E00" font-weight="bold" text-anchor="end" >South wave</text>
-<text x="797" y="362" font-size="11" fill="#D55E00" font-weight="bold" text-anchor="start" >South back to normal</text>
-<rect x="20" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="32" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Voluntary turnover, top managers</text>
-<text x="32" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: voluntary_turnover_rate | teams of 10+ direct reports</text>
-<text x="32" y="535" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Manager 4012 (South)</text>
-<rect x="170" y="523" width="183" height="18" fill="#D55E00" rx="2"/>
-<text x="32" y="560" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Manager (South)</text>
-<rect x="170" y="548" width="91" height="18" fill="#D55E00" rx="2"/>
-<text x="32" y="585" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Manager (North)</text>
-<rect x="170" y="573" width="61" height="18" fill="#009E73" rx="2"/>
-<text x="32" y="610" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Manager (South)</text>
-<rect x="170" y="598" width="57" height="18" fill="#D55E00" rx="2"/>
-<text x="32" y="635" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Manager (Support)</text>
-<rect x="170" y="622" width="53" height="18" fill="#CC79A7" rx="2"/>
-<text x="32" y="660" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Manager (North)</text>
-<rect x="170" y="647" width="45" height="18" fill="#009E73" rx="2"/>
-<text x="32" y="685" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Manager (Head office)</text>
-<rect x="170" y="672" width="28" height="18" fill="#0072B2" rx="2"/>
-<circle cx="374" cy="500" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="374" y="504.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
-<rect x="411" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="423" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Voluntary turnover, by overtime streak</text>
-<text x="423" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >hourly workers only | bands of current_overtime_streak_weeks</text>
-<line x1="431" y1="676" x2="773" y2="676" stroke="#CBD2D9"/>
-<rect x="445" y="658" width="92" height="18" fill="#7B8794" rx="2"/>
-<text x="491" y="693" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >0 weeks</text>
-<rect x="551" y="643" width="92" height="33" fill="#7B8794" rx="2"/>
-<text x="597" y="693" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >1-5 weeks</text>
-<rect x="657" y="550" width="92" height="126" fill="#7B8794" rx="2"/>
-<text x="703" y="693" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >6+ weeks</text>
-<circle cx="765" cy="500" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="765" y="504.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
-<rect x="802" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
-<text x="814" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Voluntary turnover, by time since promotion</text>
-<text x="814" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >hourly workers only | bands of months_since_last_promotion</text>
-<line x1="822" y1="676" x2="1164" y2="676" stroke="#CBD2D9"/>
-<rect x="836" y="655" width="92" height="21" fill="#7B8794" rx="2"/>
-<text x="882" y="693" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >0-11 months</text>
-<rect x="942" y="640" width="92" height="36" fill="#7B8794" rx="2"/>
-<text x="988" y="693" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >12-23 months</text>
-<rect x="1048" y="572" width="92" height="104" fill="#7B8794" rx="2"/>
-<text x="1094" y="693" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >24+ months</text>
-<rect x="20" y="714" width="1160" height="76" rx="6" fill="#FFFBEA" stroke="#E0C97A"/>
-<circle cx="38" cy="728" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="731.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
-<text x="54" y="732" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a site's point in a month: the charts below show that site and month (South in Jan 2025 shows its managers and bands).</text>
-<circle cx="38" cy="746" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="749.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
-<text x="54" y="750" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a manager's bar: the main chart shows that manager's team by month (filter).</text>
-<circle cx="38" cy="764" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="767.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
-<text x="54" y="768" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click an overtime-streak band: the managers chart shows only hourly workers in that band (filter).</text>
-<circle cx="38" cy="782" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="785.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >i</text>
-<text x="54" y="786" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Hover any metric: the tooltip shows its glossary definition. Each site keeps its colour on every chart.</text>
+<text x="24" y="40" font-size="22" fill="#1F2933" font-weight="bold" text-anchor="start" >Who is leaving, from where, and what predicts it?</text>
+<text x="24" y="63" font-size="14" fill="#616E7C" font-weight="normal" text-anchor="start" >South's early-2025 wave: one team, long overtime, no promotion</text>
+<text x="1146" y="36" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="end" >Data as of &lt;date&gt;</text>
+<circle cx="1167" cy="32" r="9" fill="none" stroke="#616E7C" stroke-width="1.3"/>
+<text x="1167" y="36" font-size="12" fill="#616E7C" font-weight="bold" text-anchor="middle" >i</text>
+<rect x="24.0" y="82.0" width="120.0" height="28.0" rx="14" fill="#FFFFFF" stroke="#9AA5B1"/>
+<text x="40" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Date range  ▾</text>
+<rect x="156.0" y="82.0" width="120.0" height="28.0" rx="14" fill="#FFFFFF" stroke="#9AA5B1"/>
+<text x="172" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Site  ▾</text>
+<rect x="288.0" y="82.0" width="120.0" height="28.0" rx="14" fill="#FFFFFF" stroke="#9AA5B1"/>
+<text x="304" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Department  ▾</text>
+<circle cx="1099" cy="96" r="5" fill="#CC79A7"/>
+<text x="1110" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Support</text>
+<circle cx="1030" cy="96" r="5" fill="#D55E00"/>
+<text x="1041" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >South</text>
+<circle cx="961" cy="96" r="5" fill="#009E73"/>
+<text x="972" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >North</text>
+<circle cx="852" cy="96" r="5" fill="#0072B2"/>
+<text x="863" y="100" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Head office</text>
+<rect x="24.0" y="128.0" width="276.0" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="40" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Headcount</text>
+<text x="40" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >000</text>
+<rect x="316.0" y="128.0" width="276.0" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="332" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Voluntary turnover (monthly)</text>
+<text x="332" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
+<rect x="608.0" y="128.0" width="276.0" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="624" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Leavers</text>
+<text x="624" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >00</text>
+<rect x="900.0" y="128.0" width="276.0" height="76.0" rx="8" fill="#F5F7FA" />
+<text x="916" y="154" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Hires</text>
+<text x="916" y="188" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >00</text>
+<rect x="24.0" y="224.0" width="760.0" height="330.0" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
+<text x="40" y="250" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Voluntary turnover by site</text>
+<circle cx="764" cy="244" r="9" fill="#FFFFFF" stroke="#1F2933" stroke-width="1.4"/><text x="764" y="248" font-size="11" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
+<line x1="40" y1="524" x2="768" y2="524" stroke="#E4E7EB"/>
+<line x1="40" y1="445" x2="768" y2="445" stroke="#F0F2F5"/>
+<line x1="40" y1="367" x2="768" y2="367" stroke="#F0F2F5"/>
+<polyline points="40.0,500.2 55.8,498.5 71.7,498.7 87.5,500.5 103.3,502.0 119.1,501.5 135.0,499.6 150.8,498.3 166.6,499.1 182.4,501.1 198.3,502.1 214.1,501.1 229.9,499.1 245.7,498.3 261.6,499.6 277.4,501.6 293.2,502.0 309.0,500.5 324.9,498.7 340.7,498.5 356.5,500.2 372.3,501.9 388.2,501.7 404.0,499.9 419.8,498.4 435.7,498.9 451.5,500.8 467.3,502.1 483.1,501.3 499.0,499.3 514.8,498.3 530.6,499.4 546.4,501.3 562.3,502.1 578.1,500.8 593.9,498.8 609.7,498.4 625.6,499.9 641.4,501.8 657.2,501.9 673.0,500.2 688.9,498.5 704.7,498.7 720.5,500.5 736.3,502.0 752.2,501.5 768.0,499.6" fill="none" stroke="#0072B2" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="40.0,489.1 55.8,489.9 71.7,492.5 87.5,491.0 103.3,488.8 119.1,490.8 135.0,492.5 150.8,490.1 166.6,489.0 182.4,491.7 198.3,492.1 214.1,489.2 229.9,489.6 245.7,492.4 261.6,491.3 277.4,488.8 293.2,490.5 309.0,492.6 324.9,492.7 340.7,491.2 356.5,493.9 372.3,494.7 388.2,491.8 404.0,491.8 419.8,494.6 435.7,493.9 451.5,491.3 467.3,492.6 483.1,495.0 499.0,493.0 514.8,491.2 530.6,493.6 546.4,494.8 562.3,492.1 578.1,491.6 593.9,494.4 609.7,494.2 625.6,491.4 641.4,492.4 657.2,494.9 673.0,493.3 688.9,491.2 704.7,493.3 720.5,494.9 736.3,492.3 752.2,491.4 768.0,494.2" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="40.0,488.0 55.8,489.6 71.7,490.2 87.5,489.3 103.3,487.7 119.1,486.5 135.0,486.7 150.8,488.1 166.6,489.6 182.4,490.2 198.3,489.3 214.1,487.7 229.9,486.5 245.7,486.7 261.6,488.1 277.4,489.7 293.2,490.2 309.0,489.3 324.9,487.6 340.7,486.5 356.5,486.7 372.3,488.0 388.2,486.5 404.0,453.1 419.8,361.5 435.7,357.2 451.5,442.1 467.3,474.1 483.1,480.5 499.0,485.8 514.8,488.9 530.6,489.0 546.4,487.5 562.3,486.5 578.1,486.7 593.9,488.2 609.7,489.7 625.6,490.2 641.4,489.2 657.2,487.6 673.0,486.5 688.9,486.8 704.7,488.2 720.5,489.7 736.3,490.2 752.2,489.2 768.0,487.5" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="40.0,481.8 55.8,483.8 71.7,485.4 87.5,484.3 103.3,482.0 119.1,482.0 135.0,484.2 150.8,485.4 166.6,483.9 182.4,481.8 198.3,482.3 214.1,484.6 229.9,485.3 245.7,483.4 261.6,481.7 277.4,482.6 293.2,484.8 309.0,484.8 324.9,482.3 340.7,480.0 356.5,480.1 372.3,480.3 388.2,477.7 404.0,473.1 419.8,470.4 435.7,471.5 451.5,474.1 467.3,475.1 483.1,475.1 499.0,476.9 514.8,480.9 530.6,483.8 546.4,483.5 562.3,481.7 578.1,481.9 593.9,484.2 609.7,485.4 625.6,483.8 641.4,481.8 657.2,482.3 673.0,484.6 688.9,485.3 704.7,483.4 720.5,481.7 736.3,482.6 752.2,484.9 768.0,485.2" fill="none" stroke="#CC79A7" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="324.9" y1="272" x2="324.9" y2="524" stroke="#616E7C" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="319" y="281" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >North planner</text>
+<line x1="419.8" y1="272" x2="419.8" y2="524" stroke="#616E7C" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="414" y="295" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >Support freeze</text>
+<line x1="499.0" y1="272" x2="499.0" y2="524" stroke="#616E7C" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="505" y="281" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="start" >South planner</text>
+<text x="40" y="542" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2023</text>
+<text x="230" y="542" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2024</text>
+<text x="420" y="542" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2025</text>
+<text x="610" y="542" font-size="11" fill="#616E7C" font-weight="normal" text-anchor="start" >2026</text>
+<rect x="24.0" y="570.0" width="760.0" height="206.0" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
+<text x="40" y="596" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Top managers by turnover</text>
+<circle cx="764" cy="590" r="9" fill="#FFFFFF" stroke="#1F2933" stroke-width="1.4"/><text x="764" y="594" font-size="11" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
+<text x="40" y="639" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Manager 4012</text>
+<rect x="154" y="627" width="543" height="17" fill="#D55E00" rx="3"/>
+<text x="40" y="667" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Manager 2</text>
+<rect x="154" y="655" width="271" height="17" fill="#D55E00" rx="3"/>
+<text x="40" y="694" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Manager 3</text>
+<rect x="154" y="682" width="201" height="17" fill="#009E73" rx="3"/>
+<text x="40" y="722" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Manager 4</text>
+<rect x="154" y="710" width="159" height="17" fill="#CC79A7" rx="3"/>
+<text x="40" y="750" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="start" >Manager 5</text>
+<rect x="154" y="737" width="118" height="17" fill="#009E73" rx="3"/>
+<rect x="800.0" y="224.0" width="376.0" height="552.0" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
+<text x="816" y="250" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Overtime streak vs promotion gap</text>
+<circle cx="1156" cy="244" r="9" fill="#FFFFFF" stroke="#1F2933" stroke-width="1.4"/><text x="1156" y="248" font-size="11" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
+<text x="1033" y="286" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="middle" >Months since promotion</text>
+<text x="945" y="324" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="middle" >0-11</text>
+<text x="1033" y="324" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="middle" >12-23</text>
+<text x="1121" y="324" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="middle" >24+</text>
+<text x="824" y="510" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="middle" transform="rotate(-90 824 510)">Overtime streak (weeks)</text>
+<text x="892" y="396" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="end" >0</text>
+<rect x="904.0" y="336.0" width="82.0" height="112.0" rx="4" fill="#D8DDE2" />
+<rect x="992.0" y="336.0" width="82.0" height="112.0" rx="4" fill="#D1D7DD" />
+<rect x="1080.0" y="336.0" width="82.0" height="112.0" rx="4" fill="#C6CDD4" />
+<text x="892" y="514" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="end" >1-5</text>
+<rect x="904.0" y="454.0" width="82.0" height="112.0" rx="4" fill="#CFD5DB" />
+<rect x="992.0" y="454.0" width="82.0" height="112.0" rx="4" fill="#C2C9D1" />
+<rect x="1080.0" y="454.0" width="82.0" height="112.0" rx="4" fill="#ABB5BF" />
+<text x="892" y="632" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="end" >6+</text>
+<rect x="904.0" y="572.0" width="82.0" height="112.0" rx="4" fill="#B9C1C9" />
+<rect x="992.0" y="572.0" width="82.0" height="112.0" rx="4" fill="#9AA5B1" />
+<rect x="1080.0" y="572.0" width="82.0" height="112.0" rx="4" fill="#263D55" />
+<text x="1042" y="755" font-size="10" fill="#616E7C" font-weight="normal" text-anchor="end" >Less</text>
+<rect x="1048" y="746" width="16" height="10" fill="#EEF1F4"/>
+<rect x="1064" y="746" width="16" height="10" fill="#BCC4CC"/>
+<rect x="1080" y="746" width="16" height="10" fill="#8996A4"/>
+<rect x="1096" y="746" width="16" height="10" fill="#56687B"/>
+<rect x="1112" y="746" width="16" height="10" fill="#243B53"/>
+<text x="1132" y="755" font-size="10" fill="#616E7C" font-weight="normal" text-anchor="start" >More</text>
 </svg>
