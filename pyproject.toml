@@ -23,6 +23,7 @@ dev = [
     # dbt builds the staging, core and mart models in pipeline/ (ADR-012); pinned exactly.
     "dbt-core==1.12.8",
     "dbt-snowflake==1.12.6",
+    "matplotlib>=3.11.2",
 ]
 
 [tool.uv]
