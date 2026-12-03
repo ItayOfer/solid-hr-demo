@@ -202,7 +202,7 @@ erDiagram
 </details>
 
 <details>
-<summary><code>core_lifecycle_events</code>: Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too).</summary>
+<summary><code>core_lifecycle_events</code>: Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
@@ -284,7 +284,7 @@ erDiagram
 </details>
 
 <details>
-<summary><code>core_public_holidays</code>: Public holidays observed at every site. Nobody is scheduled on them and they don't count as leave days.</summary>
+<summary><code>core_public_holidays</code>: Public holidays observed at every site, for every year from 2010 to 2026, so the calendars are right in every year. Nobody is scheduled on them and they don't count as leave days.</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |
@@ -656,12 +656,12 @@ erDiagram
 | `vacation_leave_days` | INTEGER |  | no |  | Working days of approved vacation in the month. |
 | `unpaid_leave_days` | INTEGER |  | no |  | Working days of approved unpaid leave in the month. |
 | `annualized_pay_usd` | NUMBER(12,2) |  | no | pay | Yearly base pay on the last employed day of the month, in US dollars. |
-| `pay_cost_usd` | NUMBER(12,2) |  | no | pay | What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date; an unpaid leave day subtracts that day's amount; paid leave changes nothing. Hourly workers add overtime_hours times the hourly rate times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts. |
+| `pay_cost_usd` | NUMBER(12,2) |  | no | pay | What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one working day's pay: the yearly base pay in effect that day divided by 260. Paid leave changes nothing. Hourly workers add each day's overtime hours times the hourly rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts. |
 
 </details>
 
 <details>
-<summary><code>mart_fct_lifecycle_event</code>: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too).</summary>
+<summary><code>mart_fct_lifecycle_event</code>: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.</summary>
 
 | Column | Type | Key | Null | PII | Comment |
 | --- | --- | --- | --- | --- | --- |

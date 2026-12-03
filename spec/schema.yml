@@ -26,6 +26,8 @@
 # history (assignments, pay, lifecycle events) goes back to each person's hire date, so tenure
 # and months since the last promotion are exact. Daily data (shifts, clock punches, leave,
 # hours) starts on 1 January 2023. Everything ends on 30 November 2026.
+# Before 1 January 2023 the data holds only the career history of people employed on that
+# day; nobody who left earlier is included, so counts before 2023 are incomplete.
 #
 # Placement: a person's site, department, job and manager for a month are those on their last
 # employed day of that month. Every monthly count by department or site uses this one rule.
@@ -203,7 +205,7 @@ sources:
   - name: hr_public_holidays
     system: hr
     file: hr_public_holidays.csv
-    comment: "Public holidays observed by every Parcelo site, from the HR system's calendar."
+    comment: "Public holidays observed by every Parcelo site, from the HR system's calendar, for every year from 2010 to 2026."
     grain: one row per public holiday date
     primary_key: [holiday_date]
     columns:
@@ -408,7 +410,7 @@ tables:
 
   - name: core_lifecycle_events
     layer: core
-    comment: "Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too)."
+    comment: "Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete."
     grain: one row per lifecycle event of one employee
     primary_key: [lifecycle_event_id]
     history: event
@@ -495,7 +497,7 @@ tables:
 
   - name: core_public_holidays
     layer: core
-    comment: "Public holidays observed at every site. Nobody is scheduled on them and they don't count as leave days."
+    comment: "Public holidays observed at every site, for every year from 2010 to 2026, so the calendars are right in every year. Nobody is scheduled on them and they don't count as leave days."
     grain: one row per public holiday date
     primary_key: [holiday_date]
     history: none
@@ -729,11 +731,11 @@ tables:
       - {name: vacation_leave_days, type: INTEGER, nullable: false, comment: "Working days of approved vacation in the month."}
       - {name: unpaid_leave_days, type: INTEGER, nullable: false, comment: "Working days of approved unpaid leave in the month."}
       - {name: annualized_pay_usd, type: "NUMBER(12,2)", nullable: false, pii: pay, comment: "Yearly base pay on the last employed day of the month, in US dollars."}
-      - {name: pay_cost_usd, type: "NUMBER(12,2)", nullable: false, pii: pay, comment: "What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date; an unpaid leave day subtracts that day's amount; paid leave changes nothing. Hourly workers add overtime_hours times the hourly rate times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts."}
+      - {name: pay_cost_usd, type: "NUMBER(12,2)", nullable: false, pii: pay, comment: "What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one working day's pay: the yearly base pay in effect that day divided by 260. Paid leave changes nothing. Hourly workers add each day's overtime hours times the hourly rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts."}
 
   - name: mart_fct_lifecycle_event
     layer: mart
-    comment: "Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too)."
+    comment: "Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete."
     grain: one row per lifecycle event of one employee
     primary_key: [lifecycle_event_id]
     built_from: [core_lifecycle_events, core_departments, core_jobs, core_assignments, core_employees, mart_dim_month]
