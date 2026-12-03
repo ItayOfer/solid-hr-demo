@@ -9,7 +9,6 @@ import filecmp
 import json
 import re
 
-import pytest
 from hr_datagen import truth
 from p2_helpers import (
     SCENARIO,
@@ -23,8 +22,6 @@ from p2_helpers import (
     sources,
     temporary_folder,
 )
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 END = dt.date(2026, 11, 30)
 DAILY_START = dt.date(2023, 1, 1)

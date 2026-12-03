@@ -47,7 +47,7 @@ erd: ## Write docs/erd.md from spec/schema.yml
 	uv run python -m hr_datagen.erd
 
 data: ## Generate Parcelo's source files from the seed into data/out
-	$(call pending,P2-T2)
+	uv run python -m hr_datagen.generate
 
 load: ## Load data/out into the raw_ tables in Snowflake
 	$(call pending,P2-T3)
