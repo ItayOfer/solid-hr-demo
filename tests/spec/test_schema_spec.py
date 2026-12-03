@@ -111,14 +111,16 @@ def test_columns_have_type_and_comment() -> None:
                 errors.append(f"{where}: comment is missing")
             if "nullable" in column and not isinstance(column["nullable"], bool):
                 errors.append(f"{where}: nullable must be true or false")
+            if col.startswith("is_") != (kind == "BOOLEAN"):
+                errors.append(f"{where}: names starting is_ are BOOLEAN, and the reverse")
+            if col.startswith("is_"):
+                continue  # a flag such as is_full_time: the suffix rules below don't apply
             if col.endswith("_date") != (kind == "DATE"):
                 errors.append(f"{where}: names ending _date are DATE, and DATE names end _date")
             if col.endswith("_time") != (kind == "TIME"):
                 errors.append(f"{where}: names ending _time are TIME, and the reverse")
             if col.endswith("_at") != (kind == "TIMESTAMP_NTZ"):
                 errors.append(f"{where}: names ending _at are TIMESTAMP_NTZ, and the reverse")
-            if col.startswith("is_") != (kind == "BOOLEAN"):
-                errors.append(f"{where}: names starting is_ are BOOLEAN, and the reverse")
     assert not errors, report(errors)
 
 
