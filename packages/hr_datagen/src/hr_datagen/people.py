@@ -44,7 +44,10 @@ HOURS_PER_YEAR = 2080
 KEY_PERSON_HIRE = dt.date(2019, 8, 19)
 
 # The generator's own choices, around the scenario's numbers (hr_datagen.story).
-SOUTH_SETTLING_QUITS = 0.028  # South after the wave, until the 2026 fact window
+SOUTH_SETTLING_QUITS = 0.026  # South after the wave, until the 2026 fact window
+# The most any month at South may lose to resignations once it settles (hourly workers),
+# while it settles (April to June 2025) and after its planner (from July 2025).
+SOUTH_CAP_SETTLING, SOUTH_CAP_SETTLED = 0.05, 0.036
 PEAK_STAFFING = {10: 0.004, 11: 0.01, 12: 0.01}  # fulfilment staffing for the peak, by month
 HIRING_LAG = 18  # openings unfilled at a month end, about, across the company
 # How resignations, dismissals and promotions fall over the year (1 is an average month).
@@ -215,6 +218,7 @@ class Window:
         weights: list[float],
         rng: random.Random,
         expected: list[float] | None = None,
+        caps: list[float] | None = None,
     ) -> None:
         self.months = months
         self.rate = rate
@@ -225,7 +229,23 @@ class Window:
         if expected is not None:
             total = round(rate * sum(expected))
             mass = [w * e for w, e in zip(weights, expected, strict=True)]
-            self.counts = dict(zip(months, split(rng, total, mass), strict=True))
+            counts = split(rng, total, mass)
+            if caps is not None:
+                counts = self.capped(counts, [math.floor(c) for c in caps])
+            self.counts = dict(zip(months, counts, strict=True))
+
+    @staticmethod
+    def capped(counts: list[int], caps: list[int]) -> list[int]:
+        """Move any count above its month's cap to the months with the most room, keeping the
+        window's total."""
+        counts = list(counts)
+        excess = sum(max(0, c - cap) for c, cap in zip(counts, caps, strict=True))
+        counts = [min(c, cap) for c, cap in zip(counts, caps, strict=True)]
+        for _ in range(excess):
+            room = [cap - c for c, cap in zip(counts, caps, strict=True)]
+            best = max(range(len(counts)), key=lambda i: room[i])
+            counts[best] += 1
+        return counts
 
     def draw(self, rng: random.Random, month: dt.date, count: float) -> int:
         if month == self.months[-1]:
@@ -494,9 +514,15 @@ class Careers:
         return _round_salary(old * (1 + rate))
 
     def toward_band(self, person: Person, job: Job, day: dt.date, low: float, high: float) -> float:
-        """A raise that moves pay toward the new job's band, within [low, high]."""
-        target = job.pay * inflation(day.year) * self.rng.uniform(0.92, 1.02)
-        return min(max(target / person.base_pay() - 1, low), high)
+        """A raise that moves pay toward the new job's band. Each raise gets its own ceiling
+        (mostly well under `high`) and floor (around `low`), with a little jitter, so raises
+        spread naturally instead of piling up at a cap."""
+        rng = self.rng
+        target = job.pay * inflation(day.year) * rng.uniform(0.92, 1.02)
+        ceiling = rng.triangular(0.6 * high, high, 0.7 * high)
+        floor = rng.uniform(0.75 * low, low)
+        raise_ = min(max(target / person.base_pay() - 1, floor), ceiling)
+        return min(raise_ * rng.uniform(0.97, 1.03), high)
 
     def join_team(self, person: Person, team: Team | None = None) -> None:
         """Put an individual contributor into a team of their department."""
@@ -742,12 +768,28 @@ class Careers:
         def weights(season: tuple[float, ...], span: list[dt.date], sigma: float) -> list[float]:
             return [season[m.month - 1] * noise.lognormvariate(0, sigma) for m in span]
 
+        # After South's planner, its turnover settles: calmer noise, and no month near a wave.
+        calm_from = D.add_months(s.event("south_planner_live").replace(day=1), 1)
+        calm_key = (SITE_OF[s.key_department], "hourly")
+
         def window(
             span: list[dt.date], rate: float, season: tuple[float, ...], key: Any, sigma=0.12
         ) -> Window:
             found = self.expected.get(key) if self.expected else None
             expected = [found.get(m, 0.0) for m in span] if found is not None else None
-            return Window(span, rate, weights(season, span, sigma), noise, expected)
+            mix = weights(season, span, sigma)
+            caps = None
+            if key == calm_key and span[0] > self.quarter[-1]:
+                mix = [
+                    w if m < calm_from else season[m.month - 1] * noise.lognormvariate(0, 0.05)
+                    for w, m in zip(mix, span, strict=True)
+                ]
+                if expected is not None:
+                    caps = [
+                        (SOUTH_CAP_SETTLING if m < calm_from else SOUTH_CAP_SETTLED) * e
+                        for m, e in zip(span, expected, strict=True)
+                    ]
+            return Window(span, rate, mix, noise, expected, caps)
 
         def runs(covered: list[tuple[list[dt.date], float]], default) -> list[tuple]:
             """The fact spans plus the months between them, at the default rate (a function)."""
@@ -913,10 +955,14 @@ class Careers:
         if month == self.freeze[0].replace(day=1):
             self.plan_support_decline(index)
         if month == (self.freeze[1] + D.DAY).replace(day=1):
-            # Support hires again, only to replace leavers.
+            # Support hires again, only to replace leavers, and not all of them: it steps down
+            # to the scenario's planned size by the last month.
             count = len(self.dept_people["customer_support"])
-            self.plan["customer_support"][index:] = [count] * (len(self.months) - index)
-            self.budget_plan["customer_support"][index:] = [count] * (len(self.months) - index)
+            end = self.story.departments["customer_support"]["headcount_end"]
+            left = len(self.months) - index
+            steps = [round(count + (end - count) * (i + 1) / left) for i in range(left)]
+            self.plan["customer_support"][index:] = steps
+            self.budget_plan["customer_support"][index:] = list(steps)
         # 1. Scripted transfers into the AI team.
         for day, source, raise_ in self.ai_transfers:
             if day.replace(day=1) != month:
@@ -1072,7 +1118,7 @@ class Careers:
                 delay = rng.choices((0, 1, 2), odds)[0]
                 target = D.add_months(month, delay)
                 if target > D.END:
-                    target = month
+                    continue  # the opening is still being filled when the data ends
                 first, end = target, D.month_end(target)
                 if dept == "ai_automation":
                     first = max(first, self.ai_start + D.DAY)

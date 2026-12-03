@@ -813,3 +813,61 @@ def test_support_hires_follow_the_freeze_and_its_end() -> None:
     )
     assert hires == 0
     assert last + dt.timedelta(days=1) == run.careers.story.event("support_hiring_resumed")
+
+
+def test_no_hiring_spike_in_the_last_month() -> None:
+    hires = monthly(
+        f"select month_start_date, sum(case when is_hired_this_month then 1 else 0 end) "
+        f"from {employee_month()} group by 1 order by 1"
+    )
+    before = hires[-13:-1]
+    assert hires[-1] <= 1.3 * sum(before) / len(before), (hires[-1], before)
+
+
+def test_promotion_raises_do_not_pile_up_at_the_cap() -> None:
+    raises = [
+        float(r)
+        for (r,) in rows(
+            "select (new_annualized_pay_usd - old_annualized_pay_usd) / old_annualized_pay_usd "
+            "from core_lifecycle_events where event_type = 'promotion'"
+        )
+    ]
+    bins: dict[int, int] = {}
+    for r in raises:
+        bins[round(r * 200)] = bins.get(round(r * 200), 0) + 1  # half-point bins
+    assert max(bins.values()) < 0.15 * len(raises), sorted(bins.items(), key=lambda b: -b[1])[:3]
+    assert sum(1 for r in raises if r >= 0.195) < 0.05 * len(raises)
+    assert 0.09 <= sorted(raises)[len(raises) // 2] <= 0.14
+
+
+def test_departments_end_near_their_planned_size() -> None:
+    _, run = generated()
+    em = employee_month()
+    for dept, spec in run.careers.story.departments.items():
+        end = value(
+            f"select sum(case when is_active_at_month_end then 1 else 0 end) from {em} "
+            f"where department_id = '{dept}' and month_start_date = date '2026-11-01'"
+        )
+        allowed = 2 if dept == "customer_support" else max(2, 0.05 * spec["headcount_end"])
+        assert abs(end - spec["headcount_end"]) <= allowed, (
+            dept,
+            end,
+            spec["headcount_end"],
+        )
+
+
+def test_south_settles_after_its_planner() -> None:
+    _, run = generated()
+    calm_from = D.add_months(run.careers.story.event("south_planner_live").replace(day=1), 1)
+    found = rows(
+        f"""
+        select month_start_date, sum(case when is_voluntary_exit then 1 else 0 end)
+             / ((sum(case when is_active_at_month_start then 1 else 0 end)
+               + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+        from {employee_month()}
+        where site_id = 'south' and month_start_date >= date '{calm_from}'
+        group by 1 order by 1
+        """
+    )
+    high = [(m, round(float(v), 4)) for m, v in found if v > 0.04]
+    assert not high, f"South months that read like a second wave: {high}"
