@@ -73,7 +73,7 @@ def first_run_shown() -> tuple[bool, str]:
     fails = sh(f"{body} | grep -cE '^(T2\\.1|T3\\.1|T4\\.1|T5\\.1) fail'").out.strip()
     exits = sh(f"{body} | grep -c 'exit 1'").out.strip()
     ok = fails == "4" and exits.isdigit() and int(exits) >= 1
-    return ok, f"PR #{n}: failing first-run rows shown: {fails}; lines with 'exit 1': {exits}"
+    return ok, f"PR #{n}: failing first-run rows shown: {fails}; lines with exit 1: {exits}"
 
 
 def erd_rendered() -> tuple[bool, str]:

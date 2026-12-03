@@ -37,6 +37,25 @@ def tiles(sketch: dict[str, Any]) -> list[dict[str, Any]]:
     return [t for t in sketch.get("kpi_tiles") or [] if isinstance(t, dict)]
 
 
+def malformed(stem: str, sketch: dict[str, Any]) -> list[str]:
+    """Tiles and charts written as anything but a mapping (a bare name, say) carry no metric,
+    so they are errors, never skipped."""
+    errors = []
+    for key in ("kpi_tiles", "supporting_charts"):
+        entries = sketch.get(key, [])
+        if not isinstance(entries, list):
+            errors.append(f"{stem}: {key} must be a list")
+            continue
+        errors += [
+            f"{stem}: {key} entry {e!r} is not a mapping"
+            for e in entries
+            if not isinstance(e, dict)
+        ]
+    if not isinstance(sketch.get("main_chart"), dict):
+        errors.append(f"{stem}: main_chart must be one mapping")
+    return errors
+
+
 def test_exactly_two_dashboards() -> None:
     titles = [s.get("title") for s in sketches().values()]
     assert all(text(t) for t in titles), "each sketch needs a title"
@@ -48,6 +67,9 @@ def test_every_tile_and_chart_maps_to_a_metric() -> None:
     known = {m.get("id") for m in (load(GLOSSARY) or {}).get("metrics") or []}
     errors = []
     for stem, sketch in the_sketches.items():
+        errors += malformed(stem, sketch)
+        if not tiles(sketch) or not charts(sketch):
+            errors.append(f"{stem}: needs KPI tiles and charts to map")
         for tile in tiles(sketch):
             if tile.get("metric") not in known:
                 errors.append(f"{stem}: tile {tile.get('id')}: {tile.get('metric')!r} unknown")
@@ -65,6 +87,7 @@ def test_every_tile_and_chart_maps_to_a_metric() -> None:
 def test_layout_follows_checklist() -> None:
     errors = []
     for stem, sketch in sketches().items():
+        errors += malformed(stem, sketch)
         if not text(sketch.get("dashboard")):
             errors.append(f"{stem}: dashboard name is missing")
         title = sketch.get("title")

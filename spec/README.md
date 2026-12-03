@@ -75,6 +75,7 @@ sources:                          # one per file the source systems export
     columns:                      # with the types they get in staging
       - {name: employee_id, type: INTEGER, comment: …, nullable: false}
       - {name: email, type: VARCHAR, comment: …, pii: contact}
+      - {name: manager_employee_id, type: INTEGER, comment: …, references: hr_employees.employee_id}   # a source references a source by its name, not stg_…
     flags:                        # optional anomaly flags, added in staging
       - {name: is_missing_clock_out, comment: …, rule: "clock-in with no clock-out the same day"}
 tables:                           # core and mart tables
@@ -93,8 +94,8 @@ tables:                           # core and mart tables
 ```
 
 - **Derived tables.** Each source becomes `raw_<name>` (every column as `VARCHAR`, as delivered, plus `source_file_name VARCHAR`, `source_row_number INTEGER` and `loaded_at TIMESTAMP_NTZ`) and `stg_<name>` (the declared columns and types, plus the flags as `BOOLEAN`). They are not written out in the file.
-- **Types:** `NUMBER(p,s)`, `NUMBER`, `INTEGER`, `FLOAT`, `VARCHAR`, `VARCHAR(n)`, `BOOLEAN`, `DATE`, `TIMESTAMP_NTZ`.
-- **Names and types agree** (ADR-007), on declared columns: a name ends `_date` exactly when its type is `DATE`, ends `_at` exactly when it is `TIMESTAMP_NTZ` (UTC), and starts `is_` exactly when it is `BOOLEAN`. The `raw_` tables keep the source's names with text types.
+- **Types:** `NUMBER(p,s)`, `NUMBER`, `INTEGER`, `FLOAT`, `VARCHAR`, `VARCHAR(n)`, `BOOLEAN`, `DATE`, `TIME` (a time of day), `TIMESTAMP_NTZ`.
+- **Names and types agree** (ADR-007), on declared columns: a name ends `_date` exactly when its type is `DATE`, ends `_at` exactly when it is `TIMESTAMP_NTZ` (UTC), ends `_time` exactly when it is `TIME` (a time of day, such as `shift_start_time`), and starts `is_` exactly when it is `BOOLEAN`. The `raw_` tables keep the source's names with text types.
 - **Table names:** core `core_…` (plural entities, `core_employees`); marts `mart_fct_…` (singular grain, `mart_fct_employee_month`) or `mart_dim_…`.
 - **Keys:** `references: <table>.<column>` points at that table's single-column primary key, in the same layer (sources reference sources), with the same type.
 - **History:** `effective_dated` tables have `valid_from_date` (not nullable) and `valid_to_date` (nullable: null means current); `event` tables have a date or timestamp column.
@@ -124,7 +125,7 @@ metrics:
       expected: 0.2222            # the SQL's result, rounded to 4 decimals, must equal this
 ```
 
-The worked example's SQL runs in DuckDB on `fixtures/glossary/`: each `<mart>.csv` is loaded as a table of that name (header row, types detected). Its columns must be columns of that mart in `schema.yml`. Write plain SQL that runs the same on Snowflake and DuckDB.
+The worked example's SQL is exactly one SELECT that returns one number. It runs in a fresh DuckDB database per example, on `fixtures/glossary/`: each `<mart>.csv` is loaded as a table of that name (header row, types detected). Its columns must be columns of that mart in `schema.yml`. Write plain SQL that runs the same on Snowflake and DuckDB.
 
 ## `tableau/sketches/`
 
@@ -147,4 +148,4 @@ metric_tooltips: glossary                  # every metric's tooltip shows its gl
 
 - `<slug>.svg`: a wireframe of the layout.
 - `palette.yml`: `sites: {head_office: "#RRGGBB", north: …, south: …, support: …}`, a distinct colour per site, used by both dashboards.
-- Every tile and chart metric is a glossary id; at least one chart per dashboard marks the company events (`event_markers: true`).
+- Every tile and chart is a mapping (never a bare name), and its metric is a glossary id; at least one chart per dashboard marks the company events (`event_markers: true`).

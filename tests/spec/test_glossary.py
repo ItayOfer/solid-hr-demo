@@ -5,6 +5,7 @@ Format: spec/README.md; worked examples run on DuckDB (ADR-011)."""
 from __future__ import annotations
 
 import csv
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -86,6 +87,11 @@ def test_metrics_are_complete() -> None:
     assert not errors, report(errors)
 
 
+def numeric(value: Any) -> bool:
+    """A number from DuckDB: int, float or Decimal, never text or a boolean."""
+    return isinstance(value, int | float | Decimal) and not isinstance(value, bool)
+
+
 def fixture_files() -> list[Any]:
     files = sorted(FIXTURES.glob("*.csv"))
     assert files, "no fixture: spec/fixtures/glossary/ needs at least one <mart>.csv"
@@ -96,30 +102,40 @@ def test_worked_examples_compute() -> None:
     import duckdb
 
     the_metrics = metrics()
-    con = duckdb.connect()
-    for path in fixture_files():
+    files = fixture_files()
+    for path in files:
         assert SNAKE.match(path.stem), f"fixture name {path.name} is not a table name"
-        quoted = str(path).replace("'", "''")
-        con.execute(
-            f"create table {path.stem} as select * from read_csv('{quoted}', header = true)"
-        )
+
+    def fixture_database() -> duckdb.DuckDBPyConnection:
+        """A fresh in-memory database with every fixture loaded, so no example sees another's."""
+        con = duckdb.connect()
+        for path in files:
+            quoted = str(path).replace("'", "''")
+            con.execute(
+                f"create table {path.stem} as select * from read_csv('{quoted}', header = true)"
+            )
+        return con
+
     errors = []
     for metric in the_metrics:
         ident = metric.get("id")
         example = metric.get("worked_example") or {}
+        con = fixture_database()
         try:
+            statements = con.extract_statements(str(example.get("sql")))
+            if len(statements) != 1 or statements[0].type != duckdb.StatementType.SELECT:
+                errors.append(f"{ident}: the worked example's SQL must be exactly one SELECT")
+                continue
             rows = con.execute(str(example.get("sql"))).fetchall()
         except duckdb.Error as exc:
             errors.append(f"{ident}: the worked example's SQL fails: {exc}")
             continue
-        if len(rows) != 1 or len(rows[0]) != 1 or rows[0][0] is None:
+        finally:
+            con.close()
+        if len(rows) != 1 or len(rows[0]) != 1 or not numeric(rows[0][0]):
             errors.append(f"{ident}: the worked example's SQL must return exactly one number")
             continue
-        try:
-            value = float(rows[0][0])
-        except (TypeError, ValueError):
-            errors.append(f"{ident}: the worked example's SQL returned {rows[0][0]!r}")
-            continue
+        value = float(rows[0][0])
         expected = example.get("expected")
         if not number(expected) or round(value, 4) != round(float(expected), 4):
             errors.append(f"{ident}: SQL gives {value}, the worked example expects {expected}")

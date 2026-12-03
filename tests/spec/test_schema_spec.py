@@ -14,7 +14,7 @@ from spec_files import AREAS, ERD, ROOT, SCHEMA, SNAKE, column_names, load, repo
 pytestmark = pytest.mark.xfail(strict=True, reason="P1-T3 writes spec/schema.yml and its ERD")
 
 TYPE = re.compile(
-    r"^(NUMBER\(\d+,\s*\d+\)|NUMBER|INTEGER|FLOAT|VARCHAR(\(\d+\))?|BOOLEAN|DATE|TIMESTAMP_NTZ)$"
+    r"^(NUMBER\(\d+,\s*\d+\)|NUMBER|INTEGER|FLOAT|VARCHAR(\(\d+\))?|BOOLEAN|DATE|TIME|TIMESTAMP_NTZ)$"
 )
 SYSTEMS = ("hr", "time_clock", "leave", "finance", "operations")
 HISTORY = ("none", "effective_dated", "event")
@@ -113,6 +113,8 @@ def test_columns_have_type_and_comment() -> None:
                 errors.append(f"{where}: nullable must be true or false")
             if col.endswith("_date") != (kind == "DATE"):
                 errors.append(f"{where}: names ending _date are DATE, and DATE names end _date")
+            if col.endswith("_time") != (kind == "TIME"):
+                errors.append(f"{where}: names ending _time are TIME, and the reverse")
             if col.endswith("_at") != (kind == "TIMESTAMP_NTZ"):
                 errors.append(f"{where}: names ending _at are TIMESTAMP_NTZ, and the reverse")
             if col.startswith("is_") != (kind == "BOOLEAN"):
@@ -239,7 +241,11 @@ def test_erd_is_up_to_date(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(ROOT)
     rendered = render(Path("spec/schema.yml"))
     assert rendered == ERD.read_text(encoding="utf-8"), "docs/erd.md is stale: run make erd"
-    missing = [name for name in core_and_mart(spec) if name not in rendered]
+    missing = [
+        name
+        for name in core_and_mart(spec)
+        if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(str(name))}(?![A-Za-z0-9_])", rendered)
+    ]
     assert not missing, f"tables missing from the ERD: {missing}"
 
 

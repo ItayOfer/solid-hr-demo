@@ -179,6 +179,8 @@ def test_facts_have_target_and_tolerance() -> None:
             errors.append(f"planted_facts[{n}] is not a mapping")
             continue
         ident = fact.get("id", f"planted_facts[{n}]")
+        if not (isinstance(fact.get("id"), str) and SNAKE.match(fact["id"])):
+            errors.append(f"{ident}: id must be a snake_case name")
         if fact.get("beat") not in BEATS:
             errors.append(f"{ident}: beat {fact.get('beat')!r} is not one of {BEATS}")
         if not text(fact.get("statement")):
@@ -247,6 +249,8 @@ def test_rates_have_benchmark_and_source() -> None:
             errors.append(f"rates[{n}] is not a mapping")
             continue
         ident = rate.get("id", f"rates[{n}]")
+        if not (isinstance(rate.get("id"), str) and SNAKE.match(rate["id"])):
+            errors.append(f"{ident}: id must be a snake_case name")
         if rate.get("area") not in AREAS:
             errors.append(f"{ident}: area {rate.get('area')!r} is not one of {AREAS}")
         for key in ("description", "unit", "applies_to"):
