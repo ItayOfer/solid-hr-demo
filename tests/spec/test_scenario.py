@@ -65,6 +65,15 @@ def filter_value_ok(value: Any) -> bool:
     return scalar(value)
 
 
+# The fields each list entry may have (spec/README.md).
+FIELDS = {
+    "sites": {"id", "name", "kind"},
+    "departments": {"id", "name", "site", "parent", "headcount_start", "headcount_end"},
+    "key_people": {"id", "employee_id", "department", "role", "direct_reports", "note"},
+    "events": {"id", "date", "site", "kind", "title", "description"},
+}
+
+
 def test_scenario_validates() -> None:
     s = scenario()
     missing = [key for key in TOP if key not in s]
@@ -143,6 +152,14 @@ def test_scenario_validates() -> None:
 
     check_ids(s["rates"], "rates", errors)
     check_ids(s["planted_facts"], "planted_facts", errors)
+
+    # Only the documented fields (spec/README.md). A plain value holding a comma inside {…} is
+    # cut there by YAML, and the rest of it turns into a stray key: this catches that too.
+    for section, fields in FIELDS.items():
+        for item in s.get(section) or []:
+            if isinstance(item, dict) and set(item) - fields:
+                stray = sorted(str(k) for k in set(item) - fields)
+                errors.append(f"{section} {item.get('id')}: unknown fields {stray}")
     assert not errors, report(errors)
 
 
