@@ -87,7 +87,7 @@ def erd_rendered() -> tuple[bool, str]:
         and check.code == 0
         and make.code == 0
         and changed == "0"
-        and diagrams == "2"
+        and diagrams == "9"
     )
     return ok, "\n".join(
         [

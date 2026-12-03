@@ -11,8 +11,6 @@ from typing import Any
 import pytest
 from spec_files import AREAS, ERD, ROOT, SCHEMA, SNAKE, column_names, load, report, tables, text
 
-pytestmark = pytest.mark.xfail(strict=True, reason="P1-T3 writes spec/schema.yml and its ERD")
-
 TYPE = re.compile(
     r"^(NUMBER\(\d+,\s*\d+\)|NUMBER|INTEGER|FLOAT|VARCHAR(\(\d+\))?|BOOLEAN|DATE|TIME|TIMESTAMP_NTZ)$"
 )

@@ -42,7 +42,7 @@ scan-identifiers: ## Fail if a Snowflake account identifier appears anywhere pub
 	uv run python scripts/gates/scan_identifiers.py
 
 erd: ## Write docs/erd.md from spec/schema.yml
-	$(call pending,P1-T3)
+	uv run python -m hr_datagen.erd
 
 verify: ## All local checks, including Snowflake
 	$(call pending,P2)
