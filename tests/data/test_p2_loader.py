@@ -8,8 +8,6 @@ import pytest
 from hr_datagen.spec import load
 from p2_helpers import SCHEMA, declared, sources, temporary_folder
 
-pytestmark = pytest.mark.xfail(strict=True)
-
 ALLOWED = {
     "stage": re.compile(r"^create (or replace )?temporary stage (if not exists )?zz_\w+\b"),
     "format": re.compile(r"^create (or replace )?temporary file format (if not exists )?zz_\w+\b"),

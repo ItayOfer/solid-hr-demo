@@ -50,7 +50,7 @@ data: ## Generate Parcelo's source files from the seed into data/out
 	uv run python -m hr_datagen.generate
 
 load: ## Load data/out into the raw_ tables in Snowflake
-	$(call pending,P2-T3)
+	uv run python scripts/sf/load_raw.py
 
 dbt: ## Run dbt in pipeline/ through the named connection: make dbt ARGS="build --select ..."
 	$(call pending,P2-T4)
