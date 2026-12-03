@@ -2,8 +2,8 @@
 
 Employee numbers follow hire order, as an HR system hands them out. People who left before 2023
 are not in the data, but they used numbers too, so the numbers of people hired before 2023 have
-gaps. The gaps are sized so that South's picking shift manager of key_people gets 4012
-(spec/scenario.yml). People hired from 2023 on are all in the data and numbered without gaps.
+gaps. The gaps are sized so that the key person of spec/scenario.yml (key_people) gets their
+employee id. People hired from 2023 on are all in the data and numbered without gaps.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import re
 import unicodedata
 
 from hr_datagen import dates as D
-from hr_datagen.people import KEY_PERSON_ID, Careers
+from hr_datagen.people import Careers
 
 FIRST_ID = 1001
 
@@ -23,11 +23,12 @@ def assign_ids(careers: Careers, seed: int) -> None:
     before = sorted((p for p in careers.persons if p.hire < D.START), key=lambda p: (p.hire, p.key))
     after = sorted((p for p in careers.persons if p.hire >= D.START), key=lambda p: (p.hire, p.key))
     key = careers.key_person
+    key_id = careers.story.key_id
     assert key is not None
     position = before.index(key)
     # Unused numbers (people who left before 2023) between the founder and the key person,
     # spread over the gaps by elapsed time, then the same density after the key person.
-    ghosts = KEY_PERSON_ID - FIRST_ID - position
+    ghosts = key_id - FIRST_ID - position
     assert ghosts >= 0
     spans = [(b.hire - a.hire).days for a, b in zip(before, before[1 : position + 1], strict=False)]
     per_day = ghosts / max(1, sum(spans))
@@ -42,7 +43,7 @@ def assign_ids(careers: Careers, seed: int) -> None:
     for person, gap in zip(before[1 : position + 1], gaps, strict=True):
         number += 1 + gap
         person.employee_id = number
-    assert key.employee_id == KEY_PERSON_ID
+    assert key.employee_id == key_id
     for previous, person in zip(before[position:], before[position + 1 :], strict=False):
         expected = (person.hire - previous.hire).days * per_day * rng.uniform(0.6, 1.4)
         number += 1 + int(expected)

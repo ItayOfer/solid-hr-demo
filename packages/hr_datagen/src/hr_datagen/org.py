@@ -35,17 +35,18 @@ def _jobs() -> dict[str, Job]:
         ("software_engineer_3", "Senior software engineer", "technology", 3, "s", 14200000),
         ("engineering_manager_4", "Engineering manager", "technology", 4, "s", 16000000),
         ("head_of_technology_5", "Head of technology", "technology", 5, "s", 18500000),
-        # AI and automation
+        # AI and automation: bands set so the people who move in from support, operations and
+        # technology land near them (support agents with about a 12% raise).
         (
             "ai_operations_specialist_1",
             "AI operations specialist",
             "ai_automation",
             1,
             "s",
-            5800000,
+            5200000,
         ),
-        ("ai_automation_engineer_2", "AI automation engineer", "ai_automation", 2, "s", 9800000),
-        ("senior_ai_engineer_3", "Senior AI engineer", "ai_automation", 3, "s", 13500000),
+        ("ai_automation_engineer_2", "AI automation engineer", "ai_automation", 2, "s", 8000000),
+        ("senior_ai_engineer_3", "Senior AI engineer", "ai_automation", 3, "s", 12800000),
         ("head_of_ai_automation_5", "Head of AI and automation", "ai_automation", 5, "s", 17000000),
         # finance
         ("finance_analyst_1", "Finance analyst", "finance", 1, "s", 6400000),

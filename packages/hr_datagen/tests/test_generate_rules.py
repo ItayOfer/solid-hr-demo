@@ -21,8 +21,7 @@ from hr_datagen import dates as D
 from hr_datagen.daily import START_ORD
 from hr_datagen.erd import find_root
 from hr_datagen.generate import Run, generate
-from hr_datagen.marts import period_at, streak
-from hr_datagen.people import KEY_PERSON_ID
+from hr_datagen.marts import month_costs, period_at, streak, write_employee_month
 
 SOURCES = (
     "hr_sites",
@@ -345,21 +344,23 @@ def test_invariant_holds(name: str) -> None:
 
 
 def test_key_person_manages_about_forty_hourly_associates() -> None:
+    _, run = generated()
+    story = run.careers.story
     reports = rows(
-        """
+        f"""
         select j.pay_basis, a.department_id, count(*)
         from core_assignments as a inner join core_jobs as j on j.job_id = a.job_id
-        where a.manager_employee_id = 4012
+        where a.manager_employee_id = {story.key_id}
             and date '2025-01-01' between a.valid_from_date
             and coalesce(a.valid_to_date, date '2026-11-30')
         group by 1, 2
         """
     )
-    assert len(reports) == 1 and reports[0][:2] == ("hourly", "south_picking")
-    assert 36 <= reports[0][2] <= 44
+    assert len(reports) == 1 and reports[0][:2] == ("hourly", story.key_department)
+    assert abs(reports[0][2] - story.key_team) <= 4
     job = value(
         "select job_title from core_assignments join core_jobs using (job_id) "
-        f"where employee_id = {KEY_PERSON_ID} and valid_to_date is null"
+        f"where employee_id = {run.careers.story.key_id} and valid_to_date is null"
     )
     assert job == "Shift manager"
 
@@ -376,7 +377,7 @@ def test_three_histories_have_someone_to_show() -> None:
         manager = period_at(person, person.exit)[4]
         months = D.whole_months(person.last_promotion(person.exit), person.exit)
         weeks = streak(daily.ot_week[person.key], person.exit)
-        if manager is not None and manager.employee_id == KEY_PERSON_ID and weeks >= 6:
+        if manager is not None and manager.employee_id == run.careers.story.key_id and weeks >= 6:
             if months >= 24:
                 south.append(person.employee_id)
     assert south, "no resignation in January or February 2025 fits the South history"
@@ -561,3 +562,254 @@ def test_daily_data_starts_in_2023() -> None:
     first = value("select min(shift_date) from core_scheduled_shifts")
     assert first >= dt.date(2023, 1, 1)
     assert dt.date.fromordinal(START_ORD) == dt.date(2023, 1, 1)
+
+
+# --- Realism: single months and weeks vary as in a real company, windows still land ---------
+
+
+@functools.cache
+def employee_month() -> str:
+    """The generator's mart_fct_employee_month, loaded as table em."""
+    out, run = generated()
+    path = out.parent / f"{out.name}-employee-month.csv"
+    atexit.register(path.unlink, True)
+    write_employee_month(run.daily, path)
+    database().execute(
+        f"create table em as select * from read_csv('{path.as_posix()}', header = true)"
+    )
+    return "em"
+
+
+def cv(values: list[float]) -> float:
+    mean = sum(values) / len(values)
+    return (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5 / mean
+
+
+def longest_run(values: list[float]) -> int:
+    best = run = 1
+    for a, b in zip(values, values[1:], strict=False):
+        run = run + 1 if round(a, 4) == round(b, 4) else 1
+        best = max(best, run)
+    return best
+
+
+def monthly(sql: str) -> list[float]:
+    return [float(v) for _, v in rows(sql)]
+
+
+WAVE = "month_start_date not between date '2025-01-01' and date '2025-03-01'"
+
+
+def series() -> dict[str, list[float]]:
+    em = employee_month()
+    result = {}
+    for site in ("north", "south"):
+        result[f"quits {site}"] = monthly(
+            f"select month_start_date, sum(case when is_voluntary_exit then 1 else 0 end) "
+            f"from {em} where site_id = '{site}' and pay_basis = 'hourly' and {WAVE} "
+            "group by 1 order by 1"
+        )
+        result[f"overtime {site}"] = monthly(
+            f"select month_start_date, sum(overtime_hours) / (sum(employed_days) / 7.0) "
+            f"from {em} where site_id = '{site}' and pay_basis = 'hourly' "
+            "and month(month_start_date) <= 10 group by 1 order by 1"
+        )
+    result["quits head office"] = monthly(
+        f"select month_start_date, sum(case when is_voluntary_exit then 1 else 0 end) "
+        f"from {em} where site_id = 'head_office' group by 1 order by 1"
+    )
+    return result
+
+
+def test_monthly_counts_scatter_like_real_counts() -> None:
+    found = series()
+    for name in ("quits north", "quits south", "quits head office"):
+        assert cv(found[name]) >= 0.2, f"{name} is too regular: {found[name]}"
+
+
+def test_no_monthly_series_stays_flat() -> None:
+    _, run = generated()
+    found = series()
+    em = employee_month()
+    for site in ("north", "south", "support"):
+        found[f"missing {site}"] = [
+            float(v)
+            for _, v in rows(
+                f"""
+                select date_trunc('month', work_date),
+                       count(distinct case when is_missing then (employee_id, work_date) end)
+                       / count(distinct (employee_id, work_date))
+                from (select p.employee_id, p.work_date, p.site_id,
+                             not exists (select 1 from core_clock_punches o
+                                         where o.employee_id = p.employee_id
+                                           and o.work_date = p.work_date
+                                           and o.punch_type = 'out') as is_missing
+                      from core_clock_punches as p) as d
+                where site_id = '{site}' group by 1 order by 1
+                """
+            )
+        ]
+    for dept in run.careers.dept_ids:
+        if max(run.careers.plan[dept]) >= 40:
+            found[f"headcount {dept}"] = monthly(
+                f"select month_start_date, sum(case when is_active_at_month_end then 1 else 0 end)"
+                f" from {em} where department_id = '{dept}' group by 1 order by 1"
+            )
+    # Rates and counts: at most 3 equal months in a row. Headcount: a team that replaces its
+    # leavers can hold steady for a few months, so at most 5.
+    flat = {
+        name: longest_run(v)
+        for name, v in found.items()
+        if longest_run(v) > (5 if name.startswith("headcount") else 3)
+    }
+    assert not flat, f"series that stay flat too long: {flat}"
+
+
+def test_overtime_and_missing_clock_outs_vary_by_month() -> None:
+    found = series()
+    for site in ("north", "south"):
+        assert cv(found[f"overtime {site}"]) >= 0.05, found[f"overtime {site}"]
+    _, run = generated()
+    daily = run.daily
+    for site in (1, 2, 3):
+        days: dict[int, list[int]] = {}
+        for p in daily.people:
+            cal = daily.cal[p.key]
+            for o in range(cal.d0, cal.d1 + 1):
+                if cal.worked(o) and cal.site[o - cal.d0] == site:
+                    if daily.wrinkle[0] <= o <= daily.wrinkle[1]:
+                        continue
+                    count = days.setdefault(daily.month_of[o - START_ORD], [0, 0])
+                    count[0] += o in cal.missing
+                    count[1] += 1
+        rates = [m / n for m, n in days.values() if n > 500]
+        assert cv(rates) >= 0.15, f"site {site} missing clock-outs too regular"
+
+
+def test_headcount_drifts_around_the_budget() -> None:
+    _, run = generated()
+    em = employee_month()
+    found = rows(
+        f"""
+        with h as (
+            select department_id, month_start_date,
+                   sum(case when is_active_at_month_end then 1 else 0 end) as n
+            from {em} group by 1, 2
+        )
+        select h.department_id, h.n, b.budgeted_headcount
+        from h join finance_department_budgets as b
+            on b.department_id = h.department_id and b.month_start_date = h.month_start_date
+        """
+    )
+    big = [(d, n, b) for d, n, b in found if b >= 40]
+    equal = sum(1 for _, n, b in big if n == b)
+    assert equal < 0.5 * len(big), f"{equal} of {len(big)} large department-months on budget"
+    off = [(d, n, b) for d, n, b in found if abs(n - b) > max(1, 0.15 * b)]
+    assert not off, f"headcount more than 15% from budget: {off[:5]}"
+
+
+def test_budgets_track_pay_cost() -> None:
+    _, run = generated()
+    costs = month_costs(run.daily)
+    budgets = rows(
+        "select department_id, month_start_date, budget_usd from finance_department_budgets"
+    )
+    assert len(budgets) == len(costs)
+    used = [costs[(d, m)].cost / 100 / float(b) for d, m, b in budgets]
+    assert all(0.85 <= u <= 1.15 for u in used), (min(used), max(used))
+    assert 0.97 <= sum(used) / len(used) <= 1.03
+
+
+def test_raises_are_realistic() -> None:
+    found = rows(
+        """
+        select event_type, from_department_id, to_department_id,
+               (new_annualized_pay_usd - old_annualized_pay_usd) / old_annualized_pay_usd
+        from core_lifecycle_events where event_type in ('promotion', 'transfer')
+        """
+    )
+    promotions = [r for t, _, _, r in found if t == "promotion"]
+    assert all(0.05 <= r <= 0.21 for r in promotions), (min(promotions), max(promotions))
+    moves = [r for t, _, _, r in found if t == "transfer"]
+    assert all(0 <= r <= 0.21 for r in moves), (min(moves), max(moves))
+
+
+def test_refused_requests_count_their_working_days() -> None:
+    wrong = value(
+        """
+        select count(*) from core_leave_requests as r
+        where request_status <> 'approved' and leave_days <> (
+            select count(*) from generate_series(r.start_date, r.end_date, interval 1 day) g(d)
+            where isodow(g.d) <= 5
+              and cast(g.d as date) not in (select holiday_date from hr_public_holidays)
+        )
+        """
+    )
+    overlap = value(
+        """
+        select count(*) from core_leave_requests as a
+        join core_leave_requests as b on b.employee_id = a.employee_id
+            and b.request_status = 'approved' and a.request_status <> 'approved'
+            and a.start_date <= b.end_date and b.start_date <= a.end_date
+        """
+    )
+    assert (wrong, overlap) == (0, 0)
+
+
+def test_exits_fall_mostly_on_working_days() -> None:
+    weekend = value(
+        "select avg(case when isodow(exit_date) >= 6 then 1.0 else 0 end) from core_employees "
+        "where exit_date is not null"
+    )
+    assert weekend < 0.1
+
+
+def test_fulfilment_centres_run_seven_days() -> None:
+    weekend = value(
+        "select avg(case when isodow(shift_date) >= 6 then 1.0 else 0 end) "
+        "from core_scheduled_shifts where site_id in ('north', 'south')"
+    )
+    assert 0.2 < weekend < 0.35
+    per_week = value(
+        """
+        select avg(n) from (
+            select s.employee_id, date_trunc('week', s.shift_date), count(*) as n
+            from core_scheduled_shifts as s
+            join core_assignments as a
+                on a.employee_id = s.employee_id
+                and s.shift_date between a.valid_from_date
+                and coalesce(a.valid_to_date, date '2026-11-30')
+            join core_jobs as j on j.job_id = a.job_id
+            where j.pay_basis = 'hourly'
+            group by 1, 2
+        )
+        """
+    )
+    assert 4.0 < per_week < 5.5
+    assert value("select max(leave_days) from core_leave_requests") >= 10
+
+
+def test_overtime_streaks_occur_under_the_planner() -> None:
+    em = employee_month()
+    for site, since in (("north", "2024-08-01"), ("south", "2025-08-01")):
+        streaks = value(
+            f"select count(*) from {em} where site_id = '{site}' "
+            f"and month_start_date >= date '{since}' and current_overtime_streak_weeks >= 6"
+        )
+        assert streaks > 50, f"{site}: {streaks} employee-months with a 6+ week streak"
+
+
+def test_support_hires_follow_the_freeze_and_its_end() -> None:
+    _, run = generated()
+    first, last = run.careers.freeze
+    hires = value(
+        f"""
+        select count(*) from core_employees as e
+        join core_assignments as a
+            on a.employee_id = e.employee_id and a.valid_from_date = e.hire_date
+        where a.department_id = 'customer_support'
+          and e.hire_date between date '{first}' and date '{last}'
+        """
+    )
+    assert hires == 0
+    assert last + dt.timedelta(days=1) == run.careers.story.event("support_hiring_resumed")

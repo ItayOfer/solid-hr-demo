@@ -1,10 +1,13 @@
 """Who works at Parcelo and how their careers move (docs/phases/P2.md, P2-T2).
 
 Builds the people employed on 1 January 2023, each with a career back to their hire date, then
-simulates January 2023 to November 2026 month by month: exits, promotions and transfers are
-planted by quota (the count each rate or planted fact implies), and hires fill each department
-to its planned headcount. Days are processed in order, so every assignment period has a manager
-employed on each of its days and every pay review lands once a year.
+simulates January 2023 to November 2026 month by month. Exits and promotions are planted by
+quota over windows: each rate's whole history and each planted fact's months get exactly the
+count their target implies, spread over the window's months with seasons and seeded noise, so
+single months vary as in a real company while every window lands. Hires follow each
+department's plan a few people and weeks behind. Days are processed in order, so every
+assignment period has a manager employed on each of its days and every pay review lands once a
+year.
 """
 
 from __future__ import annotations
@@ -35,51 +38,46 @@ from hr_datagen.org import (
     job_at,
     manager_job,
 )
+from hr_datagen.story import Story
 
-KEY_PERSON_ID = 4012
-KEY_TEAM_SIZE = 40
-KEY_PERSON_HIRE = dt.date(2019, 8, 19)
-SALARY_BUDGET = 0.038  # the salary_increase_budget rate's target
-PROMOTION_RATE = 0.08  # promotions per employee per year
 HOURS_PER_YEAR = 2080
+KEY_PERSON_HIRE = dt.date(2019, 8, 19)
 
-# Monthly voluntary and involuntary exit rates by (site, pay basis), from scenario rates.
-QUIT_RATE = {"north": 0.025, "south": 0.025, "head_office": 0.027, "support": 0.027}
-INVOLUNTARY_RATE = {"north": 0.014, "south": 0.014, "head_office": 0.0115, "support": 0.0115}
-# South's planted turnover wave (beat "cost") and its slow settling before the planner.
-SOUTH_QUITS = {
-    dt.date(2025, 1, 1): 0.075,
-    dt.date(2025, 2, 1): 0.075,
-    dt.date(2025, 3, 1): 0.030,
+# The generator's own choices, around the scenario's numbers (hr_datagen.story).
+SOUTH_SETTLING_QUITS = 0.028  # South after the wave, until the 2026 fact window
+PEAK_STAFFING = {10: 0.004, 11: 0.01, 12: 0.01}  # fulfilment staffing for the peak, by month
+HIRING_LAG = 18  # openings unfilled at a month end, about, across the company
+# How resignations, dismissals and promotions fall over the year (1 is an average month).
+QUIT_SEASON = {
+    "hourly": (1.25, 1.0, 1.0, 0.95, 1.0, 1.08, 1.05, 1.08, 1.0, 0.92, 0.8, 0.85),
+    "salaried": (1.25, 1.0, 1.05, 1.0, 0.95, 1.05, 1.0, 1.0, 1.05, 0.95, 0.85, 0.85),
 }
-SOUTH_SETTLING = (dt.date(2025, 4, 1), dt.date(2025, 12, 1), 0.028)
-KEY_TEAM_QUITS = {dt.date(2025, 1, 1): 7, dt.date(2025, 2, 1): 7, dt.date(2025, 3, 1): 3}
-STREAK_GROUP_RATE = 0.15  # fact streak_no_promotion_voluntary_turnover_jan_feb_2025
-WAVE_MONTHS = (dt.date(2025, 1, 1), dt.date(2025, 2, 1))
-# South's overworked group keeps its streaks through the wave: no vacation, no full week off.
-STREAK_WINDOW = (dt.date(2024, 11, 11), dt.date(2025, 3, 2))
-SUPPORT_FREEZE = (dt.date(2025, 1, 1), dt.date(2025, 12, 31))
-AI_TEAM_START = dt.date(2024, 5, 1)
+DISMISSAL_SEASON = {
+    "hourly": (1.45, 1.0, 1.0, 0.95, 0.95, 1.0, 0.95, 1.0, 1.0, 0.95, 0.85, 0.8),
+    "salaried": (1.1, 1.0, 1.2, 1.0, 1.0, 1.0, 0.9, 0.9, 1.0, 1.0, 0.95, 0.9),
+}
+PROMOTION_SEASON = (1.2, 0.75, 0.75, 1.8, 0.75, 0.75, 1.2, 0.75, 0.75, 1.0, 0.75, 0.75)
+PROMOTION_RAISE = (0.08, 0.20)  # a promotion's raise, toward the new job's pay band
 
-# The AI and Automation team fills partly by transfers (fact transfers_into_ai_team: 16).
-# (date, source department, raise). Support agents average a 12% raise (support_to_ai_pay_change).
+# The AI and Automation team fills partly by transfers: weeks after the team is formed, the
+# department they come from, and their raise (support agents average the scenario's figure).
 AI_TRANSFERS = (
-    (dt.date(2024, 5, 6), "technology", 0.10),  # becomes the team's head
-    (dt.date(2024, 5, 6), "technology", 0.05),
-    (dt.date(2024, 5, 20), "operations", 0.08),
-    (dt.date(2024, 6, 17), "customer_support", 0.10),
-    (dt.date(2024, 7, 15), "operations", 0.08),
-    (dt.date(2024, 8, 12), "customer_support", 0.14),
-    (dt.date(2024, 9, 9), "technology", 0.05),
-    (dt.date(2024, 10, 14), "customer_support", 0.11),
-    (dt.date(2024, 11, 11), "operations", 0.08),
-    (dt.date(2024, 12, 2), "customer_support", 0.13),
-    (dt.date(2025, 1, 13), "customer_support", 0.12),
-    (dt.date(2025, 2, 10), "customer_support", 0.09),
-    (dt.date(2025, 4, 7), "customer_support", 0.15),
-    (dt.date(2025, 6, 9), "customer_support", 0.12),
-    (dt.date(2025, 8, 11), "customer_support", 0.11),
-    (dt.date(2025, 10, 6), "customer_support", 0.13),
+    (0, "technology", None),  # becomes the team's head
+    (0, "technology", None),
+    (2, "operations", None),
+    (6, "customer_support", 0.10),
+    (10, "operations", None),
+    (14, "customer_support", 0.14),
+    (18, "technology", None),
+    (23, "customer_support", 0.11),
+    (27, "operations", None),
+    (30, "customer_support", 0.13),
+    (36, "customer_support", 0.12),
+    (40, "customer_support", 0.09),
+    (48, "customer_support", 0.15),
+    (57, "customer_support", 0.12),
+    (66, "customer_support", 0.11),
+    (74, "customer_support", 0.13),
 )
 
 VOLUNTARY_REASONS = (
@@ -99,6 +97,9 @@ INVOLUNTARY_REASONS = {
     "hourly": (("performance", 50), ("attendance", 30), ("end_of_contract", 20)),
     "salaried": (("performance", 60), ("redundancy", 40)),
 }
+JANUARY_RELEASES = (("end_of_contract", 55), ("performance", 30), ("attendance", 15))
+
+SITE_OF: dict[str, str] = {}
 
 
 def inflation(year: int) -> float:
@@ -113,11 +114,15 @@ def pct_e4(old: int, new: int) -> int:
     return sign * ((2 * abs(diff) * 10000 + old) // (2 * old))
 
 
+def months_apart(start: dt.date, end: dt.date) -> int:
+    return (end.year - start.year) * 12 + end.month - start.month
+
+
 @dataclass(eq=False)
 class Team:
     dept: str
     manager: Person
-    pinned: int | None = None  # a fixed size (employee 4012's team)
+    pinned: int | None = None  # a fixed size (the key person's team)
     members: list[Person] = field(default_factory=list)
 
 
@@ -161,6 +166,11 @@ class Person:
     def hourly(self) -> bool:
         return self.job.pay_basis == "hourly"
 
+    def base_pay(self) -> int:
+        """Current pay in cents: per hour for hourly jobs, per year for salaried ones."""
+        row = self.pay[-1]
+        return row[2] if row[2] is not None else row[3]
+
     def annualized(self) -> int:
         """Current yearly base pay in cents."""
         row = self.pay[-1]
@@ -174,7 +184,64 @@ class Person:
         return self.hire <= day and (self.exit is None or self.exit >= day)
 
 
-SITE_OF: dict[str, str] = {}
+def split(rng: random.Random, total: int, weights: list[float]) -> list[int]:
+    """Exactly `total`, spread over the weights with binomial draws (a multinomial)."""
+    result, left, mass = [], total, sum(weights)
+    for i, w in enumerate(weights):
+        if i == len(weights) - 1 or mass <= 0:
+            result.append(left)
+            left = 0
+            continue
+        share = min(1.0, max(0.0, w / mass))
+        n = rng.binomialvariate(left, share) if left else 0
+        result.append(n)
+        left -= n
+        mass -= w
+    result += [0] * (len(weights) - len(result))
+    return result
+
+
+class Window:
+    """A rate planted over a run of months. With the months' expected denominators (from a dry
+    run), the window's total is drawn up front as a multinomial over its months, weighted by
+    season, noise and denominator, so single months scatter like real counts. The last month
+    then makes the total exactly the rate times the realized denominator. Without them (the dry
+    run), each month draws its share of what is left."""
+
+    def __init__(
+        self,
+        months: list[dt.date],
+        rate: float,
+        weights: list[float],
+        rng: random.Random,
+        expected: list[float] | None = None,
+    ) -> None:
+        self.months = months
+        self.rate = rate
+        self.weights = dict(zip(months, weights, strict=True))
+        self.done = 0
+        self.past = 0.0
+        self.counts: dict[dt.date, int] | None = None
+        if expected is not None:
+            total = round(rate * sum(expected))
+            mass = [w * e for w, e in zip(weights, expected, strict=True)]
+            self.counts = dict(zip(months, split(rng, total, mass), strict=True))
+
+    def draw(self, rng: random.Random, month: dt.date, count: float) -> int:
+        if month == self.months[-1]:
+            return max(0, round(self.rate * (self.past + count)) - self.done)
+        if self.counts is not None:
+            return self.counts[month]
+        left = [m for m in self.months if m >= month]
+        remaining = max(0, round(self.rate * (self.past + count * len(left))) - self.done)
+        share = self.weights[month] / sum(self.weights[m] for m in left)
+        return rng.binomialvariate(remaining, share) if remaining else 0
+
+    def record(self, count: int) -> None:
+        self.done += count
+
+    def settle(self, realized: float) -> None:
+        self.past += realized
 
 
 def _weighted_pick(rng: random.Random, items: list[Any], weights: list[float], n: int) -> list[Any]:
@@ -206,15 +273,17 @@ def _round_rate(cents: float, step: int = 1) -> int:
 
 
 class Careers:
-    """The simulation. After run(): persons (everyone in the data), plans and budgets inputs."""
+    """The simulation. After run(): persons (everyone in the data), plans and month rows."""
 
     def __init__(self, scenario: dict[str, Any], seed: int) -> None:
+        self.story = Story(scenario)
         self.scenario = scenario
         self.seed = seed
         self.rng = random.Random(f"{seed}:careers")
         self.names = random.Random(f"{seed}:names")
+        self.noise = random.Random(f"{seed}:seasons")
         SITE_OF.clear()
-        SITE_OF.update({d["id"]: d["site"] for d in scenario["departments"]})
+        SITE_OF.update(self.story.site_of)
         self.dept_ids = [d["id"] for d in scenario["departments"]]
         self.start_headcount = {d["id"]: d["headcount_start"] for d in scenario["departments"]}
         self.persons: list[Person] = []
@@ -228,11 +297,87 @@ class Careers:
         self.agenda: dict[dt.date, list[tuple[Any, ...]]] = {}
         self.months = D.months(D.START, D.END)
         self.plan: dict[str, list[int]] = {}
-        self.carry: dict[Any, float] = {}
+        self.budget_plan: dict[str, list[int]] = {}
+        self.windows: dict[tuple[str, Any], list[Window]] = {}
         self.month_rows: dict[dt.date, list[tuple[Person, bool]]] = {}
         self.next_key = 0
         self.holidays = D.public_holidays()
         self.wave_quitters: list[Person] = []
+        self.pipeline: dict[str, list[dt.date]] = {d: [] for d in self.dept_ids}
+        # Denominators per window key and month: expected (from a dry run) and realized.
+        self.expected: dict[Any, dict[dt.date, float]] | None = None
+        self.realized: dict[Any, dict[dt.date, float]] = {}
+        self.streak_carry = 0.0
+        self._story_values()
+
+    # --- the scenario's numbers ------------------------------------------------------------
+
+    def _story_values(self) -> None:
+        s = self.story
+        self.quit_rate = {
+            "north": s.rates["quits_hourly_monthly"],
+            "south": s.rates["quits_hourly_monthly"],
+            "head_office": s.rates["quits_office_monthly"],
+            "support": s.rates["quits_office_monthly"],
+        }
+        self.dismissal_rate = {
+            "north": s.rates["involuntary_exits_hourly_monthly"],
+            "south": s.rates["involuntary_exits_hourly_monthly"],
+            "head_office": s.rates["involuntary_exits_office_monthly"],
+            "support": s.rates["involuntary_exits_office_monthly"],
+        }
+        self.salary_budget = s.rates["salary_increase_budget"]
+        self.promotion_rate = s.rates["promotion_rate_annual"]
+        # The cost beat: South's wave months, the key person's team and the streak group.
+        self.wave_months = s.months("south_voluntary_turnover_jan_feb_2025")
+        self.quarter = s.months("south_voluntary_turnover_q1_2025")
+        assert s.months("manager_teams_voluntary_turnover_q1_2025") == self.quarter
+        assert s.months("streak_no_promotion_voluntary_turnover_jan_feb_2025") == self.wave_months
+        assert self.wave_months == self.quarter[: len(self.wave_months)]
+        self.after_wave = self.quarter[len(self.wave_months) :]
+        team_rate = s.fact("manager_teams_voluntary_turnover_q1_2025")
+        team_total = round(team_rate * s.key_team * len(self.quarter))
+        shares = [0.42, 0.42, 0.16][: len(self.quarter)]
+        team = [math.floor(team_total * w / sum(shares)) for w in shares]
+        team[0] += team_total - sum(team)
+        self.key_team_quits = dict(zip(self.quarter, team, strict=True))
+        self.streak_rate = s.fact("streak_no_promotion_voluntary_turnover_jan_feb_2025")
+        self.streak_weeks = s.filter(
+            "streak_no_promotion_voluntary_turnover_jan_feb_2025", "current_overtime_streak_weeks"
+        )["from"]
+        self.streak_months = s.filter(
+            "streak_no_promotion_voluntary_turnover_jan_feb_2025", "months_since_last_promotion"
+        )["from"]
+        # South's overworked group keeps its streaks through the wave: no vacation, no full week
+        # off, from 7 weeks before the window's first month to its end.
+        self.streak_window = (
+            D.monday(self.wave_months[0]) - dt.timedelta(weeks=7),
+            D.month_end(self.wave_months[-1]),
+        )
+        # Support's hiring freeze: no support hire in the fact's window, until hiring resumes.
+        freeze_first, freeze_last = s.window("support_hires_during_freeze")
+        assert s.filter("support_hires_during_freeze", "site_id") == "support"
+        self.freeze = (
+            min(freeze_first, s.event("support_hiring_freeze")),
+            s.event("support_hiring_resumed") - D.DAY,
+        )
+        assert self.freeze[1] >= D.month_end(freeze_last)
+        # The AI team: formed on its event's date, filled partly by scripted transfers.
+        self.ai_start = s.event("ai_team_formed")
+        self.ai_transfers = [
+            (self.ai_start + dt.timedelta(weeks=w), source, raise_)
+            for w, source, raise_ in AI_TRANSFERS
+        ]
+        first, last = s.window("transfers_into_ai_team", "event_date")
+        assert len(self.ai_transfers) == s.fact("transfers_into_ai_team")
+        assert all(first <= d <= last for d, _, _ in self.ai_transfers)
+        support_raises = [r for _, src, r in self.ai_transfers if src == "customer_support"]
+        assert (
+            abs(sum(support_raises) / len(support_raises) - s.fact("support_to_ai_pay_change"))
+            < 1e-9
+        )
+        self.headcount_dec_2023 = s.fact("headcount_dec_2023")
+        assert s.window("headcount_dec_2023")[0] == dt.date(2023, 12, 1)
 
     # --- helpers ---------------------------------------------------------------------------
 
@@ -246,6 +391,10 @@ class Careers:
                 days.append(day)
             day += D.DAY
         return days
+
+    def start_days(self, first: dt.date, last: dt.date) -> list[dt.date]:
+        """Days a new hire can start: working days up to the 28th."""
+        return [d for d in self.working_days(first, last) if d.day <= 28]
 
     def schedule(self, day: dt.date, *action: Any) -> None:
         self.agenda.setdefault(day, []).append(action)
@@ -339,12 +488,17 @@ class Careers:
         return _round_salary(job.pay * factor)
 
     def raised(self, person: Person, rate: float) -> int:
-        old = person.pay[-1][2] if person.hourly else person.pay[-1][3]
+        old = person.base_pay()
         if person.hourly:
             return _round_rate(old * (1 + rate))
         return _round_salary(old * (1 + rate))
 
-    def join_team(self, person: Person, day: dt.date, team: Team | None = None) -> None:
+    def toward_band(self, person: Person, job: Job, day: dt.date, low: float, high: float) -> float:
+        """A raise that moves pay toward the new job's band, within [low, high]."""
+        target = job.pay * inflation(day.year) * self.rng.uniform(0.92, 1.02)
+        return min(max(target / person.base_pay() - 1, low), high)
+
+    def join_team(self, person: Person, team: Team | None = None) -> None:
         """Put an individual contributor into a team of their department."""
         if team is None:
             team = self.pick_team(person.dept)
@@ -368,22 +522,24 @@ class Careers:
 
     # --- the population on 1 January 2023 --------------------------------------------------
 
-    def tenure_hire(self, mean_years: float, latest: dt.date = dt.date(2022, 12, 30)) -> dt.date:
+    def tenure_hire(self, mean_years: float, latest: dt.date = dt.date(2022, 12, 28)) -> dt.date:
         years = self.rng.expovariate(1 / mean_years)
         day = latest - dt.timedelta(days=int(years * 365.25))
         if day < D.FOUNDED:
             day = D.FOUNDED + dt.timedelta(days=self.rng.randrange(0, 400))
+        if day.day > 28:
+            day = day.replace(day=28)
         return day
 
     def build_initial(self) -> None:
         rng = self.rng
-        start = {d["id"]: d["headcount_start"] for d in self.scenario["departments"]}
-        # Executive office: the founder-CEO and five chiefs.
+        start = self.start_headcount
         ceo = self.new_person(D.FOUNDED, "executive", JOBS["chief_executive_officer"], "exec")
         ceo.chief = "ceo"
         self.ceo = ceo
         for chief, job_id in CHIEFS.items():
             hire = D.FOUNDED + dt.timedelta(days=rng.randrange(0, 7 * 365))
+            hire = hire.replace(day=min(hire.day, 28))
             person = self.new_person(hire, "executive", JOBS[job_id], "exec")
             person.chief = chief
             self.chiefs[chief] = person
@@ -392,6 +548,7 @@ class Careers:
             if dept == "executive" or start[dept] == 0:
                 continue
             head_hire = dt.date(2010, 6, 1) + dt.timedelta(days=rng.randrange(0, 9 * 365))
+            head_hire = head_hire.replace(day=min(head_hire.day, 28))
             head = self.new_person(head_hire, dept, head_job(dept), "head")
             self.heads[dept] = head
             count = TEAMS[dept]
@@ -399,14 +556,12 @@ class Careers:
                 self.teams[dept].append(Team(dept, head))
             else:
                 for index in range(count):
-                    if dept == "south_picking" and index == 0:
-                        hire = KEY_PERSON_HIRE
-                    else:
-                        hire = self.tenure_hire(4.5, dt.date(2022, 6, 30))
+                    key = dept == self.story.key_department and index == 0
+                    hire = KEY_PERSON_HIRE if key else self.tenure_hire(4.5, dt.date(2022, 6, 28))
                     manager = self.new_person(hire, dept, manager_job(dept), "manager")
                     team = Team(dept, manager)
-                    if dept == "south_picking" and index == 0:
-                        team.pinned = KEY_TEAM_SIZE
+                    if key:
+                        team.pinned = self.story.key_team
                         self.key_person = manager
                     self.teams[dept].append(team)
             ics = start[dept] - 1 - (count if count > 1 else 0)
@@ -423,7 +578,8 @@ class Careers:
                 job = job_at(family, level)
                 assert job is not None
                 person = self.new_person(hire, dept, job, "ic")
-                self.join_team(person, D.START)
+                self.join_team(person)
+        assert self.key_person is not None, "no team for the key person"
         for person in self.persons:
             if person.hourly:
                 person.heavy = rng.random() < self.heavy_share(person)
@@ -498,15 +654,10 @@ class Careers:
             if kind == "promotion":
                 job = jobs[sum(1 for p in promos if p <= day)]
                 assert job is not None
+                rate = self.toward_band(person, job, day, *PROMOTION_RAISE)
                 person.job = job
                 person.promotions.append(day)
-                amount = max(
-                    self.raised(person, rng.uniform(0.07, 0.12)),
-                    self.hire_pay(job, day) if job.pay_basis == "salaried" else 0,
-                )
-                if amount <= (person.pay[-1][2] or person.pay[-1][3]):
-                    amount = self.raised(person, 0.08)
-                self.set_pay(person, day, amount, "promotion")
+                self.set_pay(person, day, self.raised(person, rate), "promotion")
                 self.add_event(person, day, "promotion", "career_progression")
             else:
                 rate, reason = self.review_raise()
@@ -529,15 +680,16 @@ class Careers:
 
     def build_plan(self) -> None:
         """Planned month-end headcount per department, January 2023 (index 0) to November 2026
-        (index 46). 2023 carries the most growth; headcount reaches 860 in December 2023."""
-        departments = {d["id"]: d for d in self.scenario["departments"]}
+        (index 46). 2023 carries the most growth; the fulfilment centres staff up for the
+        November-December peak; support drifts a little before its 2025 freeze."""
+        departments = self.story.departments
         n = len(self.months)
         growing = [
             d for d in self.dept_ids if d not in ("customer_support", "ai_automation", "executive")
         ]
 
         def curve(g1: float) -> list[float]:
-            points = [(-1, 0.0), (11, g1), (23, 0.55), (35, 0.79), (n - 1, 1.0)]
+            points = [(-1, 0.0), (11, g1), (23, g1 + 0.24), (35, g1 + 0.5), (n - 1, 1.0)]
             values = []
             for m in range(n):
                 for (a, va), (b, vb) in zip(points, points[1:], strict=False):
@@ -546,41 +698,157 @@ class Careers:
                         break
             return values
 
-        support = departments["customer_support"]["headcount_start"]
-        fixed = departments["executive"]["headcount_start"] + support
-        g1 = 0.25
-        while True:
-            g = curve(g1)
-            total = fixed + sum(
-                round(
-                    departments[d]["headcount_start"]
-                    + (departments[d]["headcount_end"] - departments[d]["headcount_start"]) * g[11]
-                )
-                for d in growing
+        def planned(dept: str, g: list[float], m: int) -> int:
+            a, b = departments[dept]["headcount_start"], departments[dept]["headcount_end"]
+            peak = (
+                PEAK_STAFFING.get(self.months[m].month, 0.0) if FAMILY[dept] == "fulfilment" else 0
             )
-            if total >= 860 or g1 > 0.6:
-                break
+            return round((a + (b - a) * g[m]) * (1 + peak))
+
+        # Support drifts around its starting size, with a little extra for the peak.
+        support = departments["customer_support"]["headcount_start"]
+        drift, walk = [], 0
+        for m in range(n):
+            walk = max(-4, min(4, walk + self.noise.choice((-1, 0, 0, 1))))
+            drift.append(support + walk + (2 if self.months[m].month in (11, 12) else 0))
+        # The plan for December 2023 sits above the fact by about the openings still unfilled.
+        target = self.headcount_dec_2023 + HIRING_LAG
+        fixed = departments["executive"]["headcount_start"] + drift[11]
+        g1 = 0.2
+        while fixed + sum(planned(d, curve(g1), 11) for d in growing) < target and g1 < 0.6:
             g1 += 0.0005
         g = curve(g1)
         for dept in self.dept_ids:
-            spec = departments[dept]
-            a, b = spec["headcount_start"], spec["headcount_end"]
             if dept in growing or dept == "executive":
-                self.plan[dept] = [round(a + (b - a) * g[m]) for m in range(n)]
+                self.plan[dept] = [planned(dept, g, m) for m in range(n)]
             elif dept == "ai_automation":
-                first = self.months.index(AI_TEAM_START)
+                b = departments[dept]["headcount_end"]
+                first = self.months.index(self.ai_start.replace(day=1))
                 self.plan[dept] = [
                     0 if m < first else round(b * ((m - first + 1) / (n - first)) ** 0.6)
                     for m in range(n)
                 ]
-            else:  # customer support: flat, frozen in 2025, then replaces leavers (set later)
-                self.plan[dept] = [a] * n
+            else:
+                self.plan[dept] = list(drift)
+        self.budget_plan = {d: list(v) for d, v in self.plan.items()}
+
+    def build_windows(self) -> None:
+        """The quota windows: each rate over the whole history (minus the left-out slice), each
+        planted fact over its months, spread over months by season and seeded noise."""
+        s = self.story
+        months = self.months
+        noise = self.noise
+
+        def weights(season: tuple[float, ...], span: list[dt.date], sigma: float) -> list[float]:
+            return [season[m.month - 1] * noise.lognormvariate(0, sigma) for m in span]
+
+        def window(
+            span: list[dt.date], rate: float, season: tuple[float, ...], key: Any, sigma=0.12
+        ) -> Window:
+            found = self.expected.get(key) if self.expected else None
+            expected = [found.get(m, 0.0) for m in span] if found is not None else None
+            return Window(span, rate, weights(season, span, sigma), noise, expected)
+
+        def runs(covered: list[tuple[list[dt.date], float]], default) -> list[tuple]:
+            """The fact spans plus the months between them, at the default rate (a function)."""
+            spans = sorted(covered, key=lambda c: c[0][0])
+            taken = {m for span, _ in spans for m in span}
+            gap: list[dt.date] = []
+            for m in months:
+                if m in taken:
+                    if gap:
+                        spans.append((gap, default(gap[0])))
+                        gap = []
+                else:
+                    gap.append(m)
+            if gap:
+                spans.append((gap, default(gap[0])))
+            return sorted(spans, key=lambda c: c[0][0])
+
+        q_h = self.quit_rate["south"]
+        jan_feb = s.fact("south_voluntary_turnover_jan_feb_2025")
+        q1 = s.fact("south_voluntary_turnover_q1_2025")
+        rest = (q1 * len(self.quarter) - jan_feb * len(self.wave_months)) / len(self.after_wave)
+        south_facts = [
+            (s.months("south_voluntary_turnover_2024"), s.fact("south_voluntary_turnover_2024")),
+            (self.wave_months, jan_feb),
+            (self.after_wave, rest),
+            (s.months("south_voluntary_turnover_2026"), s.fact("south_voluntary_turnover_2026")),
+        ]
+        north_facts = [
+            (
+                s.months("north_voluntary_turnover_jan_feb_2025"),
+                s.fact("north_voluntary_turnover_jan_feb_2025"),
+            )
+        ]
+
+        def south_default(first: dt.date) -> float:
+            return SOUTH_SETTLING_QUITS if self.quarter[-1] < first < dt.date(2026, 1, 1) else q_h
+
+        for basis in ("hourly", "salaried"):
+            for site, facts, default in (
+                ("south", south_facts, south_default),
+                ("north", north_facts, lambda _: q_h),
+            ):
+                seg = (site, basis)
+                self.windows[("quit", seg)] = [
+                    window(
+                        span,
+                        rate,
+                        QUIT_SEASON[basis],
+                        seg,
+                        0.08 if span == self.wave_months else 0.12,
+                    )
+                    for span, rate in runs(facts, default)
+                ]
+                self.windows[("dismissal", seg)] = [
+                    window(months, self.dismissal_rate[site], DISMISSAL_SEASON[basis], seg)
+                ]
+        for site in ("head_office", "support"):
+            seg = (site, "salaried")
+            self.windows[("quit", seg)] = [
+                window(months, self.quit_rate[site], QUIT_SEASON["salaried"], seg)
+            ]
+            self.windows[("dismissal", seg)] = [
+                window(months, self.dismissal_rate[site], DISMISSAL_SEASON["salaried"], seg)
+            ]
+        self.windows[("promotion", None)] = [
+            window(months, self.promotion_rate / 12, PROMOTION_SEASON, "promotion", 0.15)
+        ]
+
+    def initial_pipeline(self) -> None:
+        """Replacements for people who left in late 2022 start in January 2023."""
+        days = self.start_days(dt.date(2023, 1, 3), dt.date(2023, 1, 27))
+        for dept in self.dept_ids:
+            if dept == "executive" or self.start_headcount[dept] < 10:
+                continue
+            site = SITE_OF[dept]
+            monthly = self.start_headcount[dept] * (
+                self.quit_rate[site] + self.dismissal_rate[site]
+            )
+            for _ in range(round(monthly)):
+                day = self.rng.choice(days)
+                self.schedule(day, "hire", dept, "replacement")
+                self.pipeline[dept].append(day)
+
+    def window_for(self, kind: str, seg: Any, month: dt.date) -> Window:
+        return next(w for w in self.windows[(kind, seg)] if month in w.weights)
 
     # --- monthly simulation ------------------------------------------------------------------
 
     def run(self) -> None:
+        """Simulate twice from the same seed: a dry run gives each window its months'
+        denominators, then the run that counts plants each window's total up front."""
+        dry = Careers(self.scenario, self.seed)
+        dry.simulate()
+        self.expected = dry.realized
+        self.simulate()
+
+    def simulate(self) -> None:
         self.build_initial()
         self.build_plan()
+        self.build_windows()
+        self.initial_pipeline()
         for index, month in enumerate(self.months):
             self.simulate_month(index, month)
 
@@ -609,35 +877,30 @@ class Careers:
             return 1.0
         return 0.55
 
-    def quota(self, key: Any, expected: float) -> int:
-        """Round a planned count with a running remainder, so totals land on the rate."""
-        carry = self.carry.get(key, 0.0)
-        count = max(0, math.floor(expected + carry + 0.5))
-        self.carry[key] = carry + expected - count
-        return count
-
-    def settle(self, key: Any, expected: float, realized: float) -> None:
-        """Replace a month's expected count with the one its realized denominator implies."""
-        self.carry[key] = self.carry.get(key, 0.0) + realized - expected
-
     def msp(self, person: Person, day: dt.date) -> int:
         return D.whole_months(person.last_promotion(day), day)
 
     def plan_exit(
         self, person: Person, month: dt.date, last: dt.date, voluntary: bool, wave: bool
     ) -> None:
+        """An exit date in the month, mostly on a working day, and never one whose whole-month
+        tenure would read differently by a calendar-month count (11 against 12 months)."""
         rng = self.rng
         first = max(month, person.hire + D.DAY)
-        options = [
-            first + dt.timedelta(days=i)
-            for i in range((last - first).days + 1)
-            if first + dt.timedelta(days=i) not in person.event_dates
+        days = [first + dt.timedelta(days=i) for i in range((last - first).days + 1)]
+        days = [d for d in days if d not in person.event_dates]
+        clear = [
+            d for d in days if not (months_apart(person.hire, d) == 12 and d.day < person.hire.day)
         ]
-        day = rng.choice(options)
+        days = clear or days
+        working = [d for d in days if self.working_day(d)]
+        day = rng.choice(working if working and rng.random() < 0.9 else days)
         person.planned_exit = day
         person.busy_month = month
         if voluntary:
             reason = _choice(rng, WAVE_REASONS if wave else VOLUNTARY_REASONS)
+        elif person.hourly and month.month == 1:
+            reason = _choice(rng, JANUARY_RELEASES)
         else:
             reason = _choice(rng, INVOLUNTARY_REASONS[person.job.pay_basis])
         self.schedule(day, "exit", person, "voluntary" if voluntary else "involuntary", reason)
@@ -647,8 +910,15 @@ class Careers:
         last = D.month_end(month)
         at_start = {k for k, p in self.active.items() if p.hire <= month}
         moves: dict[str, int] = {d: 0 for d in self.dept_ids}
+        if month == self.freeze[0].replace(day=1):
+            self.plan_support_decline(index)
+        if month == (self.freeze[1] + D.DAY).replace(day=1):
+            # Support hires again, only to replace leavers.
+            count = len(self.dept_people["customer_support"])
+            self.plan["customer_support"][index:] = [count] * (len(self.months) - index)
+            self.budget_plan["customer_support"][index:] = [count] * (len(self.months) - index)
         # 1. Scripted transfers into the AI team.
-        for day, source, raise_ in AI_TRANSFERS:
+        for day, source, raise_ in self.ai_transfers:
             if day.replace(day=1) != month:
                 continue
             pool = [
@@ -672,7 +942,10 @@ class Careers:
             moves["ai_automation"] += 1
         # 2. Transfers between departments of the same fulfilment centre.
         for site in ("north", "south"):
-            if site == "south" and dt.date(2024, 11, 1) <= month <= dt.date(2025, 3, 1):
+            if (
+                site == "south"
+                and self.streak_window[0].replace(day=1) <= month <= self.quarter[-1]
+            ):
                 continue
             if rng.random() > 0.8:
                 continue
@@ -713,41 +986,38 @@ class Careers:
         for p in pool:
             by_segment.setdefault(self.segment(p), []).append(p)
         exits: list[Person] = []
-        wave_protected: set[int] = set()
-        if month in KEY_TEAM_QUITS:
-            exits += self.wave(month, last, by_segment, counts, wave_protected)
+        protected: set[int] = set()
+        key_seg = (SITE_OF[self.story.key_department], "hourly")
         for seg in sorted(counts):
-            site, basis = seg
             people = [p for p in by_segment.get(seg, []) if p.planned_exit is None]
-            rate = QUIT_RATE[site]
-            if site == "south" and month in SOUTH_QUITS:
-                rate = SOUTH_QUITS[month]
-            elif site == "south" and SOUTH_SETTLING[0] <= month <= SOUTH_SETTLING[1]:
-                rate = SOUTH_SETTLING[2]
-            if not (site == "south" and basis == "hourly" and month in KEY_TEAM_QUITS):
-                n = self.quota(("quit", seg), rate * counts[seg])
+            window = self.window_for("quit", seg, month)
+            n = window.draw(rng, month, counts[seg])
+            if seg == key_seg and month in self.key_team_quits:
+                chosen = self.wave(month, last, people, n, protected)
+            else:
                 chosen = _weighted_pick(
                     rng, people, [self.exit_weight(p, month) for p in people], n
                 )
                 for p in chosen:
                     self.plan_exit(p, month, last, True, False)
-                exits += chosen
-            # involuntary
+            window.record(len(chosen))
+            exits += chosen
             people = [
                 p
                 for p in by_segment.get(seg, [])
-                if p.planned_exit is None and p.key not in wave_protected
+                if p.planned_exit is None and p.key not in protected
             ]
             if (
-                site == "south"
-                and basis == "hourly"
-                and STREAK_WINDOW[0] <= month < dt.date(2025, 3, 1)
+                seg == key_seg
+                and self.streak_window[0].replace(day=1) <= month <= self.wave_months[-1]
             ):
                 people = [p for p in people if not p.heavy]
-            n = self.quota(("invol", seg), INVOLUNTARY_RATE[site] * counts[seg])
+            window = self.window_for("dismissal", seg, month)
+            n = window.draw(rng, month, counts[seg])
             chosen = _weighted_pick(rng, people, [self.exit_weight(p, month) for p in people], n)
             for p in chosen:
                 self.plan_exit(p, month, last, False, False)
+            window.record(len(chosen))
             exits += chosen
         for p in exits:
             moves[p.dept] -= 1
@@ -760,8 +1030,8 @@ class Careers:
             if action[0] == "manager_gone" and not self.frozen(action[1].dept, month):
                 moves[action[1].dept] += 1
         # 4. Promotions by quota.
-        expected = PROMOTION_RATE / 12 * sum(self.plan[d][index] for d in self.dept_ids)
-        n = self.quota("promotion", expected)
+        window = self.window_for("promotion", None, month)
+        n = window.draw(rng, month, len(self.active))
         pool = [
             p
             for p in self.active.values()
@@ -773,12 +1043,14 @@ class Careers:
             and D.whole_months(p.last_promotion(month), month) >= 9
             and not (
                 p.heavy
-                and p.site_key == "south"
-                and dt.date(2024, 11, 1) <= month <= dt.date(2025, 2, 1)
+                and p.site_key == key_seg[0]
+                and self.streak_window[0].replace(day=1) <= month <= self.wave_months[-1]
             )
         ]
         weights = [(0.35 if p.heavy else 1.0) * (0.6 if p.job.level == 2 else 1.0) for p in pool]
-        for p in _weighted_pick(rng, pool, weights, n):
+        chosen = _weighted_pick(rng, pool, weights, n)
+        window.record(len(chosen))
+        for p in chosen:
             days = [
                 d
                 for d in self.working_days(month, last)
@@ -786,97 +1058,115 @@ class Careers:
             ]
             p.busy_month = month
             self.schedule(rng.choice(days), "promotion", p)
-        # 5. Hires to the planned headcount.
+        # 5. Hires towards the plan. Each opening takes time to fill: the new person starts
+        # this month, next month or the month after, so headcount trails the plan a little.
         for dept in self.dept_ids:
-            if dept == "customer_support" and month == dt.date(2026, 1, 1):
-                self.plan[dept] = [len(self.dept_people[dept])] * len(self.months)
-            if self.frozen(dept, month) or (dept == "ai_automation" and month < AI_TEAM_START):
-                continue
-            projected = len(self.dept_people[dept]) + moves[dept]
-            need = self.plan[dept][index] - projected
+            pipeline = [d for d in self.pipeline[dept] if d >= month]
+            self.pipeline[dept] = pipeline
+            planned = self.plan[dept][index]
+            need = planned - (len(self.dept_people[dept]) + moves[dept] + len(pipeline))
             before = self.plan[dept][index - 1] if index else self.start_headcount[dept]
-            growth = max(0, self.plan[dept][index] - before)
-            days = self.working_days(month, last)
-            if dept == "ai_automation":
-                days = [d for d in days if d > dt.date(2024, 5, 6)]
+            growth = max(0, planned - before)
             for i in range(max(0, need)):
+                odds = (0.55, 0.38, 0.07) if planned >= 30 else (0.85, 0.15, 0.0)
+                delay = rng.choices((0, 1, 2), odds)[0]
+                target = D.add_months(month, delay)
+                if target > D.END:
+                    target = month
+                first, end = target, D.month_end(target)
+                if dept == "ai_automation":
+                    first = max(first, self.ai_start + D.DAY)
+                if self.frozen(dept, end):
+                    continue
+                if self.frozen(dept, first):
+                    first = self.freeze[1] + D.DAY
+                days = self.start_days(first, end) or self.working_days(first, end)
+                if not days:
+                    continue
                 reason = "new_position" if i < growth else "replacement"
-                self.schedule(rng.choice(days), "hire", dept, reason)
+                day = rng.choice(days)
+                self.schedule(day, "hire", dept, reason)
+                self.pipeline[dept].append(day)
         # 6. The days of the month, in order.
         day = month
         while day <= last:
             self.process_day(day)
             day += D.DAY
-        # 7. Month-end bookkeeping: realized denominators settle the quotas.
+        # 7. Month-end bookkeeping: realized denominators settle the windows.
         rows = [
             (p, p.key in at_start)
             for p in self.persons
             if p.hire <= last and (p.exit is None or p.exit >= month)
         ]
         self.month_rows[month] = rows
-        start_counts: dict[tuple[str, str], float] = {}
+        averages: dict[tuple[str, str], float] = {}
         end_count = 0
         for p, started in rows:
             seg = self.segment(p)
             active_end = p.exit is None or p.exit > last
-            start_counts[seg] = (
-                start_counts.get(seg, 0) + (0.5 if started else 0) + (0.5 if active_end else 0)
-            )
+            averages[seg] = averages.get(seg, 0) + 0.5 * started + 0.5 * active_end
             end_count += active_end
-        for seg, count in counts.items():
-            site, basis = seg
-            rate = QUIT_RATE[site]
-            if site == "south" and month in SOUTH_QUITS:
-                rate = SOUTH_QUITS[month]
-            elif site == "south" and SOUTH_SETTLING[0] <= month <= SOUTH_SETTLING[1]:
-                rate = SOUTH_SETTLING[2]
-            realized = start_counts.get(seg, 0.0)
-            self.settle(("quit", seg), rate * count, rate * realized)
-            self.settle(
-                ("invol", seg), INVOLUNTARY_RATE[site] * count, INVOLUNTARY_RATE[site] * realized
+        for seg in counts:
+            for kind in ("quit", "dismissal"):
+                self.window_for(kind, seg, month).settle(averages.get(seg, 0.0))
+        self.window_for("promotion", None, month).settle(end_count)
+        for seg in counts:
+            self.realized.setdefault(seg, {})[month] = averages.get(seg, 0.0)
+        self.realized.setdefault("promotion", {})[month] = float(end_count)
+
+    def plan_support_decline(self, index: int) -> None:
+        """Finance's 2025 plan for support under the freeze: leavers at the scenario's office
+        rates, plus the scheduled moves into the AI team."""
+        rate = self.quit_rate["support"] + self.dismissal_rate["support"]
+        count = len(self.dept_people["customer_support"])
+        for m in range(index, len(self.months)):
+            month = self.months[m]
+            if month > self.freeze[1]:
+                break
+            moves = sum(
+                1
+                for d, src, _ in self.ai_transfers
+                if src == "customer_support" and self.freeze[0] <= d <= D.month_end(month)
             )
-        self.settle("promotion", expected, PROMOTION_RATE / 12 * end_count)
+            planned = round(count * (1 - rate) ** (m - index + 1)) - moves
+            self.plan["customer_support"][m] = planned
+            self.budget_plan["customer_support"][m] = planned
 
     def frozen(self, dept: str, day: dt.date) -> bool:
-        return dept == "customer_support" and SUPPORT_FREEZE[0] <= day <= SUPPORT_FREEZE[1]
+        return dept == "customer_support" and self.freeze[0] <= day <= self.freeze[1]
 
     def wave(
-        self,
-        month: dt.date,
-        last: dt.date,
-        by_segment: dict[tuple[str, str], list[Person]],
-        counts: dict[tuple[str, str], int],
-        protected: set[int],
+        self, month: dt.date, last: dt.date, people: list[Person], total: int, protected: set[int]
     ) -> list[Person]:
-        """South's resignations in Q1 2025, concentrated in employee 4012's team and in the
-        group with long overtime streaks and no promotion in 24 months (the streak group)."""
+        """South's resignations in the wave quarter, concentrated in the key person's team and
+        in the streak group (long overtime streaks, no promotion in 24 months)."""
         rng = self.rng
-        seg = ("south", "hourly")
-        people = [p for p in by_segment.get(seg, []) if p.planned_exit is None]
-        total = self.quota(("quit", seg), SOUTH_QUITS[month] * counts[seg])
-        in_window = month in WAVE_MONTHS
-        # The streak group at month end: South hourly, heavy overtime, 24+ months since a
-        # promotion. Only those at 25+ months on the 1st may leave as members.
+        in_window = month in self.wave_months
+        need_months = self.streak_months
+        # The streak group at month end: the key site's hourly heavy-overtime workers with
+        # 24+ months since a promotion. Only those already at 25+ months on the 1st may leave
+        # as members, so their membership holds whatever the exit date.
         group = [
             p
             for p in self.active.values()
-            if p.site_key == "south"
+            if p.site_key == SITE_OF[self.story.key_department]
             and p.hourly
             and p.heavy
             and p.hire < month
-            and self.msp(p, last) >= 24
+            and self.msp(p, last) >= need_months
         ]
         protected.update(p.key for p in group)
-        safe = {p.key for p in group if self.msp(p, month) >= 25}
+        group_keys = {p.key for p in group}
+        safe = {p.key for p in group if self.msp(p, month) >= need_months + 1}
         group_quits = 0
         if in_window:
-            group_quits = self.quota(
-                "streak_group", STREAK_GROUP_RATE * len(group) / (1 + STREAK_GROUP_RATE / 2)
-            )
+            expected = self.streak_rate * len(group) / (1 + self.streak_rate / 2)
+            group_quits = math.floor(expected + self.streak_carry + 0.5)
+            self.streak_carry += expected - group_quits
         team = [p for p in people if p.team is not None and p.team.pinned is not None]
         team_safe = [p for p in team if p.key in safe]
-        team_other = [p for p in team if p.key not in {g.key for g in group}]
-        want = KEY_TEAM_QUITS[month]
+        team_other = [p for p in team if p.key not in group_keys]
+        want = self.key_team_quits[month]
         chosen: list[Person] = []
         if in_window:
             from_group = min(
@@ -885,12 +1175,9 @@ class Careers:
             chosen += rng.sample(team_safe, from_group)
             chosen += rng.sample(team_other, min(len(team_other), want - from_group))
             others = [p for p in people if p.key in safe and p not in chosen and p not in team]
-            more = max(0, group_quits - from_group)
-            chosen += rng.sample(others, min(len(others), more))
+            chosen += rng.sample(others, min(len(others), max(0, group_quits - from_group)))
             outside = [
-                p
-                for p in people
-                if p.key not in {g.key for g in group} and p not in chosen and p not in team
+                p for p in people if p.key not in group_keys and p not in chosen and p not in team
             ]
         else:
             chosen += rng.sample(team, min(len(team), want))
@@ -959,7 +1246,7 @@ class Careers:
         job = job_at(family, level)
         assert job is not None
         person = self.new_person(day, dept, job, "ic")
-        self.join_team(person, day)
+        self.join_team(person)
         person.heavy = person.hourly and self.rng.random() < self.heavy_share(person)
         person.pattern = self.rng.randrange(3)
         self.start(person, day, reason)
@@ -967,18 +1254,17 @@ class Careers:
     def do_promotion(self, day: dt.date, person: Person) -> None:
         job = job_at(person.job.family, person.job.level + 1)
         assert job is not None
-        old = person.pay[-1][2] or person.pay[-1][3]
+        old = person.base_pay()
+        rate = self.toward_band(person, job, day, *PROMOTION_RAISE)
+        amount = self.raised(person, rate)
         person.job = job
-        amount = self.raised(person, self.rng.uniform(0.07, 0.12))
-        if not person.hourly:
-            amount = max(amount, _round_salary(job.pay * inflation(day.year) * 0.94))
         assert amount > old
         person.promotions.append(day)
         self.set_state(person, day)
         self.set_pay(person, day, amount, "promotion")
         self.add_event(person, day, "promotion", "career_progression")
 
-    def move(self, person: Person, day: dt.date, dept: str, job: Job, role: str = "ic") -> None:
+    def move(self, person: Person, dept: str, job: Job, role: str = "ic") -> None:
         if person.team is not None:
             person.team.members.remove(person)
             person.team = None
@@ -986,32 +1272,35 @@ class Careers:
         person.dept, person.job, person.role = dept, job, role
         self.dept_people[dept][person.key] = person
         if role == "ic":
-            self.join_team(person, day)
+            self.join_team(person)
 
     def do_transfer(self, day: dt.date, person: Person, dept: str) -> None:
-        self.move(person, day, dept, person.job)
+        self.move(person, dept, person.job)
         self.set_state(person, day)
         self.add_event(person, day, "transfer", "internal_move")
 
     def do_ai_transfer(
-        self, day: dt.date, person: Person, raise_: float, source: str, first: bool
+        self, day: dt.date, person: Person, raise_: float | None, source: str, first: bool
     ) -> None:
         if first:
             job = JOBS["head_of_ai_automation_5"]
-            self.move(person, day, "ai_automation", job, "head")
+        elif source == "customer_support":
+            job = JOBS["ai_operations_specialist_1"]
+        elif source == "technology":
+            job = JOBS["senior_ai_engineer_3"]
+        else:
+            job = JOBS["ai_automation_engineer_2"]
+        if raise_ is None:
+            raise_ = self.toward_band(person, job, day, 0.04, 0.20)
+        amount = self.raised(person, raise_)
+        if first:
+            self.move(person, "ai_automation", job, "head")
             self.heads["ai_automation"] = person
             self.teams["ai_automation"].append(Team("ai_automation", person))
         else:
-            job = JOBS[
-                "ai_operations_specialist_1"
-                if source == "customer_support"
-                else "senior_ai_engineer_3"
-                if person.job.level == 3
-                else "ai_automation_engineer_2"
-            ]
-            self.move(person, day, "ai_automation", job)
+            self.move(person, "ai_automation", job)
         self.set_state(person, day)
-        self.set_pay(person, day, self.raised(person, raise_), "transfer")
+        self.set_pay(person, day, amount, "transfer")
         self.add_event(person, day, "transfer", "ai_team_staffing")
 
     def do_exit(self, day: dt.date, person: Person, kind: str, reason: str) -> None:
@@ -1031,7 +1320,7 @@ class Careers:
     def reviews(self, day: dt.date) -> None:
         """The yearly pay review on 1 April: one salary_adjustment per person employed since
         60 days before, 0% raises included (#40), calibrated so the year's average realized
-        change is the salary budget."""
+        change is the scenario's salary budget."""
         people = [
             p
             for p in self.active.values()
@@ -1046,7 +1335,7 @@ class Careers:
                 pct_e4(p.annualized(), self.annualized_after(p, r)) / 10000
                 for p, r in zip(people, rates, strict=True)
             ]
-            gap = SALARY_BUDGET - sum(realized) / len(realized)
+            gap = self.salary_budget - sum(realized) / len(realized)
             if abs(gap) < 0.00002:
                 break
             rates = [r + gap if r > 0 else r for r in rates]

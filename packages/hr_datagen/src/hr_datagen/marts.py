@@ -11,6 +11,7 @@ numbers pass and the marts' don't at G5, the difference is in the pipeline.
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -140,6 +141,69 @@ def write_employee_month(daily: Daily, path: Path) -> None:
                     leave.get((index, "unpaid"), 0),
                 )
                 out.write(",".join(_value(v) for v in row) + "\n")
+
+
+def pay_at(person: Person, day: dt.date) -> tuple[int | None, int | None]:
+    """(hourly rate, annual salary) in cents on a day."""
+    for start, end, hourly, salary, _ in person.pay:
+        if start <= day and (end is None or end >= day):
+            return hourly, salary
+    raise ValueError(f"no pay for {person.employee_id} on {day}")
+
+
+@dataclass
+class MonthCost:
+    """A department's month by spec/schema.yml's pay_cost_usd rule, placed by month-end
+    department: cost (cents), base pay part, hourly workers' base pay, people at month end."""
+
+    cost: float = 0.0
+    base: float = 0.0
+    hourly_base: float = 0.0
+    heads: int = 0
+
+
+def month_costs(daily: Daily) -> dict[tuple[str, dt.date], MonthCost]:
+    """Pay cost per department and month: each employed day's yearly base pay / 365, less one
+    working day's pay (/ 260) per unpaid leave day, plus hourly overtime at 1.5 times the rate
+    (none on a day with a missing clock-out)."""
+    result: dict[tuple[str, dt.date], MonthCost] = {}
+    for p in daily.people:
+        cal = daily.cal[p.key]
+        last_day = min(p.exit or D.END, D.END)
+        extra: dict[dt.date, float] = {}
+        for o, units in cal.overtime.items():
+            if o in cal.missing:
+                continue
+            day = dt.date.fromordinal(o)
+            hourly, _ = pay_at(p, day)
+            if hourly is not None:
+                month = day.replace(day=1)
+                extra[month] = extra.get(month, 0.0) + units * UNIT * hourly * 1.5
+        for o, kind in cal.leave.items():
+            if kind == "unpaid":
+                day = dt.date.fromordinal(o)
+                month = day.replace(day=1)
+                extra[month] = extra.get(month, 0.0) - annualized_at(p, day) / 260
+        for month in D.months(max(p.hire, D.START), last_day):
+            first, last = max(month, p.hire), min(D.month_end(month), last_day)
+            base = hourly_base = 0.0
+            for start, end, hourly, salary, _ in p.pay:
+                a, b = max(start, first), min(end or D.END, last)
+                if a > b:
+                    continue
+                amount = (
+                    (hourly * 2080 if hourly is not None else salary) * ((b - a).days + 1) / 365
+                )
+                base += amount
+                if hourly is not None:
+                    hourly_base += amount
+            dept = period_at(p, last)[2]
+            cost = result.setdefault((dept, month), MonthCost())
+            cost.base += base
+            cost.hourly_base += hourly_base
+            cost.cost += base + extra.get(month, 0.0)
+            cost.heads += p.exit is None or p.exit >= D.month_end(month)
+    return result
 
 
 def lifecycle_rows(person: Person) -> list[tuple[Any, ...]]:

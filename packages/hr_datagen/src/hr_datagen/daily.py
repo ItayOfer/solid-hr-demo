@@ -1,18 +1,22 @@
-"""Daily life from 1 January 2023: leave, rosters, clock punches and overtime (P2-T2).
+"""Daily life from 1 January 2023: rosters, leave, clock punches and overtime (P2-T2).
 
-Works on the careers simulated by hr_datagen.people. Every rate the daily data carries is
-planted by quota on the exact denominators the marts will use:
+Works on the careers simulated by hr_datagen.people. Each rate the daily data carries is planted
+exactly over its window on the denominators the marts will use, then spread over weeks, months
+and days with seasons and seeded noise, so single weeks and months vary:
 
-- sick leave: person-weeks with a sick day, by week, with winter higher than summer, so the
-  illness absence rate at the rostered sites is 2.4% over the whole history;
-- unpaid leave: added to hourly person-weeks without sick leave until the absence rate of hourly
-  workers at North and South is 3.3%;
-- missing clock-outs: 0.8% of clocked-in days, 6% at South from 10 March to 20 April 2025;
-- overtime: hours per worker-week per site and month, exactly as planned; workers with heavy
-  overtime (and no AI planner yet) work overtime every week they work, so their streaks hold.
+- sick leave: person-weeks with a sick day, winter higher than summer, with flu waves, so the
+  illness absence rate at the rostered sites over the whole history is the scenario's;
+- unpaid leave: added to hourly person-weeks without sick leave until the absence rate of
+  hourly workers at North and South is the scenario's;
+- missing clock-outs: the scenario's baseline, exactly over South's 2024, scattered elsewhere,
+  and its post-replacement level over the weeks after South's clocks change;
+- overtime: hours per worker-week exactly over January to October and over each planted peak,
+  varying by month and week; heavy-overtime workers on manual rosters work overtime every week
+  they work, so their streaks hold.
 
-Everyone at North, South and support is rostered on every working day they are not on vacation
-or unpaid leave (#41); head-office staff have no shifts and no punches. Salaried staff never
+The fulfilment centres run seven days a week: hourly workers have five rotating days a week, six
+in some peak weeks. Support and site managers work Monday to Friday. Everyone at North, South and
+support is rostered (#41); head-office staff have no shifts and no punches. Salaried staff never
 clock more than their scheduled hours, so they log no overtime.
 """
 
@@ -26,7 +30,7 @@ from pathlib import Path
 
 from hr_datagen import dates as D
 from hr_datagen.org import JOBS
-from hr_datagen.people import SITE_OF, STREAK_WINDOW, Careers, Person
+from hr_datagen.people import SITE_OF, Careers, Person
 
 START_ORD = D.START.toordinal()
 END_ORD = D.END.toordinal()
@@ -34,18 +38,18 @@ MON0 = dt.date(2022, 12, 26).toordinal()  # week 0; week 1 starts on 2 January 2
 SITES = ("head_office", "north", "south", "support")
 SITE_CODE = {s: i for i, s in enumerate(SITES)}
 NORTH, SOUTH, SUPPORT = 1, 2, 3
-PLANNER_LIVE = {NORTH: dt.date(2024, 7, 1).toordinal(), SOUTH: dt.date(2025, 6, 2).toordinal()}
-CLOCKS_REPLACED = dt.date(2025, 3, 10).toordinal()
-WRINKLE = (dt.date(2025, 3, 10).toordinal(), dt.date(2025, 4, 20).toordinal())
-WINDOW = (STREAK_WINDOW[0].toordinal(), STREAK_WINDOW[1].toordinal())
 
-ILLNESS_RATE = 0.024  # illness_absence_rate_weekly
-ABSENCE_RATE = 0.033  # absence_rate_weekly
-MISSING_RATE = 0.008
-MISSING_RATE_WRINKLE = 0.06
 UNIT = 0.05  # overtime is planted in 3-minute units
 MAX_UNITS_PER_DAY = 68  # 3.4 hours: a late shift still ends before midnight
 HEAVY_FLOOR = 30  # 1.5 hours: a heavy worker's overtime week always counts as one
+# The generator's choices for the peaks the scenario plants no fact for.
+OTHER_PEAKS = {(NORTH, 2025): 4.4, (NORTH, 2026): 4.3, (SOUTH, 2026): 4.5}
+# January to October overtime level by site and period, and by month (January's hangover, the
+# build-up to the peak); scaled so the whole period lands on the scenario's rate.
+OT_SEASON = (0.82, 0.86, 0.95, 0.97, 1.0, 1.03, 1.0, 1.04, 1.08, 1.2)
+SICK_SEASON_AMPLITUDE = 0.2713  # winter about 1.66 times summer
+# Days off for rotating rosters (Monday 0): a pair per week, rotating every two weeks.
+OFF_PAIRS = ((5, 6), (6, 0), (0, 1), (1, 2), (2, 3), (3, 4), (4, 5))
 
 # Shift patterns: (start, end) in minutes after midnight, 30-minute unpaid break, 8 paid hours.
 PATTERNS = {
@@ -71,25 +75,21 @@ def month_index(day: dt.date) -> int:
     return (day.year - 2023) * 12 + day.month - 1
 
 
-def overtime_target(site: int, month: dt.date) -> float:
-    """Average weekly overtime per hourly worker planned for a site and month, before scaling
-    January to October to the rate's target. November and December are the planted peaks."""
-    if month.month >= 11:
-        return {
-            (NORTH, 2023): 7.5,
-            (SOUTH, 2023): 7.5,
-            (NORTH, 2024): 4.5,
-            (SOUTH, 2024): 9.5,
-            (NORTH, 2025): 4.4,
-            (SOUTH, 2025): 4.8,
-            (NORTH, 2026): 4.3,
-            (SOUTH, 2026): 4.5,
-        }[(site, month.year)]
-    if site == NORTH:
-        return 3.85 if month < dt.date(2024, 7, 1) else 3.5
-    if month < dt.date(2024, 7, 1):
-        return 3.8
-    return 4.0 if month < dt.date(2025, 6, 1) else 3.55
+def split(rng: random.Random, total: int, weights: list[float]) -> list[int]:
+    """Exactly `total`, spread over the weights with binomial draws (a multinomial)."""
+    result, left, mass = [], total, sum(weights)
+    for i, w in enumerate(weights):
+        if i == len(weights) - 1 or mass <= 0:
+            result.append(left)
+            left = 0
+            continue
+        share = min(1.0, max(0.0, w / mass))
+        n = rng.binomialvariate(left, share) if left else 0
+        result.append(n)
+        left -= n
+        mass -= w
+    result += [0] * (len(weights) - len(result))
+    return result
 
 
 @dataclass
@@ -100,9 +100,21 @@ class Calendar:
     d1: int
     site: bytearray
     hourly: bytearray
-    leave: dict[int, str] = field(default_factory=dict)
+    duty: bytearray
+    leave: dict[int, str] = field(default_factory=dict)  # working days of approved leave
+    blocked: set[int] = field(default_factory=set)  # every day inside an approved request
     missing: set[int] = field(default_factory=set)
     overtime: dict[int, int] = field(default_factory=dict)  # day -> 3-minute units
+    requests: list[LeaveRequest] = field(default_factory=list)
+
+    def on_duty(self, o: int) -> bool:
+        return self.d0 <= o <= self.d1 and self.duty[o - self.d0] == 1
+
+    def shift(self, o: int) -> bool:
+        return self.on_duty(o) and (o not in self.blocked or self.leave.get(o) == "sick")
+
+    def worked(self, o: int) -> bool:
+        return self.on_duty(o) and o not in self.blocked
 
 
 @dataclass
@@ -119,21 +131,20 @@ class LeaveRequest:
 class Daily:
     def __init__(self, careers: Careers, seed: int) -> None:
         self.careers = careers
+        self.story = careers.story
         self.seed = seed
         self.rng = random.Random(f"{seed}:daily")
+        self.noise = random.Random(f"{seed}:daily-seasons")
         self.holidays = {d.toordinal() for d in careers.holidays}
+        days = [dt.date.fromordinal(o) for o in range(START_ORD, END_ORD + 1)]
+        self.weekday = bytes(d.weekday() for d in days)
         self.work = bytearray(
-            1 if (dt.date.fromordinal(o).weekday() < 5 and o not in self.holidays) else 0
-            for o in range(START_ORD, END_ORD + 1)
+            1 if d.weekday() < 5 and d.toordinal() not in self.holidays else 0 for d in days
         )
         self.peak = bytearray(
-            1
-            if (dt.date.fromordinal(o).month == 12)
-            or (dt.date.fromordinal(o).month == 11 and dt.date.fromordinal(o).day >= 15)
-            else 0
-            for o in range(START_ORD, END_ORD + 1)
+            1 if d.month == 12 or (d.month == 11 and d.day >= 15) else 0 for d in days
         )
-        self.month_of = [month_index(dt.date.fromordinal(o)) for o in range(START_ORD, END_ORD + 1)]
+        self.month_of = [month_index(d) for d in days]
         self.people = [p for p in careers.persons if p.exit is None or p.exit >= D.START]
         self.cal: dict[int, Calendar] = {}
         self.requests: list[LeaveRequest] = []
@@ -141,8 +152,40 @@ class Daily:
         self.pw_group: dict[tuple[int, int], str] = {}
         self.marked: dict[str, set[tuple[int, int]]] = {"sick": set(), "unpaid": set()}
         self.by_key = {p.key: p for p in self.people}
+        self._story_values()
 
-    # --- calendars ---------------------------------------------------------------------------
+    def _story_values(self) -> None:
+        s = self.story
+        self.planner = {
+            NORTH: s.event("north_planner_live").toordinal(),
+            SOUTH: s.event("south_planner_live").toordinal(),
+        }
+        assert s.events["north_planner_live"]["site"] == "north"
+        assert s.events["south_planner_live"]["site"] == "south"
+        assert s.events["south_clocks_replaced"]["site"] == "south"
+        self.clocks_replaced = s.event("south_clocks_replaced").toordinal()
+        first, last = s.window("south_missing_clock_out_after_replacement", "work_date")
+        assert first == s.event("south_clocks_replaced")
+        self.wrinkle = (first.toordinal(), last.toordinal())
+        self.wrinkle_rate = s.fact("south_missing_clock_out_after_replacement")
+        self.missing_rate = s.fact("south_missing_clock_out_baseline_2024")
+        first, last = s.window("south_missing_clock_out_baseline_2024", "work_date")
+        self.missing_window = (first.toordinal(), last.toordinal())
+        self.illness_rate = s.rates["illness_absence_rate_weekly"]
+        self.absence_rate = s.rates["absence_rate_weekly"]
+        self.overtime_rate = s.rates["overtime_hours_weekly"]
+        self.peaks = dict(OTHER_PEAKS)
+        for fact in s.scenario["planted_facts"]:
+            if fact["metric"] != "avg_weekly_overtime_hours":
+                continue
+            months = s.months(fact["id"])
+            assert [m.month for m in months] == [11, 12], fact["id"]
+            self.peaks[(SITE_CODE[fact["filters"]["site_id"]], months[0].year)] = fact["target"]
+        self.key_site = SITE_CODE[SITE_OF[s.key_department]]
+        first, last = self.careers.streak_window
+        self.window = (first.toordinal(), last.toordinal())
+
+    # --- calendars and rosters ---------------------------------------------------------------
 
     def build_calendars(self) -> None:
         for p in self.people:
@@ -159,18 +202,47 @@ class Daily:
                 flag = 1 if JOBS[job_id].pay_basis == "hourly" else 0
                 site[a - d0 : b - d0 + 1] = bytes([code]) * (b - a + 1)
                 hourly[a - d0 : b - d0 + 1] = bytes([flag]) * (b - a + 1)
-            cal = Calendar(d0, d1, site, hourly)
+            cal = Calendar(d0, d1, site, hourly, self.roster(p, d0, d1, site, hourly))
             self.cal[p.key] = cal
             for o in range(d0, d1 + 1):
-                if not self.work[o - START_ORD]:
+                i = o - d0
+                if site[i] == 0:
+                    if not self.work[o - START_ORD]:
+                        continue
+                    group = "o"
+                elif cal.duty[i]:
+                    group = "h" if hourly[i] and site[i] != SUPPORT else "r"
+                else:
                     continue
                 w = week_of(o)
-                if (p.key, w) in self.pw_group:
-                    continue
-                code = site[o - d0]
-                group = "o" if code == 0 else ("h" if hourly[o - d0] and code != SUPPORT else "r")
-                self.pw_group[(p.key, w)] = group
-                self.weeks[group].setdefault(w, []).append(p.key)
+                if (p.key, w) not in self.pw_group:
+                    self.pw_group[(p.key, w)] = group
+                    self.weeks[group].setdefault(w, []).append(p.key)
+
+    def roster(self, p: Person, d0: int, d1: int, site: bytearray, hourly: bytearray) -> bytearray:
+        """The days a person is on duty at a rostered site, holidays excepted. Hourly workers at
+        the fulfilment centres rotate two days off a week; in the peak some work six days."""
+        rng = random.Random(f"{self.seed}:roster:{p.key}")
+        offset = rng.randrange(7)
+        six_days: dict[int, bool] = {}
+        duty = bytearray(d1 - d0 + 1)
+        for o in range(d0, d1 + 1):
+            i = o - d0
+            if site[i] == 0 or o in self.holidays:
+                continue
+            day = self.weekday[o - START_ORD]
+            if hourly[i] and site[i] != SUPPORT:
+                w = week_of(o)
+                off = OFF_PAIRS[(offset + w // 2) % 7]
+                if self.peak[o - START_ORD]:
+                    if w not in six_days:
+                        six_days[w] = rng.random() < 0.5
+                    if six_days[w]:
+                        off = off[:1]
+                duty[i] = day not in off
+            else:
+                duty[i] = day < 5
+        return duty
 
     def group_of_day(self, cal: Calendar, o: int) -> str:
         code = cal.site[o - cal.d0]
@@ -183,13 +255,15 @@ class Daily:
         a week and takes no vacation."""
         return (
             p.heavy
-            and WINDOW[0] <= o <= WINDOW[1]
-            and cal.site[o - cal.d0] == SOUTH
+            and self.window[0] <= o <= self.window[1]
+            and cal.site[o - cal.d0] == self.key_site
             and cal.hourly[o - cal.d0] == 1
         )
 
     def free(self, p: Person, cal: Calendar, o: int, kind: str) -> bool:
-        if o < cal.d0 or o > cal.d1 or not self.work[o - START_ORD] or o in cal.leave:
+        if o < cal.d0 or o > cal.d1 or not self.work[o - START_ORD]:
+            return False
+        if o in cal.leave or o in cal.blocked:
             return False
         if p.streak_protect and p.exit is not None and o >= p.exit.toordinal() - 49:
             return False
@@ -200,21 +274,19 @@ class Daily:
                 return False
         return True
 
-    def keeps_two_days(self, p: Person, cal: Calendar, days: list[int]) -> bool:
-        """In the streak window, each week touched keeps two working days without leave."""
+    def keeps_two_days(self, p: Person, cal: Calendar, start: int, end: int) -> bool:
+        """In the streak window, each week a request touches keeps two days on duty."""
         if not p.heavy:
             return True
-        taken = set(days)
-        for w in {week_of(o) for o in days if self.in_window(p, cal, o)}:
+        for w in range(week_of(start), week_of(end) + 1):
             monday = MON0 + 7 * w
-            left = [
-                o
+            if not any(
+                self.in_window(p, cal, o)
                 for o in range(monday, monday + 7)
                 if cal.d0 <= o <= cal.d1
-                and self.work[o - START_ORD]
-                and o not in cal.leave
-                and o not in taken
-            ]
+            ):
+                continue
+            left = [o for o in range(monday, monday + 7) if cal.worked(o) and not start <= o <= end]
             if len(left) < 2:
                 return False
         return True
@@ -222,9 +294,12 @@ class Daily:
     def take(self, p: Person, cal: Calendar, kind: str, days: list[int], requested: int) -> None:
         for o in days:
             cal.leave[o] = kind
-        self.requests.append(
-            LeaveRequest(p.employee_id, kind, days[0], days[-1], len(days), "approved", requested)
+        cal.blocked.update(range(days[0], days[-1] + 1))
+        request = LeaveRequest(
+            p.employee_id, kind, days[0], days[-1], len(days), "approved", requested
         )
+        cal.requests.append(request)
+        self.requests.append(request)
 
     def run_of(self, p: Person, cal: Calendar, start: int, length: int, kind: str) -> list[int]:
         """Up to `length` consecutive working days from `start` that are free for `kind`."""
@@ -234,7 +309,7 @@ class Daily:
                 if not self.free(p, cal, o, kind):
                     break
                 days.append(o)
-            elif o in cal.leave:
+            elif o in cal.blocked:
                 break
             o += 1
         return days
@@ -254,26 +329,23 @@ class Daily:
                 entitlement = 10 if tenure < 1 else (13 if tenure < 5 else 15)
                 total = round(entitlement * (ye - ys + 1) / 365 * rng.uniform(0.85, 1.0))
                 blocks = []
-                if total >= 5:
+                if total >= 10 and rng.random() < 0.3:
+                    blocks.append(10)
+                    total -= 10
+                while total >= 5 and len(blocks) < 2:
                     blocks.append(5)
                     total -= 5
-                    if total >= 5 and rng.random() < 0.5:
-                        blocks.append(5)
-                        total -= 5
                 while total > 0:
                     size = min(total, rng.choice((1, 1, 2, 2, 3)))
                     blocks.append(size)
                     total -= size
                 for size in blocks:
                     for _ in range(40):
-                        if size == 5:
+                        if size >= 5:
                             start = MON0 + 7 * week_of(rng.randint(ys, ye))
-                            days = [
-                                o
-                                for o in range(start, start + 5)
-                                if ys <= o <= ye and self.work[o - START_ORD]
-                            ]
-                            if len(days) < 3 or not all(
+                            span = range(start, start + (5 if size == 5 else 12))
+                            days = [o for o in span if ys <= o <= ye and self.work[o - START_ORD]]
+                            if len(days) < size - 2 or not all(
                                 self.free(p, cal, o, "vacation") for o in days
                             ):
                                 continue
@@ -284,23 +356,42 @@ class Daily:
                                 continue
                         requested = max(days[0] - rng.randint(10, 70), p.hire.toordinal())
                         self.take(p, cal, "vacation", days, requested)
-                        if rng.random() < 0.06:
-                            self.refused(p, cal, ys, ye)
                         break
 
-    def refused(self, p: Person, cal: Calendar, ys: int, ye: int) -> None:
-        """A vacation request that was rejected or cancelled: no leave taken."""
+    def refused(self) -> None:
+        """Vacation requests that were rejected or cancelled: spans clear of approved leave,
+        with their working days counted as for approved ones. No leave is taken."""
         rng = self.rng
-        start = rng.randint(ys, ye)
-        days = [o for o in range(start, min(start + 7, ye + 1)) if self.work[o - START_ORD]]
-        days = [o for o in days if o not in cal.leave][: rng.randint(1, 5)]
-        if not days:
-            return
-        status = "rejected" if rng.random() < 0.6 else "cancelled"
-        requested = max(days[0] - rng.randint(10, 60), p.hire.toordinal())
-        self.requests.append(
-            LeaveRequest(p.employee_id, "vacation", days[0], days[-1], len(days), status, requested)
-        )
+        for p in self.people:
+            cal = self.cal[p.key]
+            for _ in [r for r in cal.requests if r.leave_type == "vacation"]:
+                if rng.random() >= 0.06:
+                    continue
+                for _ in range(20):
+                    start = rng.randint(cal.d0, cal.d1)
+                    days = []
+                    o = start
+                    size = rng.randint(1, 5)
+                    while len(days) < size and o <= cal.d1 and o not in cal.blocked:
+                        if self.work[o - START_ORD]:
+                            days.append(o)
+                        o += 1
+                    if len(days) < size or not self.work[start - START_ORD]:
+                        continue
+                    status = "rejected" if rng.random() < 0.6 else "cancelled"
+                    requested = max(days[0] - rng.randint(10, 60), p.hire.toordinal())
+                    self.requests.append(
+                        LeaveRequest(
+                            p.employee_id,
+                            "vacation",
+                            days[0],
+                            days[-1],
+                            len(days),
+                            status,
+                            requested,
+                        )
+                    )
+                    break
 
     # --- sick and unpaid leave by quota ------------------------------------------------------
 
@@ -308,7 +399,15 @@ class Daily:
     def season(w: int) -> float:
         """Winter runs higher than summer (sick_days_winter / sick_days_summer facts)."""
         month = dt.date.fromordinal(MON0 + 7 * w).month
-        return 1 + 0.2713 * math.cos(2 * math.pi * (month - 1) / 12)
+        return 1 + SICK_SEASON_AMPLITUDE * math.cos(2 * math.pi * (month - 1) / 12)
+
+    def flu_waves(self, weeks: list[int]) -> dict[int, float]:
+        """A slowly moving week-to-week factor: some weeks bring a wave of illness."""
+        level, result = 0.0, {}
+        for w in weeks:
+            level = 0.6 * level + 0.4 * self.noise.gauss(0, 0.3)
+            result[w] = math.exp(level)
+        return result
 
     def mark(self, kind: str, key: int, days: list[int]) -> None:
         for o in days:
@@ -316,25 +415,24 @@ class Daily:
 
     def sick_leave(self) -> None:
         rng = self.rng
-        base = {"h": 1.12, "r": 0.80, "o": 1.0}
-        weeks = sorted({w for g in ("h", "r") for w in self.weeks[g] if w >= 1})
-        rostered = sum(len(self.weeks[g].get(w, [])) for g in ("h", "r") for w in weeks)
-        weighted = sum(
-            base[g] * self.season(w) * len(self.weeks[g].get(w, []))
-            for g in ("h", "r")
+        base = {"h": 1.12, "r": 0.80, "o": 0.75}
+        weeks = sorted({w for g in self.weeks for w in self.weeks[g] if w >= 1})
+        waves = self.flu_waves(weeks)
+        weight = {
+            (g, w): base[g] * self.season(w) * waves[w] * len(self.weeks[g].get(w, []))
+            for g in ("h", "r", "o")
             for w in weeks
-        )
-        scale = {"h": ILLNESS_RATE * rostered / weighted, "o": 0.0185}
-        scale["r"] = scale["h"]
+        }
+        rostered = sum(len(self.weeks[g].get(w, [])) for g in ("h", "r") for w in weeks)
+        total = round(self.illness_rate * rostered)
+        scale = total / sum(weight[(g, w)] for g in ("h", "r") for w in weeks)
         lengths = (1, 2, 3, 4, 5, 6, 7, 8, 10)
         length_weights = (22, 26, 26, 14, 6, 2, 2, 1, 1)
         carry = {"h": 0.0, "r": 0.0, "o": 0.0}
-        for w in sorted({w for g in self.weeks for w in self.weeks[g] if w >= 1}):
+        for w in weeks:
             for g in ("h", "r", "o"):
                 keys = self.weeks[g].get(w, [])
-                expected = base[g] * scale[g] * self.season(w) * len(keys)
-                if g == "o":
-                    expected = scale["o"] * self.season(w) * len(keys)
+                expected = weight[(g, w)] * scale
                 want = math.floor(expected + carry[g] + 0.5)
                 carry[g] += expected - want
                 already = sum(1 for k in keys if (k, w) in self.marked["sick"])
@@ -351,6 +449,8 @@ class Daily:
                         for o in range(monday, monday + 5)
                         if self.free(p, cal, o, "sick") and self.group_of_day(cal, o) == g
                     ]
+                    on_duty = [o for o in starts if cal.on_duty(o)]
+                    starts = on_duty or starts
                     if not starts:
                         continue
                     length = rng.choices(lengths, length_weights)[0]
@@ -358,29 +458,88 @@ class Daily:
                         # A short spell starts early enough to end within its week.
                         starts = starts[: len(starts) - length + 1]
                     days = self.run_of(p, cal, rng.choice(starts), length, "sick")
-                    if not days or not self.keeps_two_days(p, cal, days):
+                    if not days or not self.keeps_two_days(p, cal, days[0], days[-1]):
                         days = days[:1]
-                        if not days or not self.keeps_two_days(p, cal, days):
+                        if not days or not self.keeps_two_days(p, cal, days[0], days[-1]):
                             continue
                     requested = min(days[0] + rng.choice((0, 0, 0, 1, 1, 2)), END_ORD)
                     self.take(p, cal, "sick", days, requested)
                     self.mark("sick", key, days)
                     need -= 1
 
+    def sick_days(self) -> None:
+        """Land each sick-days fact exactly over its months: lengthen or shorten sick spells
+        within their week, so the person-weeks off sick (the illness rate) stay as planted."""
+        rng = self.rng
+        for fact in self.story.scenario["planted_facts"]:
+            if fact["metric"] != "sick_days_per_employee_month":
+                continue
+            assert set(fact["filters"]) == {"month_start_date"}, fact["id"]
+            months = self.story.months(fact["id"])
+            first = months[0].toordinal()
+            last = D.month_end(months[-1]).toordinal()
+            rows = sum(
+                1
+                for p in self.people
+                for m in months
+                if self.cal[p.key].d0 <= D.month_end(m).toordinal()
+                and self.cal[p.key].d1 >= m.toordinal()
+            )
+            spells = [
+                (p, r)
+                for p in self.people
+                for r in self.cal[p.key].requests
+                if r.leave_type == "sick" and first <= r.start and r.end <= last
+            ]
+            rng.shuffle(spells)
+            days = sum(
+                1
+                for p in self.people
+                for o, kind in self.cal[p.key].leave.items()
+                if kind == "sick" and first <= o <= last
+            )
+            gap = round(fact["target"] * rows) - days
+            for p, request in spells:
+                if gap == 0:
+                    break
+                cal = self.cal[p.key]
+                if gap > 0:
+                    o = request.end + 1
+                    while o <= cal.d1 and not self.work[o - START_ORD]:
+                        o += 1
+                    if (
+                        o > last
+                        or week_of(o) != week_of(request.end)
+                        or not self.free(p, cal, o, "sick")
+                        or self.group_of_day(cal, o) != self.group_of_day(cal, request.end)
+                        or not self.keeps_two_days(p, cal, request.start, o)
+                    ):
+                        continue
+                    cal.leave[o] = "sick"
+                    cal.blocked.update(range(request.end + 1, o + 1))
+                    request.end, request.days, gap = o, request.days + 1, gap - 1
+                else:
+                    taken = [o for o in range(request.start, request.end + 1) if o in cal.leave]
+                    if len(taken) < 2 or week_of(taken[-2]) != week_of(taken[-1]):
+                        continue
+                    del cal.leave[taken[-1]]
+                    for o in range(taken[-2] + 1, request.end + 1):
+                        cal.blocked.discard(o)
+                    request.end, request.days, gap = taken[-2], request.days - 1, gap + 1
+
     def unpaid_leave(self) -> None:
         rng = self.rng
         weeks = sorted(w for w in self.weeks["h"] if w >= 1)
         hourly = sum(len(self.weeks["h"][w]) for w in weeks)
         sick = sum(1 for w in weeks for k in self.weeks["h"][w] if (k, w) in self.marked["sick"])
-        total = round(ABSENCE_RATE * hourly) - sick
-        carry = 0.0
+        total = round(self.absence_rate * hourly) - sick
+        weights = [len(self.weeks["h"][w]) * self.noise.lognormvariate(0, 0.25) for w in weeks]
+        planned = dict(zip(weeks, split(rng, total, weights), strict=True))
         for w in sorted({w for g in self.weeks for w in self.weeks[g] if w >= 1}):
             for g in ("h", "r", "o"):
                 keys = self.weeks[g].get(w, [])
                 if g == "h":
-                    expected = total * len(keys) / hourly
-                    want = math.floor(expected + carry + 0.5)
-                    carry += expected - want
+                    want = planned.get(w, 0)
                 else:
                     want = sum(1 for _ in keys if rng.random() < 0.0025)
                 pool = [
@@ -397,7 +556,9 @@ class Daily:
                     starts = [
                         o
                         for o in range(monday, monday + 5)
-                        if self.free(p, cal, o, "unpaid") and self.group_of_day(cal, o) == g
+                        if self.free(p, cal, o, "unpaid")
+                        and self.group_of_day(cal, o) == g
+                        and (g == "o" or cal.on_duty(o))
                     ]
                     if not starts:
                         continue
@@ -408,7 +569,7 @@ class Daily:
                         for o in self.run_of(p, cal, start, length, "unpaid")
                         if week_of(o) == w and self.group_of_day(cal, o) == g
                     ]
-                    if not days or not self.keeps_two_days(p, cal, days):
+                    if not days or not self.keeps_two_days(p, cal, days[0], days[-1]):
                         continue
                     requested = max(days[0] - rng.randint(3, 25), p.hire.toordinal())
                     self.take(p, cal, "unpaid", days, requested)
@@ -416,96 +577,115 @@ class Daily:
                     want -= 1
 
     def keep_rosters(self) -> None:
-        """#41: anyone at a rostered site on the 15th, not on leave that day, has a shift that
-        month. Where vacation or unpaid leave took every shift, give the last day back."""
+        """#41: anyone at a rostered site on the 15th, not inside approved leave that day, has
+        a shift that month. Where vacation or unpaid leave took every shift, give days back."""
         for p in self.people:
             cal = self.cal[p.key]
             for month in D.months(dt.date.fromordinal(cal.d0), dt.date.fromordinal(cal.d1)):
                 day15 = month.replace(day=15).toordinal()
                 if not (cal.d0 <= day15 <= cal.d1) or cal.site[day15 - cal.d0] == 0:
                     continue
-                if day15 in cal.leave:
+                if day15 in cal.blocked:
                     continue
                 first = max(month.toordinal(), cal.d0)
                 last = min(D.month_end(month).toordinal(), cal.d1)
-                days = [
-                    o
-                    for o in range(first, last + 1)
-                    if self.work[o - START_ORD] and cal.site[o - cal.d0] != 0
-                ]
-                if not days or any(cal.leave.get(o) in (None, "sick") for o in days):
-                    continue
-                self.give_back(p, cal, days)
+                if not any(cal.shift(o) for o in range(first, last + 1)):
+                    self.give_back(cal, first, last)
 
-    def give_back(self, p: Person, cal: Calendar, days: list[int]) -> None:
-        """Shorten the vacation or unpaid request covering the last of `days` by that day."""
-        target = days[-1]
-        for request in self.requests:
-            if (
-                request.employee_id == p.employee_id
-                and request.status == "approved"
-                and request.start <= target <= request.end
-            ):
-                covered = [o for o in range(request.start, request.end + 1) if cal.leave.get(o)]
-                if covered[-1] == target and len(covered) > 1:
-                    request.end = covered[-2]
-                elif covered[0] == target and len(covered) > 1:
-                    request.start = covered[1]
-                else:
-                    continue
+    def give_back(self, cal: Calendar, first: int, last: int) -> None:
+        """Shorten the person's vacation or unpaid requests in the month, from their ends,
+        until a day on duty is free again."""
+        requests = sorted(
+            (
+                r
+                for r in cal.requests
+                if r.leave_type in ("vacation", "unpaid") and r.start <= last and r.end >= first
+            ),
+            key=lambda r: r.end,
+            reverse=True,
+        )
+        for request in requests:
+            while True:
+                taken = [o for o in range(request.start, request.end + 1) if o in cal.leave]
+                dropped = taken[-1]
+                new_end = taken[-2] if len(taken) > 1 else None
+                for o in range((new_end or request.start - 1) + 1, request.end + 1):
+                    cal.blocked.discard(o)
+                del cal.leave[dropped]
                 request.days -= 1
-                del cal.leave[target]
-                return
+                if new_end is None:
+                    cal.requests.remove(request)
+                    self.requests.remove(request)
+                else:
+                    request.end = new_end
+                if any(cal.shift(o) for o in range(first, last + 1)):
+                    return
+                if new_end is None:
+                    break
 
-    # --- shifts, missing clock-outs and overtime ---------------------------------------------
-
-    def shift_days(self, cal: Calendar) -> list[int]:
-        return [
-            o
-            for o in range(cal.d0, cal.d1 + 1)
-            if self.work[o - START_ORD]
-            and cal.site[o - cal.d0] != 0
-            and cal.leave.get(o) not in ("vacation", "unpaid")
-        ]
-
-    def worked_days(self, cal: Calendar) -> list[int]:
-        return [o for o in self.shift_days(cal) if cal.leave.get(o) != "sick"]
+    # --- missing clock-outs and overtime -----------------------------------------------------
 
     def missing_clock_outs(self) -> None:
-        rng = self.rng
-        buckets: dict[tuple[int, int, bool], list[tuple[int, int]]] = {}
+        """The scenario's baseline, exactly over the fact's window (South in 2024) and scattered
+        month by month elsewhere; the post-replacement level exactly over its weeks, worst at
+        first."""
+        rng, noise = self.rng, self.noise
+        buckets: dict[tuple[int, int, int], list[tuple[int, int]]] = {}
         for p in self.people:
             cal = self.cal[p.key]
-            for o in self.worked_days(cal):
+            for o in range(cal.d0, cal.d1 + 1):
+                if not cal.worked(o):
+                    continue
                 site = cal.site[o - cal.d0]
-                wrinkle = site == SOUTH and WRINKLE[0] <= o <= WRINKLE[1]
-                key = (site, self.month_of[o - START_ORD], wrinkle)
+                if site == SOUTH and self.wrinkle[0] <= o <= self.wrinkle[1]:
+                    key = (site, -1, week_of(o))
+                else:
+                    key = (site, self.month_of[o - START_ORD], 0)
                 buckets.setdefault(key, []).append((p.key, o))
-        carry: dict[tuple[int, bool], float] = {}
+        wants: dict[tuple[int, int, int], int] = {}
+        exact = [
+            b
+            for b in buckets
+            if b[0] == SOUTH
+            and b[1] >= 0
+            and self.missing_window[0] <= min(o for _, o in buckets[b]) <= self.missing_window[1]
+        ]
+        days = sum(len(buckets[b]) for b in exact)
+        counts = split(
+            rng,
+            round(self.missing_rate * days),
+            [len(buckets[b]) * noise.lognormvariate(0, 0.3) for b in exact],
+        )
+        wants.update(zip(exact, counts, strict=True))
+        wrinkle = sorted(b for b in buckets if b[1] == -1)
+        days = sum(len(buckets[b]) for b in wrinkle)
+        fade = [1.6, 1.4, 1.2, 1.0, 0.8, 0.6, 0.5]
+        weights = [
+            len(buckets[b]) * fade[min(i, len(fade) - 1)] * noise.lognormvariate(0, 0.15)
+            for i, b in enumerate(wrinkle)
+        ]
+        wants.update(
+            zip(wrinkle, split(rng, round(self.wrinkle_rate * days), weights), strict=True)
+        )
         for bucket in sorted(buckets):
-            site, _, wrinkle = bucket
-            days = buckets[bucket]
-            expected = (MISSING_RATE_WRINKLE if wrinkle else MISSING_RATE) * len(days)
-            c = carry.get((site, wrinkle), 0.0)
-            want = math.floor(expected + c + 0.5)
-            carry[(site, wrinkle)] = c + expected - want
-            order = list(range(len(days)))
+            if bucket not in wants:
+                rate = self.missing_rate * noise.lognormvariate(0, 0.3)
+                wants[bucket] = rng.binomialvariate(len(buckets[bucket]), min(rate, 1.0))
+        for bucket in sorted(buckets):
+            want, entries = wants[bucket], buckets[bucket]
+            order = list(range(len(entries)))
             rng.shuffle(order)
             for i in order:
                 if want <= 0:
                     break
-                key, o = days[i]
+                key, o = entries[i]
                 p, cal = self.by_key[key], self.cal[key]
                 if self.in_window(p, cal, o):
                     monday = MON0 + 7 * week_of(o)
                     others = [
                         d
                         for d in range(monday, monday + 7)
-                        if d != o
-                        and cal.d0 <= d <= cal.d1
-                        and self.work[d - START_ORD]
-                        and d not in cal.leave
-                        and d not in cal.missing
+                        if d != o and cal.worked(d) and d not in cal.missing
                     ]
                     if len(others) < 2:
                         continue
@@ -513,17 +693,85 @@ class Daily:
                 want -= 1
 
     def coins(self, p: Person, cal: Calendar) -> dict[int, bool]:
-        """Whether a worker without heavy overtime (or under the AI planner) works overtime in
-        a week: about a third of weeks, most weeks in the peak, never more than 4 in a row."""
+        """Whether a worker works overtime in a week when it isn't a given: about a third of
+        weeks for most, more under the AI planner for those who used to work every week, most
+        weeks in the peak. In the streak window at the key site, never more than 4 in a row, so
+        the streak group is exactly the heavy-overtime workers."""
         rng = random.Random(f"{self.seed}:coins:{p.key}")
         result, run = {}, 0
         for w in range(week_of(cal.d0), week_of(cal.d1) + 1):
-            month = dt.date.fromordinal(MON0 + 7 * w).month
-            on = rng.random() < (0.85 if month >= 11 else 0.35)
-            if on and run >= 4:
+            monday = MON0 + 7 * w
+            month = dt.date.fromordinal(monday).month
+            if p.heavy:
+                chance = 0.9 if month >= 11 else 0.6
+            else:
+                chance = 0.85 if month >= 11 else 0.35
+            on = rng.random() < chance
+            o = min(max(monday, cal.d0), cal.d1)
+            capped = (
+                self.window[0] <= monday + 6
+                and monday <= self.window[1]
+                and cal.site[o - cal.d0] == self.key_site
+            )
+            if on and capped and run >= 4:
                 on = False
             run = run + 1 if on else 0
             result[w] = on
+        return result
+
+    def overtime_targets(
+        self, planned: dict[tuple[int, dt.date], float]
+    ) -> dict[tuple[int, dt.date], float]:
+        """Average weekly overtime per site and month: January to October varies by site,
+        period, season and month, scaled so the whole period lands on the scenario's rate;
+        each peak's November and December land together on its target."""
+        noise = self.noise
+        targets: dict[tuple[int, dt.date], float] = {}
+        for site, month in sorted(planned):
+            if month.month >= 11:
+                continue
+            ordinal = month.toordinal()
+            live = ordinal >= self.planner[site] - 14
+            level = {NORTH: 3.85, SOUTH: 3.85}[site]
+            if site == NORTH and live:
+                level = 3.45
+            elif site == SOUTH and live:
+                level = 3.55
+            elif site == SOUTH and month >= dt.date(2024, 7, 1):
+                level = 4.05
+            targets[(site, month)] = (
+                level * OT_SEASON[month.month - 1] * noise.lognormvariate(0, 0.07)
+            )
+        weeks = sum(planned[k] for k in targets)
+        hours = sum(targets[k] * planned[k] for k in targets)
+        for k in targets:
+            targets[k] *= self.overtime_rate * weeks / hours
+        for (site, year), level in sorted(self.peaks.items()):
+            months = [m for s, m in planned if s == site and m.year == year and m.month >= 11]
+            months.sort()
+            if not months:
+                continue
+            raw = {
+                m: (0.93 if m.month == 11 else 1.07) * noise.lognormvariate(0, 0.05) for m in months
+            }
+            weeks = sum(planned[(site, m)] for m in months)
+            hours = sum(raw[m] * planned[(site, m)] for m in months)
+            for m in months:
+                targets[(site, m)] = raw[m] * level * weeks / hours
+        return targets
+
+    def week_factors(self) -> dict[tuple[int, int], float]:
+        """Week-to-week swings in overtime at each site, building through the peak."""
+        result = {}
+        for site in (NORTH, SOUTH):
+            for w in range(0, week_of(END_ORD) + 1):
+                monday = dt.date.fromordinal(MON0 + 7 * w)
+                factor = self.noise.lognormvariate(0, 0.12)
+                if monday.month == 11:
+                    factor *= 0.8 + 0.4 * monday.day / 30
+                elif monday.month == 12:
+                    factor *= 0.7 if monday.day >= 21 else 1.15
+                result[(site, w)] = factor
         return result
 
     def overtime(self) -> None:
@@ -538,43 +786,31 @@ class Daily:
                 site = cal.site[last - cal.d0]
                 if site in (NORTH, SOUTH) and cal.hourly[last - cal.d0]:
                     groups.setdefault((site, month), []).append((p, cal, first, last))
-        planned: dict[tuple[int, dt.date], float] = {}
-        worker_weeks = hours = 0.0
-        for (site, month), rows in groups.items():
-            ww = sum(last - first + 1 for _, _, first, last in rows) / 7
-            planned[(site, month)] = ww
-            if month.month <= 10:
-                worker_weeks += ww
-                hours += ww * overtime_target(site, month)
-        # January to October average exactly 3.7 hours (overtime_hours_weekly).
-        scale = 3.7 * worker_weeks / hours
+        planned = {
+            key: sum(last - first + 1 for _, _, first, last in rows) / 7
+            for key, rows in groups.items()
+        }
+        targets = self.overtime_targets(planned)
+        factors = self.week_factors()
         coins: dict[int, dict[int, bool]] = {}
         for site, month in sorted(groups):
             rows = groups[(site, month)]
-            target = overtime_target(site, month) * (scale if month.month <= 10 else 1.0)
-            units = round(target * planned[(site, month)] / UNIT)
+            units = round(targets[(site, month)] * planned[(site, month)] / UNIT)
             segments = []  # [days, weight, floor, calendar]
             for p, cal, first, last in rows:
-                days = [
-                    o
-                    for o in range(first, last + 1)
-                    if self.work[o - START_ORD]
-                    and cal.site[o - cal.d0] != 0
-                    and cal.leave.get(o) is None
-                    and o not in cal.missing
-                ]
                 by_week: dict[int, list[int]] = {}
-                for o in days:
-                    by_week.setdefault(week_of(o), []).append(o)
+                for o in range(first, last + 1):
+                    if cal.worked(o) and o not in cal.missing:
+                        by_week.setdefault(week_of(o), []).append(o)
                 for w, wdays in by_week.items():
-                    live = PLANNER_LIVE[site] <= wdays[0]
-                    if p.heavy and not live:
-                        segments.append([wdays, 1.7 * len(wdays), HEAVY_FLOOR, cal])
+                    factor = factors[(site, w)]
+                    if p.heavy and wdays[0] < self.planner[site]:
+                        segments.append([wdays, 1.7 * factor * len(wdays), HEAVY_FLOOR, cal])
                         continue
                     if p.key not in coins:
                         coins[p.key] = self.coins(p, cal)
                     if coins[p.key][w]:
-                        segments.append([wdays, 1.0 * len(wdays), 0, cal])
+                        segments.append([wdays, factor * len(wdays), 0, cal])
             self.allocate(rng, segments, units)
 
     def allocate(self, rng: random.Random, segments: list[list], units: int) -> None:
@@ -656,16 +892,13 @@ class Daily:
                 leave = self.leave_month[p.key] = {}
                 lines = []
                 for o in range(cal.d0, cal.d1 + 1):
-                    if not self.work[o - START_ORD]:
-                        continue
                     i = o - cal.d0
                     site, hourly = cal.site[i], cal.hourly[i]
                     kind = cal.leave.get(o)
-                    scheduled = site != 0 and kind not in ("vacation", "unpaid")
                     if kind is not None:
                         m = (self.month_of[o - START_ORD], kind)
                         leave[m] = leave.get(m, 0) + 1
-                    if not scheduled:
+                    if not cal.shift(o):
                         if kind is not None:
                             lines.append(
                                 f"{emp},{dates[o]},{SITES[site]},{basis[hourly]},"
@@ -674,7 +907,7 @@ class Daily:
                         continue
                     shift_class = 0 if hourly else (2 if site == SUPPORT else 1)
                     start, end = PATTERNS[SHIFT_CLASSES[shift_class]][p.pattern]
-                    method = 1 if site in PLANNER_LIVE and o >= PLANNER_LIVE[site] else 0
+                    method = 1 if site in self.planner and o >= self.planner[site] else 0
                     self.shifts.append(
                         ((((o * 16384 + emp) * 4 + site) * 4 + shift_class) * 4 + p.pattern) * 2
                         + method
@@ -700,9 +933,8 @@ class Daily:
                             times.append((t_out, 1))
                             if double and len(times) == 2:
                                 times.append((t_out + rng.randint(5, 100), 1))
-                        devices = DEVICES[
-                            -SOUTH if site == SOUTH and o >= CLOCKS_REPLACED else site
-                        ]
+                        replaced = site == SOUTH and o >= self.clocks_replaced
+                        devices = DEVICES[-SOUTH if replaced else site]
                         for t, punch_type in times:
                             assert 0 < t < 86400
                             device = rng.randrange(len(devices))
@@ -728,7 +960,9 @@ class Daily:
         self.build_calendars()
         self.vacations()
         self.sick_leave()
+        self.sick_days()
         self.unpaid_leave()
         self.keep_rosters()
+        self.refused()
         self.missing_clock_outs()
         self.overtime()

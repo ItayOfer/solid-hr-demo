@@ -14,11 +14,13 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from hr_datagen import dates as D
-from hr_datagen.daily import CLOCKS_REPLACED, DEVICES, PATTERNS, SHIFT_CLASSES, SITES, SOUTH, Daily
-from hr_datagen.marts import annualized_at, period_at
-from hr_datagen.org import CITIES, FAMILY, JOBS
-from hr_datagen.people import AI_TEAM_START, Careers
+from hr_datagen.daily import DEVICES, PATTERNS, SHIFT_CLASSES, SITES, SOUTH, Daily
+from hr_datagen.marts import month_costs
+from hr_datagen.org import CITIES, JOBS
+from hr_datagen.people import Careers
+
+# Overtime finance budgets for, in hours per hourly worker-week: normal months and the peak.
+PLANNED_OVERTIME = {"normal": 3.7, "peak": 7.0}
 
 LEAVE_TYPES = (("sick", "Sick leave", True), ("unpaid", "Unpaid leave", False))
 LEAVE_TYPES += (("vacation", "Vacation", True),)
@@ -159,7 +161,7 @@ class Sources:
             day, seconds = divmod(stamp, 86400)
             if day not in dates:
                 dates[day] = dt.date.fromordinal(day).isoformat()
-            replaced = site == SOUTH and day >= CLOCKS_REPLACED
+            replaced = site == SOUTH and day >= self.daily.clocks_replaced
             devices = DEVICES[-SOUTH if replaced else site]
             yield (
                 number,
@@ -209,31 +211,24 @@ class Sources:
         ]
 
     def budgets(self) -> list[tuple[Any, ...]]:
-        """Finance's monthly people budget: the planned headcount at the department's average
-        pay, plus an overtime allowance at the fulfilment centres, give or take a little."""
+        """Finance's monthly people budget: the planned headcount at the department's base pay
+        per person, plus the overtime finance planned for its hourly workers (more in the
+        peak), give or take a little. Actual pay cost then runs over or under it with hiring
+        that trails the plan and with overtime above or below the plan (South's 2024 peak)."""
         rng = random.Random(f"{self.seed}:budgets")
         careers = self.careers
+        costs = month_costs(self.daily)
         rows = []
         for index, month in enumerate(careers.months):
-            end = D.month_end(month)
-            pay: dict[str, list[int]] = {}
-            for person, _ in careers.month_rows[month]:
-                if person.exit is not None and person.exit < end:
-                    continue
-                dept = period_at(person, end)[2]
-                pay.setdefault(dept, []).append(annualized_at(person, end))
             for dept in careers.dept_ids:
-                if dept == "ai_automation" and month < AI_TEAM_START:
+                cost = costs.get((dept, month))
+                if cost is None or cost.heads == 0:
                     continue
-                planned = careers.plan[dept][index]
-                if dept == "customer_support" and month.year == 2025:
-                    planned = round(112 + (64 - 112) * (month.month / 12))
-                planned = max(planned, 1)
-                found = pay.get(dept) or [JOBS["ai_operations_specialist_1"].pay]
-                average = sum(found) / len(found) / 12
-                allowance = 1.08 if FAMILY[dept] == "fulfilment" else 1.0
-                cents = round(planned * average * allowance * rng.uniform(0.97, 1.05))
-                rows.append((dept, month, money(cents), planned))
+                planned = max(careers.budget_plan[dept][index], 1)
+                hours = PLANNED_OVERTIME["peak" if month.month >= 11 else "normal"]
+                overtime = cost.hourly_base / cost.base * hours * 1.5 / 40
+                cents = cost.base * planned / cost.heads * (1 + overtime) * rng.uniform(0.98, 1.03)
+                rows.append((dept, month, money(round(cents)), planned))
         return sorted(rows)
 
     def company_events(self) -> list[tuple[Any, ...]]:

@@ -1,13 +1,18 @@
 """Unit tests for the generator's small helpers (no generation run needed)."""
 
+import copy
 import datetime as dt
 from pathlib import Path
 
+import pytest
 from hr_datagen import dates as D
-from hr_datagen.daily import week_of
+from hr_datagen.daily import Daily, week_of
 from hr_datagen.generate import prepare
+from hr_datagen.identity import assign_ids
 from hr_datagen.marts import last_sunday, streak
-from hr_datagen.people import pct_e4
+from hr_datagen.people import Careers, pct_e4
+from hr_datagen.spec import load
+from hr_datagen.story import Story
 
 
 def test_whole_months_counts_complete_months() -> None:
@@ -46,6 +51,41 @@ def test_streak_counts_back_from_the_last_full_week() -> None:
     assert streak({}, friday) == 0
     assert streak({1: 40}, dt.date(2023, 1, 8)) == 1  # the first full week of data
     assert streak({0: 40}, dt.date(2023, 1, 1)) == 0  # weeks before 2 January 2023 never count
+
+
+SCENARIO = Path(__file__).resolve().parents[3] / "spec" / "scenario.yml"
+
+
+def scenario() -> dict:
+    return copy.deepcopy(load(SCENARIO))
+
+
+def test_story_fails_loudly_on_a_missing_number() -> None:
+    changed = scenario()
+    changed["rates"] = [r for r in changed["rates"] if r["id"] != "absence_rate_weekly"]
+    with pytest.raises(AssertionError, match="absence_rate_weekly"):
+        Story(changed)
+    changed = scenario()
+    changed["planted_facts"] = [
+        f for f in changed["planted_facts"] if f["id"] != "transfers_into_ai_team"
+    ]
+    with pytest.raises(KeyError):
+        Careers(changed, changed["seed"])
+
+
+def test_scenario_values_drive_the_simulation() -> None:
+    changed = scenario()
+    changed["key_people"][0]["employee_id"] = 4100
+    for event in changed["events"]:
+        if event["id"] == "north_planner_live":
+            event["date"] = dt.date(2024, 9, 2)
+    careers = Careers(changed, changed["seed"])
+    careers.run()
+    assign_ids(careers, changed["seed"])
+    assert careers.key_person is not None and careers.key_person.employee_id == 4100
+    daily = Daily(careers, changed["seed"])
+    assert daily.planner[1] == dt.date(2024, 9, 2).toordinal()
+    assert careers.freeze[1] == dt.date(2026, 1, 4)
 
 
 def test_prepare_replaces_only_earlier_output(tmp_path: Path) -> None:
