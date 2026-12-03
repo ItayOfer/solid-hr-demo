@@ -27,8 +27,9 @@ supporting_charts:
     kind: heatmap
     title: Overtime by department
     metrics: [avg_weekly_overtime_hours]
-    dimensions: [department_id, month_start_date]
+    dimensions: [department_id, month_start_date, site_id]
     # Departments at North and South only (hourly workers). South's late-2024 cells are the hot spot.
+    # site_id is on the view (one site per department, so no cell changes) so action 3 can highlight it.
     chart_filters: {site_id: [north, south]}
   - id: missing_clock_outs_by_week_site
     kind: line

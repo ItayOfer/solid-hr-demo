@@ -26,11 +26,14 @@ supporting_charts:
     dimensions:
       - "overtime streak band (from current_overtime_streak_weeks)"
       - "promotion gap band (from months_since_last_promotion)"
+      - pay_basis
     bands:
       current_overtime_streak_weeks: ["0", "1-5", "6+"]
       months_since_last_promotion: ["0-11", "12-23", "24+"]
-    # Hourly workers only: salaried staff log no overtime and would all land in "0".
-    # The 6+ weeks / 24+ months cell should be the darkest.
+    # Hourly workers only: salaried staff log no overtime and would all land in "0". pay_basis is
+    # on the view (one value) so action 3 can pass it.
+    # In early 2025 (action 1 on South, January 2025) the 6+ weeks / 24+ months cell is the darkest;
+    # over the whole history the wave is diluted and the cells are close.
     chart_filters: {pay_basis: hourly}
   - id: turnover_by_manager
     kind: bar
@@ -38,7 +41,8 @@ supporting_charts:
     metrics: [voluntary_turnover_rate]
     dimensions: [manager_employee_id]
     # Only managers with at least 10 direct reports on average in the period, so a tiny team
-    # cannot outrank a manager with a big one. Manager 4012 comes first.
+    # cannot outrank a manager with a big one. In early 2025 Manager 4012 comes first; over the whole
+    # history the wave is diluted and 4012 sits near the others.
     min_team_size: 10
 click_actions:
   # 1. Click a site's point in a month on the trend: the matrix and the managers show that
