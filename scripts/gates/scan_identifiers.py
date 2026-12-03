@@ -1,11 +1,12 @@
-"""P0 row T9.2: fail if a Snowflake account identifier appears anywhere public.
+"""P0 row T9.2, P1 row T1.9: fail if a Snowflake account identifier appears anywhere public.
 
 Reads the account locator, account name and organization name through the named connection, then
 counts whole-word, case-insensitive matches of each (and of its hyphen form, as Snowflake host names
-write underscores) in: tracked files, the gate report, commit messages, and the titles, bodies,
-comments and reviews of every PR and issue. GitHub's JSON is decoded first, so a value at the start
-of a line is found. Prints only a count per place, never a value or a matching line. Exit 0 when
-every count is 0; any error (including a failed `gh` call) is a failure, never a clean scan.
+write underscores) in: tracked files, every gate report (docs/phases/P*-gate.md, tracked or not),
+commit messages, and the titles, bodies, comments and reviews of every PR and issue. GitHub's JSON
+is decoded first, so a value at the start of a line is found. Prints only a count per place, never
+a value or a matching line. Exit 0 when every count is 0; any error (including a failed `gh` call)
+is a failure, never a clean scan.
 
 Usage: make scan-identifiers   (run with input closed, so a sign-in prompt fails instead of waiting)
 """
@@ -24,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sfconn import ROOT, connect  # noqa: E402
 
 REPO = "ItayOfer/solid-hr-demo"
-REPORT = ROOT / "docs" / "phases" / "P0-gate.md"
+PHASES = ROOT / "docs" / "phases"
 
 
 def read_identifiers() -> list[str]:
@@ -91,11 +92,12 @@ def count_tracked(values: list[str]) -> int:
 
 def scan(values: list[str]) -> dict[str, int]:
     counts: dict[str, int] = {"tracked files": count_tracked(values)}
-    if REPORT.exists():
-        counts["gate report"] = count_in_text(REPORT.read_text(), values)
-    else:
-        print("gate report: not written yet")
-        counts["gate report"] = 0
+    reports = sorted(PHASES.glob("P*-gate.md"))  # untracked until each phase's closing PR
+    if not reports:
+        print("gate reports: none written yet")
+    for report in reports:
+        place = f"gate report {report.relative_to(ROOT)}"
+        counts[place] = count_in_text(report.read_text(), values)
     counts["commit messages"] = count_in_text(run(["git", "log", "--all", "--format=%B"]), values)
     common = ["--repo", REPO, "--state", "all", "--limit", "1000", "--json"]
     prs = run(["gh", "pr", "list", *common, "title,body,comments,reviews"])

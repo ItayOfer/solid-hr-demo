@@ -17,6 +17,9 @@ dev = [
     "ruff>=0.8",
     # Used by the scripts in scripts/ (make doctor, sf-ping, sf-probe, gate checks).
     "snowflake-connector-python>=3.14",
+    # The P1 design-file tests (tests/spec/): YAML reader, and DuckDB for worked examples (ADR-011).
+    "pyyaml>=6",
+    "duckdb>=1.1",
 ]
 
 [tool.uv]
