@@ -8,7 +8,10 @@
 --     14 March is 1).
 --   * Overtime weeks run Monday to Sunday from 2 January 2023 (the first full week of hours
 --     data). A week counts with at least 1.0 overtime hour in mart_fct_employee_day. Streaks end
---     at the last full week ending on or before the last employed day of the month.
+--     at the last full week ending on or before the last employed day of the month. The week
+--     containing the hire date counts as a Monday-to-Sunday week, even when the hire is not on a
+--     Monday, if it has at least 1.0 overtime hour (the generator's reading; P3 carries the same
+--     definition).
 --   * Hours and shift days are sums over mart_fct_employee_day, leave days counts over
 --     mart_fct_leave_day, both in the calendar month.
 --   * pay_cost_usd: each employed day's yearly base pay / 365; less yearly base pay / 260 per
