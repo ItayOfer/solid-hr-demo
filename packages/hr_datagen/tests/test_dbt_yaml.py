@@ -87,9 +87,12 @@ def test_render_is_deterministic_and_parses_back() -> None:
         Path("pipeline/models/sources.yml"),
         Path("pipeline/models/staging/_staging.yml"),
         Path("pipeline/models/core/_core.yml"),
+        Path("pipeline/models/marts/_marts.yml"),
     }
     core = yaml.safe_load(first[Path("pipeline/models/core/_core.yml")])
     assert [m["name"] for m in core["models"]] == list(layer(SCHEMA, "core"))
+    marts = yaml.safe_load(first[Path("pipeline/models/marts/_marts.yml")])
+    assert [m["name"] for m in marts["models"]] == list(layer(SCHEMA, "mart"))
     for text in first.values():
         assert text.startswith("# Generated from spec/schema.yml")
 
@@ -117,3 +120,16 @@ def test_write_then_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> Non
 def test_no_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     assert dbt_yaml.main(["--check"]) == 2
+
+
+def test_mart_columns_reference_marts() -> None:
+    marts = dbt_yaml.models_document(SCHEMA, "mart")["models"]
+    month = next(m for m in marts if m["name"] == "mart_fct_employee_month")
+    (unique,) = month["data_tests"]
+    expression = unique["unique"]["arguments"]["column_name"]
+    assert "employee_id" in expression and "month_start_date" in expression
+    site = next(c for c in month["columns"] if c["name"] == "site_id")
+    assert site["data_tests"] == [
+        "not_null",
+        {"relationships": {"arguments": {"to": "ref('mart_dim_site')", "field": "site_id"}}},
+    ]

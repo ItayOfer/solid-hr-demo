@@ -7,7 +7,8 @@ It writes, under pipeline/models/:
   sources.yml            source `raw`, in the target's own database and schema, with the 14 raw_
                          tables, each described by its source's comment;
   staging/_staging.yml   one entry per stg_ view;
-  core/_core.yml         one entry per core table.
+  core/_core.yml         one entry per core table;
+  marts/_marts.yml       one entry per mart table.
 
 Each model entry carries the spec's table comment as its description and, per column in spec
 order, the spec's column comment and these generic tests: not_null on a column that is not
@@ -36,7 +37,11 @@ DEFAULT_SPEC = Path("spec/schema.yml")
 MODELS = Path("pipeline/models")
 SOURCES_FILE = MODELS / "sources.yml"
 # (folder under pipeline/models, spec layer): one YAML file per folder, named _<folder>.yml.
-MODEL_FOLDERS: tuple[tuple[str, str], ...] = (("staging", "stg"), ("core", "core"))
+MODEL_FOLDERS: tuple[tuple[str, str], ...] = (
+    ("staging", "stg"),
+    ("core", "core"),
+    ("marts", "mart"),
+)
 HEADER = (
     "# Generated from spec/schema.yml by `uv run python -m hr_datagen.dbt_yaml` (make dbt-yaml).\n"
     "# Do not edit by hand: change the spec and regenerate.\n"
