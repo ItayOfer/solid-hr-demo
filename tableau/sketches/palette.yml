@@ -1,0 +1,7 @@
+# One colour per site, used by both dashboards and both wireframes.
+# From the Okabe-Ito set, which stays distinct for the common kinds of colour blindness.
+sites:
+  head_office: "#0072B2"   # blue
+  north: "#009E73"         # bluish green
+  south: "#D55E00"         # vermillion
+  support: "#CC79A7"       # reddish purple

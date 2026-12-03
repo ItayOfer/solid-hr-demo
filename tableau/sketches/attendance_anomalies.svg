@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="att-t">
+<title id="att-t">Wireframe: Attendance and overtime anomalies</title>
+<rect width="1200" height="800" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="22" fill="#1F2933" font-weight="bold" text-anchor="start" >Where and when do hours, overtime and clock-in behaviour look abnormal?</text>
+<text x="20" y="48" font-size="12" fill="#52606D" font-weight="normal" text-anchor="start" >Dashboard: Attendance and overtime anomalies  |  Wireframe, shapes are illustrative, not data</text>
+<rect x="940" y="14" width="240" height="34" rx="17" fill="#F5F7FA" stroke="#7B8794" />
+<text x="1060" y="36" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >Data as of: &lt;last refresh date&gt;</text>
+<text x="20" y="82" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Filters</text>
+<rect x="80" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
+<text x="94" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Date range   ▾</text>
+<rect x="280" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
+<text x="294" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Site (all sites)   ▾</text>
+<rect x="480" y="66" width="188" height="26" rx="13" fill="#F5F7FA" stroke="#7B8794" />
+<text x="494" y="84" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Department (all)   ▾</text>
+<text x="700" y="84" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Site colours</text>
+<rect x="790" y="74" width="14" height="14" fill="#0072B2" rx="2"/>
+<text x="810" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Head office</text>
+<rect x="890" y="74" width="14" height="14" fill="#009E73" rx="2"/>
+<text x="910" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >North</text>
+<rect x="990" y="74" width="14" height="14" fill="#D55E00" rx="2"/>
+<text x="1010" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >South</text>
+<rect x="1090" y="74" width="14" height="14" fill="#CC79A7" rx="2"/>
+<text x="1110" y="86" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Support</text>
+<rect x="20" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
+<text x="32" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Weekly overtime / hourly worker</text>
+<text x="32" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0 h</text>
+<text x="32" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: avg_weekly_overtime_hours</text>
+<rect x="254" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
+<text x="266" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Late arrivals</text>
+<text x="266" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
+<text x="266" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: late_arrival_rate</text>
+<rect x="489" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
+<text x="501" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Missing clock-outs</text>
+<text x="501" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
+<text x="501" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: missing_clock_out_rate</text>
+<rect x="723" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
+<text x="735" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Weekly absence</text>
+<text x="735" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0.0%</text>
+<text x="735" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: absence_rate_weekly</text>
+<rect x="958" y="104" width="222" height="84" rx="6" fill="#F5F7FA" stroke="#7B8794" />
+<text x="970" y="126" font-size="12" fill="#52606D" font-weight="bold" text-anchor="start" >Department budget used</text>
+<text x="970" y="160" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start" >0%</text>
+<text x="970" y="179" font-size="10" fill="#52606D" font-weight="normal" text-anchor="start" >metric: budget_used_rate</text>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2933"/></marker></defs>
+<rect x="20" y="200" width="1160" height="260" rx="6" fill="#fff" stroke="#CBD2D9" />
+<text x="32" y="220" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Weekly overtime per hourly worker, by month and site</text>
+<text x="32" y="235" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: avg_weekly_overtime_hours | one line per site | dashed markers = company events</text>
+<line x1="34" y1="432" x2="1166" y2="432" stroke="#CBD2D9"/>
+<line x1="34" y1="262" x2="34" y2="432" stroke="#CBD2D9"/>
+<line x1="34" y1="390" x2="1166" y2="390" stroke="#EDF0F3"/>
+<line x1="34" y1="347" x2="1166" y2="347" stroke="#EDF0F3"/>
+<line x1="34" y1="304" x2="1166" y2="304" stroke="#EDF0F3"/>
+<polyline points="34.0,396.5 58.6,396.5 83.2,396.5 107.8,396.5 132.4,396.5 157.0,396.5 181.7,396.4 206.3,395.8 230.9,391.7 255.5,377.9 280.1,356.4 304.7,348.6 329.3,364.8 353.9,384.9 378.5,394.1 403.1,396.2 427.7,396.5 452.3,396.5 477.0,407.8 501.6,407.5 526.2,405.6 550.8,399.1 575.4,389.1 600.0,385.4 624.6,393.0 649.2,402.4 673.8,406.7 698.4,407.7 723.0,407.8 747.7,407.8 772.3,407.8 796.9,407.5 821.5,406.0 846.1,401.0 870.7,393.1 895.3,390.2 919.9,396.2 944.5,403.5 969.1,406.9 993.7,407.7 1018.3,407.8 1043.0,407.8 1067.6,407.8 1092.2,407.4 1116.8,404.7 1141.4,397.1 1166.0,391.6" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="34.0,393.2 58.6,393.2 83.2,393.2 107.8,393.2 132.4,393.2 157.0,393.2 181.7,393.2 206.3,392.6 230.9,388.8 255.5,375.9 280.1,355.8 304.7,348.6 329.3,363.7 353.9,382.4 378.5,391.1 403.1,393.0 427.7,393.2 452.3,393.2 477.0,392.7 501.6,389.7 526.2,377.7 550.8,350.0 575.4,316.2 600.0,305.2 624.6,328.7 649.2,362.9 673.8,384.1 698.4,391.5 723.0,393.0 747.7,401.3 772.3,401.3 796.9,401.0 821.5,399.4 846.1,393.9 870.7,385.3 895.3,382.2 919.9,388.7 944.5,396.7 969.1,400.4 993.7,401.2 1018.3,401.3 1043.0,401.3 1067.6,401.3 1092.2,400.8 1116.8,397.6 1141.4,388.5 1166.0,381.9" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
+<line x1="477.0" y1="256" x2="477.0" y2="432" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M472.0,256 l5,-8 l5,8 z" fill="#1F2933"/>
+<text x="485.0" y="254" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="start" >North planner (Jul 2024)</text>
+<line x1="747.7" y1="256" x2="747.7" y2="432" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M742.7,256 l5,-8 l5,8 z" fill="#1F2933"/>
+<text x="755.7" y="254" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="start" >South planner (Jun 2025)</text>
+<text x="34" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2023</text>
+<text x="329" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2024</text>
+<text x="625" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2025</text>
+<text x="920" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2026</text>
+<text x="618.6086956521739" y="276" font-size="11" fill="#D55E00" font-weight="bold" text-anchor="end" >South peak, 2024</text>
+<text x="796.8695652173913" y="370" font-size="11" fill="#009E73" font-weight="bold" text-anchor="start" >North fell after its planner</text>
+<rect x="20" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
+<text x="32" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Missing clock-outs, by week and site</text>
+<text x="32" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: missing_clock_out_rate | event markers</text>
+<line x1="34" y1="678" x2="384" y2="678" stroke="#CBD2D9"/>
+<line x1="34" y1="538" x2="34" y2="678" stroke="#CBD2D9"/>
+<line x1="34" y1="643" x2="384" y2="643" stroke="#EDF0F3"/>
+<line x1="34" y1="608" x2="384" y2="608" stroke="#EDF0F3"/>
+<line x1="34" y1="573" x2="384" y2="573" stroke="#EDF0F3"/>
+<polyline points="34.0,671.0 35.9,670.1 37.7,669.1 39.6,671.0 41.5,670.1 43.4,669.1 45.2,671.0 47.1,670.1 49.0,669.1 50.8,671.0 52.7,670.1 54.6,669.1 56.5,671.0 58.3,670.1 60.2,669.1 62.1,671.0 63.9,670.1 65.8,669.1 67.7,671.0 69.6,670.1 71.4,669.1 73.3,671.0 75.2,670.1 77.0,669.1 78.9,671.0 80.8,670.1 82.7,669.1 84.5,671.0 86.4,670.1 88.3,669.1 90.1,671.0 92.0,670.1 93.9,669.1 95.8,671.0 97.6,670.1 99.5,669.1 101.4,671.0 103.3,670.1 105.1,669.1 107.0,671.0 108.9,670.1 110.7,669.1 112.6,671.0 114.5,670.1 116.4,669.1 118.2,671.0 120.1,670.1 122.0,669.1 123.8,671.0 125.7,670.1 127.6,669.1 129.5,671.0 131.3,670.1 133.2,669.1 135.1,671.0 136.9,670.1 138.8,669.1 140.7,671.0 142.6,670.1 144.4,669.1 146.3,671.0 148.2,670.1 150.0,669.1 151.9,671.0 153.8,670.1 155.7,669.1 157.5,671.0 159.4,670.1 161.3,669.1 163.1,671.0 165.0,670.1 166.9,669.1 168.8,671.0 170.6,670.1 172.5,669.1 174.4,671.0 176.2,670.1 178.1,669.1 180.0,671.0 181.9,670.1 183.7,669.1 185.6,671.0 187.5,670.1 189.3,669.1 191.2,671.0 193.1,670.1 195.0,669.1 196.8,671.0 198.7,670.1 200.6,669.1 202.4,671.0 204.3,670.1 206.2,669.1 208.1,671.0 209.9,670.1 211.8,669.1 213.7,671.0 215.6,670.1 217.4,669.1 219.3,671.0 221.2,670.1 223.0,669.1 224.9,671.0 226.8,670.1 228.7,669.1 230.5,671.0 232.4,670.1 234.3,669.1 236.1,671.0 238.0,670.1 239.9,669.1 241.8,671.0 243.6,670.1 245.5,669.1 247.4,671.0 249.2,670.1 251.1,669.1 253.0,671.0 254.9,670.1 256.7,669.1 258.6,671.0 260.5,670.1 262.3,669.1 264.2,671.0 266.1,670.1 268.0,669.1 269.8,671.0 271.7,670.1 273.6,669.1 275.4,671.0 277.3,670.1 279.2,669.1 281.1,671.0 282.9,670.1 284.8,669.1 286.7,671.0 288.5,670.1 290.4,669.1 292.3,671.0 294.2,670.1 296.0,669.1 297.9,671.0 299.8,670.1 301.6,669.1 303.5,671.0 305.4,670.1 307.3,669.1 309.1,671.0 311.0,670.1 312.9,669.1 314.7,671.0 316.6,670.1 318.5,669.1 320.4,671.0 322.2,670.1 324.1,669.1 326.0,671.0 327.9,670.1 329.7,669.1 331.6,671.0 333.5,670.1 335.3,669.1 337.2,671.0 339.1,670.1 341.0,669.1 342.8,671.0 344.7,670.1 346.6,669.1 348.4,671.0 350.3,670.1 352.2,669.1 354.1,671.0 355.9,670.1 357.8,669.1 359.7,671.0 361.5,670.1 363.4,669.1 365.3,671.0 367.2,670.1 369.0,669.1 370.9,671.0 372.8,670.1 374.6,669.1 376.5,671.0 378.4,670.1 380.3,669.1 382.1,671.0 384.0,670.1" fill="none" stroke="#009E73" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="34.0,671.0 35.9,670.1 37.7,669.1 39.6,671.0 41.5,670.1 43.4,669.1 45.2,671.0 47.1,670.1 49.0,669.1 50.8,671.0 52.7,670.1 54.6,669.1 56.5,671.0 58.3,670.1 60.2,669.1 62.1,671.0 63.9,670.1 65.8,669.1 67.7,671.0 69.6,670.1 71.4,669.1 73.3,671.0 75.2,670.1 77.0,669.1 78.9,671.0 80.8,670.1 82.7,669.1 84.5,671.0 86.4,670.1 88.3,669.1 90.1,671.0 92.0,670.1 93.9,669.1 95.8,671.0 97.6,670.1 99.5,669.1 101.4,671.0 103.3,670.1 105.1,669.1 107.0,671.0 108.9,670.1 110.7,669.1 112.6,671.0 114.5,670.1 116.4,669.1 118.2,671.0 120.1,670.1 122.0,669.1 123.8,671.0 125.7,670.1 127.6,669.1 129.5,671.0 131.3,670.1 133.2,669.1 135.1,671.0 136.9,670.1 138.8,669.1 140.7,671.0 142.6,670.1 144.4,669.1 146.3,671.0 148.2,670.1 150.0,669.1 151.9,671.0 153.8,670.1 155.7,669.1 157.5,671.0 159.4,670.1 161.3,669.1 163.1,671.0 165.0,670.1 166.9,669.1 168.8,671.0 170.6,670.1 172.5,669.1 174.4,671.0 176.2,670.1 178.1,669.1 180.0,671.0 181.9,670.1 183.7,669.1 185.6,671.0 187.5,670.1 189.3,669.1 191.2,671.0 193.1,670.1 195.0,669.1 196.8,671.0 198.7,670.1 200.6,669.1 202.4,671.0 204.3,670.1 206.2,669.1 208.1,671.0 209.9,670.1 211.8,669.1 213.7,670.9 215.6,669.8 217.4,668.4 219.3,669.2 221.2,665.9 223.0,660.2 224.9,653.9 226.8,640.2 228.7,621.8 230.5,603.1 232.4,581.6 234.3,564.7 236.1,559.2 238.0,561.5 239.9,573.5 241.8,594.6 243.6,614.7 245.5,632.8 247.4,649.3 249.2,658.4 251.1,663.4 253.0,668.4 254.9,669.0 256.7,668.8 258.6,670.9 260.5,670.0 262.3,669.1 264.2,671.0 266.1,670.1 268.0,669.1 269.8,671.0 271.7,670.1 273.6,669.1 275.4,671.0 277.3,670.1 279.2,669.1 281.1,671.0 282.9,670.1 284.8,669.1 286.7,671.0 288.5,670.1 290.4,669.1 292.3,671.0 294.2,670.1 296.0,669.1 297.9,671.0 299.8,670.1 301.6,669.1 303.5,671.0 305.4,670.1 307.3,669.1 309.1,671.0 311.0,670.1 312.9,669.1 314.7,671.0 316.6,670.1 318.5,669.1 320.4,671.0 322.2,670.1 324.1,669.1 326.0,671.0 327.9,670.1 329.7,669.1 331.6,671.0 333.5,670.1 335.3,669.1 337.2,671.0 339.1,670.1 341.0,669.1 342.8,671.0 344.7,670.1 346.6,669.1 348.4,671.0 350.3,670.1 352.2,669.1 354.1,671.0 355.9,670.1 357.8,669.1 359.7,671.0 361.5,670.1 363.4,669.1 365.3,671.0 367.2,670.1 369.0,669.1 370.9,671.0 372.8,670.1 374.6,669.1 376.5,671.0 378.4,670.1 380.3,669.1 382.1,671.0 384.0,670.1" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
+<line x1="232.8" y1="532" x2="232.8" y2="678" stroke="#1F2933" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M227.8,532 l5,-8 l5,8 z" fill="#1F2933"/>
+<text x="224.8" y="530" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >South clocks replaced (Mar 2025)</text>
+<text x="34" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2023</text>
+<text x="125" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2024</text>
+<text x="217" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2025</text>
+<text x="308" y="694" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >2026</text>
+<rect x="411" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
+<text x="423" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Late arrivals, by department</text>
+<text x="423" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: late_arrival_rate | bar colour = site</text>
+<text x="423" y="533" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North receiving</text>
+<rect x="561" y="523" width="61" height="15" fill="#009E73" rx="2"/>
+<text x="423" y="555" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North picking</text>
+<rect x="561" y="545" width="89" height="15" fill="#009E73" rx="2"/>
+<text x="423" y="577" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North shipping</text>
+<rect x="561" y="566" width="57" height="15" fill="#009E73" rx="2"/>
+<text x="423" y="599" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South receiving</text>
+<rect x="561" y="588" width="67" height="15" fill="#D55E00" rx="2"/>
+<text x="423" y="620" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South picking</text>
+<rect x="561" y="610" width="106" height="15" fill="#D55E00" rx="2"/>
+<text x="423" y="642" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South shipping</text>
+<rect x="561" y="632" width="63" height="15" fill="#D55E00" rx="2"/>
+<text x="423" y="664" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Customer support</text>
+<rect x="561" y="654" width="37" height="15" fill="#CC79A7" rx="2"/>
+<text x="423" y="686" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Technology</text>
+<rect x="561" y="675" width="20" height="15" fill="#0072B2" rx="2"/>
+<rect x="802" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
+<text x="814" y="496" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start" >Overtime hours, by department</text>
+<text x="814" y="511" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >metric: overtime_hours | bar colour = site</text>
+<text x="814" y="533" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South picking</text>
+<rect x="952" y="523" width="173" height="15" fill="#D55E00" rx="2"/>
+<text x="814" y="555" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North picking</text>
+<rect x="952" y="545" width="112" height="15" fill="#009E73" rx="2"/>
+<text x="814" y="577" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South receiving</text>
+<rect x="952" y="566" width="102" height="15" fill="#D55E00" rx="2"/>
+<text x="814" y="599" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North receiving</text>
+<rect x="952" y="588" width="77" height="15" fill="#009E73" rx="2"/>
+<text x="814" y="620" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >South shipping</text>
+<rect x="952" y="610" width="73" height="15" fill="#D55E00" rx="2"/>
+<text x="814" y="642" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >North shipping</text>
+<rect x="952" y="632" width="61" height="15" fill="#009E73" rx="2"/>
+<text x="814" y="664" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Customer support</text>
+<rect x="952" y="654" width="24" height="15" fill="#CC79A7" rx="2"/>
+<text x="814" y="686" font-size="11" fill="#52606D" font-weight="normal" text-anchor="start" >Technology</text>
+<rect x="952" y="675" width="8" height="15" fill="#0072B2" rx="2"/>
+<text x="1142" y="226" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >click a site's line: filters the charts below</text><circle cx="1160" cy="222" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="1160" y="226.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
+<circle cx="374" cy="500" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="374" y="504.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
+<circle cx="765" cy="500" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="765" y="504.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
+<rect x="20" y="714" width="1160" height="76" rx="6" fill="#FFFBEA" stroke="#E0C97A"/>
+
+
+
+
+<circle cx="38" cy="728" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="731.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
+<text x="54" y="732" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a site's line on the main chart: the three charts below show only that site (filter).</text>
+<circle cx="38" cy="746" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="749.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
+<text x="54" y="750" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a department bar in late arrivals: the same department stays bright in overtime hours (highlight).</text>
+<circle cx="38" cy="764" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="767.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
+<text x="54" y="768" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a spike in missing clock-outs: that period is highlighted on the main chart (highlight).</text>
+<circle cx="38" cy="782" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="785.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >i</text>
+<text x="54" y="786" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Hover any metric: the tooltip shows its glossary definition. Each site keeps its colour on every chart.</text>
+</svg>

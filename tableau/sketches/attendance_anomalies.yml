@@ -1,0 +1,48 @@
+dashboard: Attendance and overtime anomalies
+title: Where and when do hours, overtime and clock-in behaviour look abnormal?
+palette: palette.yml
+filters: [date, site, department]
+kpi_tiles:
+  - {id: overtime_tile, label: Weekly overtime per hourly worker, metric: avg_weekly_overtime_hours}
+  - {id: late_tile, label: Late arrivals, metric: late_arrival_rate}
+  - {id: missing_tile, label: Missing clock-outs, metric: missing_clock_out_rate}
+  - {id: absence_tile, label: Weekly absence, metric: absence_rate_weekly}
+  - {id: budget_tile, label: Department budget used, metric: budget_used_rate}
+main_chart:
+  id: overtime_by_month_site
+  kind: line
+  title: Weekly overtime per hourly worker, by month and site
+  metrics: [avg_weekly_overtime_hours]
+  dimensions: [month_start_date, site_id]
+  event_markers: true
+  # What it should show: North falling after its planner (1 Jul 2024), South's 2024 peak
+  # and South's planner (2 Jun 2025).
+  event_ids: [north_planner_live, south_planner_live]
+supporting_charts:
+  - id: missing_clock_outs_by_week_site
+    kind: line
+    title: Missing clock-outs, by week and site
+    metrics: [missing_clock_out_rate]
+    dimensions: [week_start_date, site_id]
+    event_markers: true
+    # The South time-clock replacement (10 Mar 2025) shows as a six-week spike.
+    event_ids: [south_clocks_replaced]
+  - id: late_arrivals_by_department
+    kind: bar
+    title: Late arrivals, by department
+    metrics: [late_arrival_rate]
+    dimensions: [department_id]
+  - id: overtime_hours_by_department
+    kind: bar
+    title: Overtime hours, by department
+    metrics: [overtime_hours]
+    dimensions: [department_id]
+click_actions:
+  # 1. Click a site's line on the main chart: the three supporting charts show only that site.
+  - {source: overtime_by_month_site, targets: [missing_clock_outs_by_week_site, late_arrivals_by_department, overtime_hours_by_department], kind: filter}
+  # 2. Click a department's bar in late arrivals: the same department stays bright in overtime hours.
+  - {source: late_arrivals_by_department, targets: [overtime_hours_by_department], kind: highlight}
+  # 3. Click a spike in missing clock-outs: that period is highlighted on the main chart.
+  - {source: missing_clock_outs_by_week_site, targets: [overtime_by_month_site], kind: highlight}
+data_as_of: true
+metric_tooltips: glossary
