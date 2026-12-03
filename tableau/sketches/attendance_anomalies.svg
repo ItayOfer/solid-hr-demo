@@ -2,7 +2,7 @@
 <title id="att-t">Wireframe: Where and when do hours, overtime and clock-in behaviour look abnormal?</title>
 <rect width="1200" height="800" fill="#FFFFFF"/>
 <text x="24" y="40" font-size="22" fill="#1F2933" font-weight="bold" text-anchor="start" >Where and when do hours, overtime and clock-in behaviour look abnormal?</text>
-<text x="24" y="63" font-size="14" fill="#616E7C" font-weight="normal" text-anchor="start" >Overtime split after North's AI planner; South caught up in 2025</text>
+<text x="24" y="63" font-size="14" fill="#616E7C" font-weight="normal" text-anchor="start" >Overtime split after North's AI planner; South's fell after its own</text>
 <text x="1146" y="36" font-size="12" fill="#616E7C" font-weight="normal" text-anchor="end" >Data as of &lt;date&gt;</text>
 <circle cx="1167" cy="32" r="9" fill="none" stroke="#616E7C" stroke-width="1.3"/>
 <text x="1167" y="36" font-size="12" fill="#616E7C" font-weight="bold" text-anchor="middle" >i</text>
