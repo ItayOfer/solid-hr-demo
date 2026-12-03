@@ -487,17 +487,17 @@ erDiagram
 
 ### Joins between dimensions
 
-| Dimension | Column | Points at | Reads |
-| --- | --- | --- | --- |
-| `mart_dim_date` | `month_start_date` | `mart_dim_month` | mart_dim_month contains mart_dim_date |
-| `mart_dim_department` | `site_id` | `mart_dim_site` | mart_dim_site hosts mart_dim_department |
-| `mart_dim_department` | `parent_department_id` | `mart_dim_department` | mart_dim_department is the parent of mart_dim_department |
-| `mart_dim_employee` | `latest_site_id` | `mart_dim_site` | mart_dim_site is the latest site of mart_dim_employee |
-| `mart_dim_employee` | `latest_department_id` | `mart_dim_department` | mart_dim_department is the latest department of mart_dim_employee |
-| `mart_dim_employee` | `latest_job_id` | `mart_dim_job` | mart_dim_job is the latest job of mart_dim_employee |
-| `mart_dim_employee` | `latest_manager_employee_id` | `mart_dim_employee` | mart_dim_employee is the latest manager of mart_dim_employee |
-| `mart_dim_company_event` | `event_date` | `mart_dim_date` | mart_dim_date is the date of mart_dim_company_event |
-| `mart_dim_company_event` | `site_id` | `mart_dim_site` | mart_dim_site is affected by mart_dim_company_event |
+| Dimension | Column | Points at | Parent end | Reads |
+| --- | --- | --- | --- | --- |
+| `mart_dim_date` | `month_start_date` | `mart_dim_month` | exactly one | mart_dim_month contains mart_dim_date |
+| `mart_dim_department` | `site_id` | `mart_dim_site` | exactly one | mart_dim_site hosts mart_dim_department |
+| `mart_dim_department` | `parent_department_id` | `mart_dim_department` | zero or one | mart_dim_department is the parent of mart_dim_department |
+| `mart_dim_employee` | `latest_site_id` | `mart_dim_site` | exactly one | mart_dim_site is the latest site of mart_dim_employee |
+| `mart_dim_employee` | `latest_department_id` | `mart_dim_department` | exactly one | mart_dim_department is the latest department of mart_dim_employee |
+| `mart_dim_employee` | `latest_job_id` | `mart_dim_job` | exactly one | mart_dim_job is the latest job of mart_dim_employee |
+| `mart_dim_employee` | `latest_manager_employee_id` | `mart_dim_employee` | zero or one | mart_dim_employee is the latest manager of mart_dim_employee |
+| `mart_dim_company_event` | `event_date` | `mart_dim_date` | exactly one | mart_dim_date is the date of mart_dim_company_event |
+| `mart_dim_company_event` | `site_id` | `mart_dim_site` | zero or one | mart_dim_site is affected by mart_dim_company_event |
 
 ## Raw and staging: one pair per source file
 

@@ -92,6 +92,10 @@ tables:
     built_from: [core_plans]
     columns:
       - {name: unused_id, type: INTEGER, nullable: false, comment: "Id."}
+      - {name: thing_id, type: INTEGER, nullable: false, comment: "Thing.",
+         references: mart_dim_thing.thing_id, label: "owns"}
+      - {name: month_start_date, type: DATE, comment: "Month, if any.",
+         references: mart_dim_month.month_start_date, label: "dates"}
   - name: mart_fct_thing_month
     layer: mart
     comment: "Things per month."
@@ -209,7 +213,17 @@ def test_bus_matrix_marks_the_joins(rendered: str) -> None:
     matrix = section(rendered, "### Bus matrix")
     assert "| Fact | Grain | `thing` | `month` | `unused` |" in matrix
     assert "| `mart_fct_thing_month` | one row per thing per month | ✓ | ✓ |  |" in matrix
-    assert "`mart_dim_unused` is joined by no fact." in matrix
+    assert "`mart_dim_unused` is joined by no fact; it joins `mart_dim_thing` and" in matrix
+    joins = section(rendered, "### Joins between dimensions")
+    assert "| Dimension | Column | Points at | Parent end | Reads |" in joins
+    assert (
+        "| `mart_dim_unused` | `thing_id` | `mart_dim_thing` | exactly one "
+        "| mart_dim_thing owns mart_dim_unused |"
+    ) in joins
+    assert (
+        "| `mart_dim_unused` | `month_start_date` | `mart_dim_month` | zero or one "
+        "| mart_dim_month dates mart_dim_unused |"
+    ) in joins
 
 
 def test_one_star_per_fact_with_keys_and_roles(rendered: str) -> None:

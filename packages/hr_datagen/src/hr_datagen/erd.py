@@ -379,14 +379,14 @@ def _marts(marts: list[Table]) -> list[str]:
         lines += [
             "### Joins between dimensions",
             "",
-            _row(["Dimension", "Column", "Points at", "Reads"]),
-            _row(["---"] * 4),
+            _row(["Dimension", "Column", "Points at", "Parent end", "Reads"]),
+            _row(["---"] * 5),
         ]
         for dim, column, parent in joins:
             reads = f"{parent} {_label(column)} {dim['name']}"
-            lines.append(
-                _row([f"`{dim['name']}`", f"`{column['name']}`", f"`{parent}`", _cell(reads)])
-            )
+            end = "exactly one" if column.get("nullable", True) is False else "zero or one"
+            cells = [f"`{dim['name']}`", f"`{column['name']}`", f"`{parent}`", end, _cell(reads)]
+            lines.append(_row(cells))
         lines.append("")
     return lines
 
