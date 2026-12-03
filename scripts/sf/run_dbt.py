@@ -54,6 +54,8 @@ REFUSED_ARGUMENTS = (
     "--target-path",
     "--log-path",
 )
+# The only flags allowed before a dbt command: they run no project.
+LEADING_FLAGS = ("--version", "--help")
 # Folders and files dbt writes inside the project; scanned for the token after every run.
 OUTPUTS = ("target", "logs", ".user.yml")
 
@@ -115,6 +117,11 @@ def dbt_environment(entry: Mapping[str, str], base: Mapping[str, str]) -> dict[s
 
 
 def check_arguments(args: Sequence[str]) -> None:
+    if args and args[0].startswith("-") and args[0] not in LEADING_FLAGS:
+        raise Refused(
+            f"start with a dbt command, such as build or debug (got {args[0].split('=', 1)[0]});"
+            " flags go after it, so the project in pipeline/ is the one dbt runs"
+        )
     for arg in args:
         name = arg.split("=", 1)[0]
         if name in REFUSED_ARGUMENTS:
@@ -125,7 +132,8 @@ def dbt_command(args: Sequence[str]) -> list[str]:
     executable = Path(sys.executable).with_name("dbt")
     dbt = str(executable) if executable.exists() else shutil.which("dbt") or "dbt"
     command = [dbt, *args]
-    if args and not args[0].startswith("-"):  # a subcommand: point it at the project
+    # A command: point it at the project. check_arguments allows only --version or --help first.
+    if args and not args[0].startswith("-"):
         command += ["--project-dir", "pipeline", "--profiles-dir", "pipeline"]
     return command
 

@@ -150,6 +150,24 @@ def test_main_refuses_redirecting_arguments(
     assert capsys.readouterr().out.startswith("refused:")
 
 
+@pytest.mark.parametrize("args", [["--debug", "build"], ["-x", "run"], ["--log-level=debug"]])
+def test_main_refuses_a_leading_flag(
+    sandbox: list, args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_dbt.main(args) == 1
+    assert not sandbox
+    out = capsys.readouterr().out
+    assert out.startswith("refused: start with a dbt command")
+    assert args[0].split("=")[0] in out
+
+
+@pytest.mark.parametrize("flag", ["--version", "--help"])
+def test_main_allows_version_and_help_first(sandbox: list, flag: str) -> None:
+    assert run_dbt.main([flag]) == 0
+    ((command, _env),) = sandbox
+    assert command[1:] == [flag]
+
+
 def test_main_refuses_another_target(
     sandbox: list, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
