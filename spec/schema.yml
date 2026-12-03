@@ -123,8 +123,8 @@ sources:
     columns:
       - {name: department_id, type: VARCHAR, nullable: false, comment: "Short text id of the department, such as ai_automation."}
       - {name: department_name, type: VARCHAR, nullable: false, comment: "Display name of the department."}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: hr_sites.site_id}
-      - {name: parent_department_id, type: VARCHAR, comment: "Department this one reports into; empty for a top-level department.", references: hr_departments.department_id}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: hr_sites.site_id, label: "hosts"}
+      - {name: parent_department_id, type: VARCHAR, comment: "Department this one reports into; empty for a top-level department.", references: hr_departments.department_id, label: "is the parent of"}
 
   - name: hr_jobs
     system: hr
@@ -167,10 +167,10 @@ sources:
     primary_key: [assignment_id]
     columns:
       - {name: assignment_id, type: INTEGER, nullable: false, comment: "Id of the assignment period."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who held the assignment.", references: hr_employees.employee_id}
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department during the period; its site is the person's site.", references: hr_departments.department_id}
-      - {name: job_id, type: VARCHAR, nullable: false, comment: "Job held during the period.", references: hr_jobs.job_id}
-      - {name: manager_employee_id, type: INTEGER, comment: "The person's direct manager during the period; empty only for the chief executive.", references: hr_employees.employee_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who held the assignment.", references: hr_employees.employee_id, label: "holds"}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department during the period; its site is the person's site.", references: hr_departments.department_id, label: "places people in"}
+      - {name: job_id, type: VARCHAR, nullable: false, comment: "Job held during the period.", references: hr_jobs.job_id, label: "is held in"}
+      - {name: manager_employee_id, type: INTEGER, comment: "The person's direct manager during the period; empty only for the chief executive.", references: hr_employees.employee_id, label: "manages"}
       - {name: effective_date, type: DATE, nullable: false, comment: "First day of the period."}
       - {name: end_date, type: DATE, comment: "Last day of the period; empty while it is current."}
 
@@ -182,7 +182,7 @@ sources:
     primary_key: [compensation_id]
     columns:
       - {name: compensation_id, type: INTEGER, nullable: false, comment: "Id of the pay period."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose pay this is.", references: hr_employees.employee_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose pay this is.", references: hr_employees.employee_id, label: "is paid under"}
       - {name: effective_date, type: DATE, nullable: false, comment: "First day the pay rate applies."}
       - {name: end_date, type: DATE, comment: "Last day the pay rate applies; empty while it is current."}
       - {name: hourly_rate_usd, type: "NUMBER(8,2)", pii: pay, comment: "Base hourly rate in US dollars, for hourly jobs; empty for salaried jobs."}
@@ -197,7 +197,7 @@ sources:
     primary_key: [lifecycle_event_id]
     columns:
       - {name: lifecycle_event_id, type: INTEGER, nullable: false, comment: "Id of the HR action."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who the action applies to.", references: hr_employees.employee_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who the action applies to.", references: hr_employees.employee_id, label: "goes through"}
       - {name: event_date, type: DATE, nullable: false, comment: "Date the action takes effect."}
       - {name: event_type, type: VARCHAR, nullable: false, comment: "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move."}
       - {name: event_reason, type: VARCHAR, comment: "Reason recorded with the action; for an exit, the exit reason; for a salary adjustment, merit_increase or market_adjustment."}
@@ -221,8 +221,8 @@ sources:
     primary_key: [punch_id]
     columns:
       - {name: punch_id, type: INTEGER, nullable: false, comment: "Id of the punch."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose badge was swiped.", references: hr_employees.employee_id}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site of the clock that recorded the punch.", references: hr_sites.site_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose badge was swiped.", references: hr_employees.employee_id, label: "makes"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site of the clock that recorded the punch.", references: hr_sites.site_id, label: "records"}
       - {name: device_id, type: VARCHAR, nullable: false, comment: "Id of the clock device; South's devices change when its clocks are replaced in March 2025."}
       - {name: punch_type, type: VARCHAR, nullable: false, comment: "in (start of work) or out (end of work)."}
       - {name: punch_local_at, type: TIMESTAMP_NTZ, nullable: false, comment: "Date and time of the punch in the site's local time."}
@@ -257,8 +257,8 @@ sources:
     primary_key: [leave_request_id]
     columns:
       - {name: leave_request_id, type: INTEGER, nullable: false, comment: "Id of the request."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who asked for the leave.", references: hr_employees.employee_id}
-      - {name: leave_type_id, type: VARCHAR, nullable: false, comment: "Kind of leave.", references: leave_types.leave_type_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who asked for the leave.", references: hr_employees.employee_id, label: "asks for"}
+      - {name: leave_type_id, type: VARCHAR, nullable: false, comment: "Kind of leave.", references: leave_types.leave_type_id, label: "classifies"}
       - {name: start_date, type: DATE, nullable: false, comment: "First day of leave."}
       - {name: end_date, type: DATE, nullable: false, comment: "Last day of leave, the same as start_date for a single day."}
       - {name: leave_days, type: INTEGER, nullable: false, comment: "Working days the request covers, not counting weekends and public holidays."}
@@ -273,7 +273,7 @@ sources:
     grain: one row per department per month
     primary_key: [department_id, month_start_date]
     columns:
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department the budget is for.", references: hr_departments.department_id}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department the budget is for.", references: hr_departments.department_id, label: "is planned in"}
       - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the budget month."}
       - {name: budget_usd, type: "NUMBER(12,2)", nullable: false, comment: "Planned pay cost for the month in US dollars: salaries, hourly wages and overtime."}
       - {name: budgeted_headcount, type: INTEGER, nullable: false, comment: "Number of people the department planned to employ that month."}
@@ -287,8 +287,8 @@ sources:
     primary_key: [shift_id]
     columns:
       - {name: shift_id, type: INTEGER, nullable: false, comment: "Id of the scheduled shift."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who is scheduled.", references: hr_employees.employee_id}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site where the shift is worked.", references: hr_sites.site_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who is scheduled.", references: hr_employees.employee_id, label: "is scheduled for"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site where the shift is worked.", references: hr_sites.site_id, label: "runs"}
       - {name: shift_date, type: DATE, nullable: false, comment: "Date of the shift."}
       - {name: shift_start_time, type: TIME, nullable: false, comment: "Scheduled start, site local time."}
       - {name: shift_end_time, type: TIME, nullable: false, comment: "Scheduled end, site local time, on the same day as the start."}
@@ -304,7 +304,7 @@ sources:
     columns:
       - {name: company_event_id, type: VARCHAR, nullable: false, comment: "Short text id of the event."}
       - {name: event_date, type: DATE, nullable: false, comment: "Date the change took effect."}
-      - {name: site_id, type: VARCHAR, comment: "Site affected; empty when the whole company is.", references: hr_sites.site_id}
+      - {name: site_id, type: VARCHAR, comment: "Site affected; empty when the whole company is.", references: hr_sites.site_id, label: "is affected by"}
       - {name: event_kind, type: VARCHAR, nullable: false, comment: "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement."}
       - {name: event_title, type: VARCHAR, nullable: false, comment: "One-line title, as shown on a dashboard marker."}
       - {name: event_description, type: VARCHAR, nullable: false, comment: "A few sentences on what changed and why."}
@@ -316,6 +316,7 @@ tables:
   # =========================== core ===========================
   - name: core_sites
     layer: core
+    subject_area: organization
     comment: "Parcelo's four work sites: head office, the North and South fulfilment centres, and the customer support centre."
     grain: one row per site
     primary_key: [site_id]
@@ -329,6 +330,7 @@ tables:
 
   - name: core_departments
     layer: core
+    subject_area: organization
     comment: "Departments, each at one site, arranged as a tree through parent_department_id."
     grain: one row per department
     primary_key: [department_id]
@@ -337,11 +339,12 @@ tables:
     columns:
       - {name: department_id, type: VARCHAR, nullable: false, comment: "Short text id of the department, such as ai_automation."}
       - {name: department_name, type: VARCHAR, nullable: false, comment: "Display name of the department."}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: core_sites.site_id}
-      - {name: parent_department_id, type: VARCHAR, comment: "Department this one reports into; null for a top-level department.", references: core_departments.department_id}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: core_sites.site_id, label: "hosts"}
+      - {name: parent_department_id, type: VARCHAR, comment: "Department this one reports into; null for a top-level department.", references: core_departments.department_id, label: "is the parent of"}
 
   - name: core_jobs
     layer: core
+    subject_area: organization
     comment: "The job catalogue: title, family, level and pay basis of every job. A promotion is a move to a job with a higher level in the same family and department."
     grain: one row per job
     primary_key: [job_id]
@@ -356,6 +359,7 @@ tables:
 
   - name: core_employees
     layer: core
+    subject_area: people
     comment: "One profile per employee: personal and contact details, hire date and, for leavers, exit date, type and reason. The only table with contact details; they never reach a mart."
     grain: one row per employee
     primary_key: [employee_id]
@@ -377,6 +381,7 @@ tables:
 
   - name: core_assignments
     layer: core
+    subject_area: people
     comment: "Where each person sat in the organization over time: department (and so site), job and direct manager, one row per unchanged period, from the hire date (before 2023 too)."
     grain: one row per employee per assignment period
     primary_key: [assignment_id]
@@ -384,15 +389,16 @@ tables:
     built_from: [stg_hr_assignments]
     columns:
       - {name: assignment_id, type: INTEGER, nullable: false, comment: "Id of the assignment period."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who held the assignment.", references: core_employees.employee_id}
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department during the period; its site is the person's site.", references: core_departments.department_id}
-      - {name: job_id, type: VARCHAR, nullable: false, comment: "Job held during the period.", references: core_jobs.job_id}
-      - {name: manager_employee_id, type: INTEGER, comment: "Direct manager during the period, an employee at the time; null only for the chief executive.", references: core_employees.employee_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who held the assignment.", references: core_employees.employee_id, label: "holds"}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department during the period; its site is the person's site.", references: core_departments.department_id, label: "places people in"}
+      - {name: job_id, type: VARCHAR, nullable: false, comment: "Job held during the period.", references: core_jobs.job_id, label: "is held in"}
+      - {name: manager_employee_id, type: INTEGER, comment: "Direct manager during the period, an employee at the time; null only for the chief executive.", references: core_employees.employee_id, label: "manages"}
       - {name: valid_from_date, type: DATE, nullable: false, comment: "First day of the period."}
       - {name: valid_to_date, type: DATE, comment: "Last day of the period, inclusive; null while it is current."}
 
   - name: core_compensation
     layer: core
+    subject_area: people
     comment: "Base pay over time, one row per period of unchanged pay rate, with the rate turned into a yearly figure so hourly and salaried pay compare. Goes back to the hire date (before 2023 too)."
     grain: one row per employee per pay period
     primary_key: [compensation_id]
@@ -400,7 +406,7 @@ tables:
     built_from: [stg_hr_compensation]
     columns:
       - {name: compensation_id, type: INTEGER, nullable: false, comment: "Id of the pay period."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose pay this is.", references: core_employees.employee_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose pay this is.", references: core_employees.employee_id, label: "is paid under"}
       - {name: hourly_rate_usd, type: "NUMBER(8,2)", pii: pay, comment: "Base hourly rate in US dollars, for hourly jobs; null for salaried jobs."}
       - {name: annual_salary_usd, type: "NUMBER(12,2)", pii: pay, comment: "Base annual salary in US dollars, for salaried jobs; null for hourly jobs."}
       - {name: annualized_pay_usd, type: "NUMBER(12,2)", nullable: false, pii: pay, comment: "Base pay for a full year in US dollars: the annual salary, or the hourly rate times 2,080 hours (40 a week)."}
@@ -410,6 +416,7 @@ tables:
 
   - name: core_lifecycle_events
     layer: core
+    subject_area: people
     comment: "Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete."
     grain: one row per lifecycle event of one employee
     primary_key: [lifecycle_event_id]
@@ -417,19 +424,20 @@ tables:
     built_from: [stg_hr_lifecycle_events, stg_hr_assignments, stg_hr_compensation]
     columns:
       - {name: lifecycle_event_id, type: INTEGER, nullable: false, comment: "Id of the event."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who the event happened to.", references: core_employees.employee_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who the event happened to.", references: core_employees.employee_id, label: "goes through"}
       - {name: event_date, type: DATE, nullable: false, comment: "Date the change took effect."}
       - {name: event_type, type: VARCHAR, nullable: false, comment: "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay."}
       - {name: event_reason, type: VARCHAR, comment: "Reason recorded with the event; for an exit, the exit reason."}
-      - {name: from_department_id, type: VARCHAR, comment: "Department just before the event; null for a hire.", references: core_departments.department_id}
-      - {name: to_department_id, type: VARCHAR, comment: "Department just after the event; null for an exit.", references: core_departments.department_id}
-      - {name: from_job_id, type: VARCHAR, comment: "Job just before the event; null for a hire.", references: core_jobs.job_id}
-      - {name: to_job_id, type: VARCHAR, comment: "Job just after the event; null for an exit.", references: core_jobs.job_id}
+      - {name: from_department_id, type: VARCHAR, comment: "Department just before the event; null for a hire.", references: core_departments.department_id, label: "is the from-department of"}
+      - {name: to_department_id, type: VARCHAR, comment: "Department just after the event; null for an exit.", references: core_departments.department_id, label: "is the to-department of"}
+      - {name: from_job_id, type: VARCHAR, comment: "Job just before the event; null for a hire.", references: core_jobs.job_id, label: "is the from-job of"}
+      - {name: to_job_id, type: VARCHAR, comment: "Job just after the event; null for an exit.", references: core_jobs.job_id, label: "is the to-job of"}
       - {name: old_annualized_pay_usd, type: "NUMBER(12,2)", pii: pay, comment: "Yearly base pay just before the event, in US dollars; null for a hire."}
       - {name: new_annualized_pay_usd, type: "NUMBER(12,2)", pii: pay, comment: "Yearly base pay just after the event, in US dollars; null for an exit."}
 
   - name: core_scheduled_shifts
     layer: core
+    subject_area: attendance
     comment: "The shift roster: who was scheduled to work, where, from when to when, and whether a manager or the AI shift planner made the roster."
     grain: one row per scheduled shift for one employee; at most one shift per person per day, so employee_id and shift_date are unique
     primary_key: [shift_id]
@@ -437,8 +445,8 @@ tables:
     built_from: [stg_operations_shifts]
     columns:
       - {name: shift_id, type: INTEGER, nullable: false, comment: "Id of the scheduled shift."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who is scheduled.", references: core_employees.employee_id}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site where the shift is worked.", references: core_sites.site_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who is scheduled.", references: core_employees.employee_id, label: "is scheduled for"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site where the shift is worked.", references: core_sites.site_id, label: "runs"}
       - {name: shift_date, type: DATE, nullable: false, comment: "Date of the shift."}
       - {name: shift_start_time, type: TIME, nullable: false, comment: "Scheduled start, site local time."}
       - {name: shift_end_time, type: TIME, nullable: false, comment: "Scheduled end, site local time, on the same day."}
@@ -448,6 +456,7 @@ tables:
 
   - name: core_clock_punches
     layer: core
+    subject_area: attendance
     comment: "Every clock-in and clock-out on the time clocks, linked to the scheduled shift it belongs to, with the anomaly flags from staging. Nothing is deleted: anomalies stay, flagged."
     grain: one row per punch on a time clock
     primary_key: [punch_id]
@@ -455,9 +464,9 @@ tables:
     built_from: [stg_time_clock_punches, stg_operations_shifts]
     columns:
       - {name: punch_id, type: INTEGER, nullable: false, comment: "Id of the punch."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose badge was swiped.", references: core_employees.employee_id}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site of the clock.", references: core_sites.site_id}
-      - {name: shift_id, type: INTEGER, comment: "Scheduled shift the punch belongs to: the person's shift on the same date; null when they had none.", references: core_scheduled_shifts.shift_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Whose badge was swiped.", references: core_employees.employee_id, label: "makes"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site of the clock.", references: core_sites.site_id, label: "records"}
+      - {name: shift_id, type: INTEGER, comment: "Scheduled shift the punch belongs to: the person's shift on the same date; null when they had none.", references: core_scheduled_shifts.shift_id, label: "is clocked by"}
       - {name: device_id, type: VARCHAR, nullable: false, comment: "Id of the clock device; South's devices change in March 2025."}
       - {name: punch_type, type: VARCHAR, nullable: false, comment: "in (start of work) or out (end of work)."}
       - {name: punch_local_at, type: TIMESTAMP_NTZ, nullable: false, comment: "Date and time of the punch, site local time."}
@@ -468,6 +477,7 @@ tables:
 
   - name: core_leave_types
     layer: core
+    subject_area: leave
     comment: "The three kinds of leave: vacation, sick leave and unpaid leave."
     grain: one row per leave type
     primary_key: [leave_type_id]
@@ -480,6 +490,7 @@ tables:
 
   - name: core_leave_requests
     layer: core
+    subject_area: leave
     comment: "Leave requests, whole days only, with their status. Approved requests of one person never overlap."
     grain: one row per leave request
     primary_key: [leave_request_id]
@@ -487,8 +498,8 @@ tables:
     built_from: [stg_leave_requests]
     columns:
       - {name: leave_request_id, type: INTEGER, nullable: false, comment: "Id of the request."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who asked for the leave.", references: core_employees.employee_id}
-      - {name: leave_type_id, type: VARCHAR, nullable: false, comment: "Kind of leave.", references: core_leave_types.leave_type_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who asked for the leave.", references: core_employees.employee_id, label: "asks for"}
+      - {name: leave_type_id, type: VARCHAR, nullable: false, comment: "Kind of leave.", references: core_leave_types.leave_type_id, label: "classifies"}
       - {name: start_date, type: DATE, nullable: false, comment: "First day of leave."}
       - {name: end_date, type: DATE, nullable: false, comment: "Last day of leave, inclusive."}
       - {name: leave_days, type: INTEGER, nullable: false, comment: "Working days covered, not counting weekends and public holidays."}
@@ -497,6 +508,7 @@ tables:
 
   - name: core_public_holidays
     layer: core
+    subject_area: attendance
     comment: "Public holidays observed at every site, for every year from 2010 to 2026, so the calendars are right in every year. Nobody is scheduled on them and they don't count as leave days."
     grain: one row per public holiday date
     primary_key: [holiday_date]
@@ -508,19 +520,21 @@ tables:
 
   - name: core_department_budgets
     layer: core
+    subject_area: organization
     comment: "Monthly people budget per department from finance: planned pay cost and planned headcount."
     grain: one row per department per month
     primary_key: [department_id, month_start_date]
     history: none
     built_from: [stg_finance_department_budgets]
     columns:
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department the budget is for.", references: core_departments.department_id}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department the budget is for.", references: core_departments.department_id, label: "is planned in"}
       - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the budget month."}
       - {name: budget_usd, type: "NUMBER(12,2)", nullable: false, comment: "Planned pay cost for the month in US dollars."}
       - {name: budgeted_headcount, type: INTEGER, nullable: false, comment: "Number of people the department planned to employ that month."}
 
   - name: core_company_events
     layer: core
+    subject_area: organization
     comment: "Dated company changes that explain movements in the data: the AI shift planner and support copilot rollouts, the new AI and Automation team, South's time-clock replacement."
     grain: one row per company event
     primary_key: [company_event_id]
@@ -529,7 +543,7 @@ tables:
     columns:
       - {name: company_event_id, type: VARCHAR, nullable: false, comment: "Short text id of the event."}
       - {name: event_date, type: DATE, nullable: false, comment: "Date the change took effect."}
-      - {name: site_id, type: VARCHAR, comment: "Site affected; null when the whole company is.", references: core_sites.site_id}
+      - {name: site_id, type: VARCHAR, comment: "Site affected; null when the whole company is.", references: core_sites.site_id, label: "is affected by"}
       - {name: event_kind, type: VARCHAR, nullable: false, comment: "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement."}
       - {name: event_title, type: VARCHAR, nullable: false, comment: "One-line title, as shown on a dashboard marker."}
       - {name: event_description, type: VARCHAR, nullable: false, comment: "A few sentences on what changed and why."}
@@ -544,7 +558,7 @@ tables:
     columns:
       - {name: calendar_date, type: DATE, nullable: false, comment: "The day."}
       - {name: week_start_date, type: DATE, nullable: false, comment: "Monday of the day's week; weeks run Monday to Sunday."}
-      - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the day's month.", references: mart_dim_month.month_start_date}
+      - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the day's month.", references: mart_dim_month.month_start_date, label: "contains"}
       - {name: calendar_year, type: INTEGER, nullable: false, comment: "Year, such as 2025."}
       - {name: day_of_week_number, type: INTEGER, nullable: false, comment: "1 for Monday through 7 for Sunday."}
       - {name: day_name, type: VARCHAR, nullable: false, comment: "Monday to Sunday."}
@@ -588,8 +602,8 @@ tables:
     columns:
       - {name: department_id, type: VARCHAR, nullable: false, comment: "Short text id of the department, such as ai_automation."}
       - {name: department_name, type: VARCHAR, nullable: false, comment: "Display name of the department."}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: mart_dim_site.site_id}
-      - {name: parent_department_id, type: VARCHAR, comment: "Department this one reports into; null for a top-level department.", references: mart_dim_department.department_id}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: mart_dim_site.site_id, label: "hosts"}
+      - {name: parent_department_id, type: VARCHAR, comment: "Department this one reports into; null for a top-level department.", references: mart_dim_department.department_id, label: "is the parent of"}
       - {name: parent_department_name, type: VARCHAR, comment: "Display name of the parent department; null for a top-level department."}
 
   - name: mart_dim_job
@@ -618,10 +632,10 @@ tables:
       - {name: is_active, type: BOOLEAN, nullable: false, comment: "True when the person was still employed on 30 November 2026, the last day of the data."}
       - {name: is_voluntary_exit, type: BOOLEAN, comment: "True when the person resigned, false when let go; null while employed."}
       - {name: exit_reason, type: VARCHAR, comment: "Main reason recorded at exit; null while employed."}
-      - {name: latest_site_id, type: VARCHAR, nullable: false, comment: "Site of the latest assignment: today's for current staff, the last one for leavers.", references: mart_dim_site.site_id}
-      - {name: latest_department_id, type: VARCHAR, nullable: false, comment: "Department of the latest assignment.", references: mart_dim_department.department_id}
-      - {name: latest_job_id, type: VARCHAR, nullable: false, comment: "Job of the latest assignment.", references: mart_dim_job.job_id}
-      - {name: latest_manager_employee_id, type: INTEGER, comment: "Direct manager in the latest assignment.", references: mart_dim_employee.employee_id}
+      - {name: latest_site_id, type: VARCHAR, nullable: false, comment: "Site of the latest assignment: today's for current staff, the last one for leavers.", references: mart_dim_site.site_id, label: "is the latest site of"}
+      - {name: latest_department_id, type: VARCHAR, nullable: false, comment: "Department of the latest assignment.", references: mart_dim_department.department_id, label: "is the latest department of"}
+      - {name: latest_job_id, type: VARCHAR, nullable: false, comment: "Job of the latest assignment.", references: mart_dim_job.job_id, label: "is the latest job of"}
+      - {name: latest_manager_employee_id, type: INTEGER, comment: "Direct manager in the latest assignment.", references: mart_dim_employee.employee_id, label: "is the latest manager of"}
       - {name: is_people_manager, type: BOOLEAN, nullable: false, comment: "True when the person was anyone's direct manager at any time."}
 
   - name: mart_dim_leave_type
@@ -643,8 +657,8 @@ tables:
     built_from: [core_company_events]
     columns:
       - {name: company_event_id, type: VARCHAR, nullable: false, comment: "Short text id of the event."}
-      - {name: event_date, type: DATE, nullable: false, comment: "Date the change took effect.", references: mart_dim_date.calendar_date}
-      - {name: site_id, type: VARCHAR, comment: "Site affected; null when the whole company is.", references: mart_dim_site.site_id}
+      - {name: event_date, type: DATE, nullable: false, comment: "Date the change took effect.", references: mart_dim_date.calendar_date, label: "is the date of"}
+      - {name: site_id, type: VARCHAR, comment: "Site affected; null when the whole company is.", references: mart_dim_site.site_id, label: "is affected by"}
       - {name: event_kind, type: VARCHAR, nullable: false, comment: "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement."}
       - {name: event_title, type: VARCHAR, nullable: false, comment: "One-line title, as shown on a dashboard marker."}
       - {name: event_description, type: VARCHAR, nullable: false, comment: "A few sentences on what changed and why."}
@@ -657,12 +671,12 @@ tables:
     primary_key: [employee_id, work_date]
     built_from: [core_scheduled_shifts, core_clock_punches, core_assignments, core_jobs, core_departments, mart_fct_leave_day]
     columns:
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who worked.", references: mart_dim_employee.employee_id}
-      - {name: work_date, type: DATE, nullable: false, comment: "The day.", references: mart_dim_date.calendar_date}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "The person's site that day.", references: mart_dim_site.site_id}
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "The person's department that day.", references: mart_dim_department.department_id}
-      - {name: job_id, type: VARCHAR, nullable: false, comment: "The person's job that day.", references: mart_dim_job.job_id}
-      - {name: manager_employee_id, type: INTEGER, comment: "The person's direct manager that day.", references: mart_dim_employee.employee_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who worked.", references: mart_dim_employee.employee_id, label: "is the employee of"}
+      - {name: work_date, type: DATE, nullable: false, comment: "The day.", references: mart_dim_date.calendar_date, label: "is the work date of"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "The person's site that day.", references: mart_dim_site.site_id, label: "is the site of"}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "The person's department that day.", references: mart_dim_department.department_id, label: "is the department of"}
+      - {name: job_id, type: VARCHAR, nullable: false, comment: "The person's job that day.", references: mart_dim_job.job_id, label: "is the job of"}
+      - {name: manager_employee_id, type: INTEGER, comment: "The person's direct manager that day.", references: mart_dim_employee.employee_id, label: "is the manager of"}
       - {name: pay_basis, type: VARCHAR, nullable: false, comment: "hourly or salaried, from the job held that day."}
       - {name: is_scheduled, type: BOOLEAN, nullable: false, comment: "True when the person had a scheduled shift that day."}
       - {name: shift_planning_method, type: VARCHAR, comment: "Who made the day's roster: manual or ai_planner; null when not scheduled."}
@@ -679,7 +693,7 @@ tables:
       - {name: is_missing_clock_out, type: BOOLEAN, nullable: false, comment: "True when a clock-in that day has no matching clock-out."}
       - {name: is_double_punch, type: BOOLEAN, nullable: false, comment: "True when the day has at least one repeated punch."}
       - {name: is_on_leave, type: BOOLEAN, nullable: false, comment: "True when the person was on approved leave that day."}
-      - {name: leave_type_id, type: VARCHAR, comment: "Kind of leave taken that day; null when not on leave.", references: mart_dim_leave_type.leave_type_id}
+      - {name: leave_type_id, type: VARCHAR, comment: "Kind of leave taken that day; null when not on leave.", references: mart_dim_leave_type.leave_type_id, label: "is the leave type of"}
 
   - name: mart_fct_leave_day
     layer: mart
@@ -689,11 +703,11 @@ tables:
     built_from: [core_leave_requests, core_assignments, core_jobs, core_departments, mart_dim_date]
     columns:
       - {name: leave_request_id, type: INTEGER, nullable: false, comment: "The approved request this day belongs to."}
-      - {name: leave_date, type: DATE, nullable: false, comment: "The day of leave.", references: mart_dim_date.calendar_date}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who was on leave.", references: mart_dim_employee.employee_id}
-      - {name: leave_type_id, type: VARCHAR, nullable: false, comment: "vacation, sick or unpaid.", references: mart_dim_leave_type.leave_type_id}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "The person's site that day.", references: mart_dim_site.site_id}
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "The person's department that day.", references: mart_dim_department.department_id}
+      - {name: leave_date, type: DATE, nullable: false, comment: "The day of leave.", references: mart_dim_date.calendar_date, label: "is the leave date of"}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who was on leave.", references: mart_dim_employee.employee_id, label: "is the employee of"}
+      - {name: leave_type_id, type: VARCHAR, nullable: false, comment: "vacation, sick or unpaid.", references: mart_dim_leave_type.leave_type_id, label: "is the leave type of"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "The person's site that day.", references: mart_dim_site.site_id, label: "is the site of"}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "The person's department that day.", references: mart_dim_department.department_id, label: "is the department of"}
       - {name: pay_basis, type: VARCHAR, nullable: false, comment: "hourly or salaried, from the job held that day."}
 
   - name: mart_fct_employee_month
@@ -703,13 +717,13 @@ tables:
     primary_key: [employee_id, month_start_date]
     built_from: [core_employees, core_assignments, core_jobs, core_departments, core_compensation, core_lifecycle_events, mart_fct_employee_day, mart_fct_leave_day, mart_dim_month]
     columns:
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who.", references: mart_dim_employee.employee_id}
-      - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the month.", references: mart_dim_month.month_start_date}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site on the person's last employed day of the month.", references: mart_dim_site.site_id}
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department on the person's last employed day of the month.", references: mart_dim_department.department_id}
-      - {name: job_id, type: VARCHAR, nullable: false, comment: "Job on the person's last employed day of the month.", references: mart_dim_job.job_id}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who.", references: mart_dim_employee.employee_id, label: "is the employee of"}
+      - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the month.", references: mart_dim_month.month_start_date, label: "is the month of"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site on the person's last employed day of the month.", references: mart_dim_site.site_id, label: "is the month-end site of"}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "Department on the person's last employed day of the month.", references: mart_dim_department.department_id, label: "is the month-end department of"}
+      - {name: job_id, type: VARCHAR, nullable: false, comment: "Job on the person's last employed day of the month.", references: mart_dim_job.job_id, label: "is the month-end job of"}
       - {name: job_level, type: INTEGER, nullable: false, comment: "Level of that job, 1 the most junior."}
-      - {name: manager_employee_id, type: INTEGER, comment: "Direct manager on the person's last employed day of the month.", references: mart_dim_employee.employee_id}
+      - {name: manager_employee_id, type: INTEGER, comment: "Direct manager on the person's last employed day of the month.", references: mart_dim_employee.employee_id, label: "is the month-end manager of"}
       - {name: pay_basis, type: VARCHAR, nullable: false, comment: "hourly or salaried, from that job."}
       - {name: employed_days, type: INTEGER, nullable: false, comment: "Calendar days of the month the person was employed; divide by 7 for worker-weeks."}
       - {name: is_active_at_month_start, type: BOOLEAN, nullable: false, comment: "True when employed on the first day of the month; counts towards opening headcount."}
@@ -741,21 +755,21 @@ tables:
     built_from: [core_lifecycle_events, core_departments, core_jobs, core_assignments, core_employees, mart_dim_month]
     columns:
       - {name: lifecycle_event_id, type: INTEGER, nullable: false, comment: "Id of the event."}
-      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who the event happened to.", references: mart_dim_employee.employee_id}
-      - {name: event_date, type: DATE, nullable: false, comment: "Date the change took effect.", references: mart_dim_date.calendar_date}
-      - {name: event_month_start_date, type: DATE, nullable: false, comment: "First day of the event's month, for monthly counts.", references: mart_dim_month.month_start_date}
+      - {name: employee_id, type: INTEGER, nullable: false, comment: "Who the event happened to.", references: mart_dim_employee.employee_id, label: "is the employee of"}
+      - {name: event_date, type: DATE, nullable: false, comment: "Date the change took effect.", references: mart_dim_date.calendar_date, label: "is the event date of"}
+      - {name: event_month_start_date, type: DATE, nullable: false, comment: "First day of the event's month, for monthly counts.", references: mart_dim_month.month_start_date, label: "is the event month of"}
       - {name: event_type, type: VARCHAR, nullable: false, comment: "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move."}
       - {name: event_reason, type: VARCHAR, comment: "Reason recorded with the event; for an exit, the exit reason."}
       - {name: is_voluntary_exit, type: BOOLEAN, comment: "For an exit, true when the person resigned and false when let go; null for other events."}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "The person's site after the event, or for an exit the site they left. Use it to count events per site.", references: mart_dim_site.site_id}
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "The person's department after the event, or for an exit the department they left.", references: mart_dim_department.department_id}
-      - {name: manager_employee_id, type: INTEGER, comment: "The person's direct manager just before the event (for a hire, their first manager).", references: mart_dim_employee.employee_id}
-      - {name: from_site_id, type: VARCHAR, comment: "Site just before the event; null for a hire.", references: mart_dim_site.site_id}
-      - {name: to_site_id, type: VARCHAR, comment: "Site just after the event; null for an exit.", references: mart_dim_site.site_id}
-      - {name: from_department_id, type: VARCHAR, comment: "Department just before the event; null for a hire.", references: mart_dim_department.department_id}
-      - {name: to_department_id, type: VARCHAR, comment: "Department just after the event; null for an exit.", references: mart_dim_department.department_id}
-      - {name: from_job_id, type: VARCHAR, comment: "Job just before the event; null for a hire.", references: mart_dim_job.job_id}
-      - {name: to_job_id, type: VARCHAR, comment: "Job just after the event; null for an exit.", references: mart_dim_job.job_id}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "The person's site after the event, or for an exit the site they left. Use it to count events per site.", references: mart_dim_site.site_id, label: "is the site of"}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "The person's department after the event, or for an exit the department they left.", references: mart_dim_department.department_id, label: "is the department of"}
+      - {name: manager_employee_id, type: INTEGER, comment: "The person's direct manager just before the event (for a hire, their first manager).", references: mart_dim_employee.employee_id, label: "is the manager of"}
+      - {name: from_site_id, type: VARCHAR, comment: "Site just before the event; null for a hire.", references: mart_dim_site.site_id, label: "is the from-site of"}
+      - {name: to_site_id, type: VARCHAR, comment: "Site just after the event; null for an exit.", references: mart_dim_site.site_id, label: "is the to-site of"}
+      - {name: from_department_id, type: VARCHAR, comment: "Department just before the event; null for a hire.", references: mart_dim_department.department_id, label: "is the from-department of"}
+      - {name: to_department_id, type: VARCHAR, comment: "Department just after the event; null for an exit.", references: mart_dim_department.department_id, label: "is the to-department of"}
+      - {name: from_job_id, type: VARCHAR, comment: "Job just before the event; null for a hire.", references: mart_dim_job.job_id, label: "is the from-job of"}
+      - {name: to_job_id, type: VARCHAR, comment: "Job just after the event; null for an exit.", references: mart_dim_job.job_id, label: "is the to-job of"}
       - {name: old_job_level, type: INTEGER, comment: "Job level just before the event; null for a hire."}
       - {name: new_job_level, type: INTEGER, comment: "Job level just after the event; null for an exit."}
       - {name: old_annualized_pay_usd, type: "NUMBER(12,2)", pii: pay, comment: "Yearly base pay just before the event, in US dollars; null for a hire."}
@@ -771,9 +785,9 @@ tables:
     primary_key: [department_id, month_start_date]
     built_from: [core_department_budgets, core_departments, mart_fct_employee_month]
     columns:
-      - {name: department_id, type: VARCHAR, nullable: false, comment: "The department.", references: mart_dim_department.department_id}
-      - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the month.", references: mart_dim_month.month_start_date}
-      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: mart_dim_site.site_id}
+      - {name: department_id, type: VARCHAR, nullable: false, comment: "The department.", references: mart_dim_department.department_id, label: "is the department of"}
+      - {name: month_start_date, type: DATE, nullable: false, comment: "First day of the month.", references: mart_dim_month.month_start_date, label: "is the month of"}
+      - {name: site_id, type: VARCHAR, nullable: false, comment: "Site the department works at.", references: mart_dim_site.site_id, label: "is the site of"}
       - {name: budget_usd, type: "NUMBER(12,2)", comment: "Planned pay cost for the month in US dollars, from core_department_budgets; null when finance set no budget."}
       - {name: budgeted_headcount, type: INTEGER, comment: "Headcount the department planned for, from core_department_budgets; null when finance set no budget."}
       - {name: pay_cost_usd, type: "NUMBER(12,2)", nullable: false, comment: "Actual pay cost in US dollars: the sum of pay_cost_usd in mart_fct_employee_month over the people placed in this department that month (their department on their last employed day of the month)."}

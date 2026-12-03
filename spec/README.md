@@ -9,7 +9,7 @@ The design files every later phase builds from. Each is checked by tests in `tes
 | `glossary.yml` | The metric definitions, each with a worked example | P1-T4 | G3 | `tests/spec/test_glossary.py` |
 | `fixtures/glossary/<mart>.csv` | The small hand-made data the worked examples run on | P1-T4 | G3 | `tests/spec/test_glossary.py` |
 | `../tableau/sketches/` | The two dashboard sketches, their wireframes and the site colours | P1-T5 | G4 | `tests/spec/test_sketches.py` |
-| `../docs/erd.md` | The ERD, written from `schema.yml` by `make erd`; never edited by hand | P1-T3 | G2 | `tests/spec/test_schema_spec.py` |
+| `../docs/erd.md` | The ERD, written from `schema.yml` by `make erd`; never edited by hand. Ten `erDiagram` blocks (the core overview, one per subject area, one star per fact) and a layers flowchart | P1-T3 | G2 | `tests/spec/test_schema_spec.py` |
 
 Every id and name is snake_case. Dates are written as YAML dates (`2025-03-10`, unquoted).
 
@@ -75,12 +75,13 @@ sources:                          # one per file the source systems export
     columns:                      # with the types they get in staging
       - {name: employee_id, type: INTEGER, comment: …, nullable: false}
       - {name: email, type: VARCHAR, comment: …, pii: contact}
-      - {name: manager_employee_id, type: INTEGER, comment: …, references: hr_employees.employee_id}   # a source references a source by its name, not stg_…
+      - {name: manager_employee_id, type: INTEGER, comment: …, references: hr_employees.employee_id, label: manages}   # a source references a source by its name, not stg_…
     flags:                        # optional anomaly flags, added in staging
       - {name: is_missing_clock_out, comment: …, rule: "clock-in with no clock-out the same day"}
 tables:                           # core and mart tables
   - name: core_assignments
     layer: core                   # core or mart
+    subject_area: people          # core only: organization, people, attendance or leave
     comment: …
     grain: one row per employee per assignment period
     primary_key: [assignment_id]
@@ -88,7 +89,7 @@ tables:                           # core and mart tables
     built_from: [stg_hr_assignments]   # core: stg_ tables; mart: core or other mart tables
     columns:
       - {name: assignment_id, type: INTEGER, comment: …, nullable: false}
-      - {name: employee_id, type: INTEGER, comment: …, references: core_employees.employee_id}
+      - {name: employee_id, type: INTEGER, comment: …, references: core_employees.employee_id, label: holds}
       - {name: valid_from_date, type: DATE, comment: …, nullable: false}
       - {name: valid_to_date, type: DATE, comment: "… null while current"}
 ```
@@ -98,6 +99,8 @@ tables:                           # core and mart tables
 - **Names and types agree** (ADR-007), on declared columns: a name ends `_date` exactly when its type is `DATE`, ends `_at` exactly when it is `TIMESTAMP_NTZ` (UTC), ends `_time` exactly when it is `TIME` (a time of day, such as `shift_start_time`), and starts `is_` exactly when it is `BOOLEAN`. A name starting `is_` is always `BOOLEAN`, and the suffix rules don't apply to it (`is_full_time`, `is_after_exit_date`). The `raw_` tables keep the source's names with text types.
 - **Table names:** core `core_…` (plural entities, `core_employees`); marts `mart_fct_…` (singular grain, `mart_fct_employee_month`) or `mart_dim_…`.
 - **Keys:** `references: <table>.<column>` points at that table's single-column primary key, in the same layer (sources reference sources), with the same type.
+- **Relationship labels:** every column with `references` also has `label`, a verb phrase read from the parent side (`hosts`, `employs`, `manages`, `is the from-department of`): the ERD prints it on the line between the two tables, so `core_sites ||--o{ core_departments : "hosts"` reads "a site hosts departments". Without one, the ERD falls back to the column name.
+- **Subject areas:** every core table has `subject_area`, one of `organization`, `people`, `attendance` or `leave`. The ERD draws one diagram per area.
 - **History:** `effective_dated` tables have `valid_from_date` (not nullable) and `valid_to_date` (nullable: null means current); `event` tables have a date or timestamp column.
 - **Personal data:** a non-boolean column whose name contains `email`, `phone` or `address`, or is `birth_date`, carries `pii` (`contact`, `personal` or `pay`). No mart column is `pii: contact`.
 - **Lineage:** every source feeds a core table, and every core table feeds at least one mart.

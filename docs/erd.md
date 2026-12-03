@@ -2,27 +2,177 @@
 
 <!-- Written by `make erd` from spec/schema.yml. Do not edit by hand. -->
 
-The data model of `TEST_SANDBOX.ASSIGNMENT_ITAY`: 14 source files, each landing as one `raw_` and one `stg_` table, 14 core tables and 13 marts. The diagrams show each table's keys (PK primary key, FK foreign key) and how tables join; every column is listed under each diagram. Source: [`spec/schema.yml`](../spec/schema.yml).
+The data model of `TEST_SANDBOX.ASSIGNMENT_ITAY`, written from [`spec/schema.yml`](../spec/schema.yml).
 
-## Core: the normalized model
+## How to read this page
 
-Built from the `stg_` tables. Contact details live here only.
+- **Boxes** are tables. Where a box lists columns, each reads `TYPE name`, and `PK` marks the primary key, `FK` a foreign key (a column pointing at another table's key). Types are shown without sizes, so `NUMBER(12,2)` appears as `NUMBER`; the column reference at the end has the full types and a comment on every column.
+- **Lines** join a foreign key to the table it points at. The label reads from the parent side: `core_sites ||--o{ core_departments : "hosts"` reads "a site hosts departments".
+- **Line ends** use crow's-foot notation. In the Mermaid text: `||` exactly one, `o|` (or `|o`) zero or one, `}o` (or `o{`) zero or many, `}|` (or `|{`) one or many. In the picture, a bar means one, a circle means zero (optional) and a crow's foot means many. A parent end of zero or one means the foreign key may be empty.
+- **Layers** live in one schema, `TEST_SANDBOX.ASSIGNMENT_ITAY`, and are told apart by their prefix: `raw_` (files as delivered), `stg_` (typed and flagged), `core_` (the normalized model) and `mart_` (the star schema for Tableau and the agent).
+
+## The layers
+
+Each source system exports CSV files. Each file lands as one `raw_` table and is typed as one `stg_` table; the core model is built from staging, and the marts from the core.
+
+```mermaid
+flowchart LR
+    sys_hr["HR system<br/>8 files"]
+    sys_time_clock["Time-clock system<br/>1 file"]
+    sys_leave["Leave system<br/>2 files"]
+    sys_finance["Finance system<br/>1 file"]
+    sys_operations["Operations system<br/>2 files"]
+    raw["raw_ tables: 14<br/>as delivered, all text"]
+    stg["stg_ tables: 14<br/>typed, anomalies flagged"]
+    core["core_ tables: 14<br/>the normalized model"]
+    marts["mart_ tables: 13<br/>5 facts, 8 dimensions"]
+    sys_hr --> raw
+    sys_time_clock --> raw
+    sys_leave --> raw
+    sys_finance --> raw
+    sys_operations --> raw
+    raw --> stg
+    stg --> core
+    core --> marts
+```
+
+## Core model overview
+
+Every core table and how they join, without columns. One line per pair of tables; where a table points at another in more than one way, the labels are joined by `/`.
 
 ```mermaid
 erDiagram
-    core_sites {
-        VARCHAR site_id PK
+    core_leave_types
+    core_leave_requests
+    core_employees
+    core_compensation
+    core_assignments
+    core_lifecycle_events
+    core_jobs
+    core_departments
+    core_department_budgets
+    core_sites
+    core_company_events
+    core_scheduled_shifts
+    core_clock_punches
+    core_public_holidays
+    core_leave_types ||--o{ core_leave_requests : "classifies"
+    core_employees ||--o{ core_leave_requests : "asks for"
+    core_employees ||--o{ core_compensation : "is paid under"
+    core_employees ||--o{ core_assignments : "holds / manages"
+    core_jobs ||--o{ core_assignments : "is held in"
+    core_departments ||--o{ core_assignments : "places people in"
+    core_employees ||--o{ core_lifecycle_events : "goes through"
+    core_jobs |o--o{ core_lifecycle_events : "is the from-job of / is the to-job of"
+    core_departments |o--o{ core_lifecycle_events : "is the from-department of / is the to-department of"
+    core_departments |o--o{ core_departments : "is the parent of"
+    core_sites ||--o{ core_departments : "hosts"
+    core_departments ||--o{ core_department_budgets : "is planned in"
+    core_sites |o--o{ core_company_events : "is affected by"
+    core_employees ||--o{ core_scheduled_shifts : "is scheduled for"
+    core_sites ||--o{ core_scheduled_shifts : "runs"
+    core_employees ||--o{ core_clock_punches : "makes"
+    core_sites ||--o{ core_clock_punches : "records"
+    core_scheduled_shifts |o--o{ core_clock_punches : "is clocked by"
+```
+
+| Table | Subject area | Grain | History |
+| --- | --- | --- | --- |
+| `core_sites` | organization | one row per site | none: not versioned |
+| `core_departments` | organization | one row per department | none: not versioned |
+| `core_jobs` | organization | one row per job | none: not versioned |
+| `core_employees` | people | one row per employee | none: not versioned |
+| `core_assignments` | people | one row per employee per assignment period | effective-dated: valid_from_date to valid_to_date, null while current |
+| `core_compensation` | people | one row per employee per pay period | effective-dated: valid_from_date to valid_to_date, null while current |
+| `core_lifecycle_events` | people | one row per lifecycle event of one employee | one row per event, with its date |
+| `core_scheduled_shifts` | attendance | one row per scheduled shift for one employee; at most one shift per person per day, so employee_id and shift_date are unique | one row per event, with its date |
+| `core_clock_punches` | attendance | one row per punch on a time clock | one row per event, with its date |
+| `core_leave_types` | leave | one row per leave type | none: not versioned |
+| `core_leave_requests` | leave | one row per leave request | one row per event, with its date |
+| `core_public_holidays` | attendance | one row per public holiday date | none: not versioned |
+| `core_department_budgets` | organization | one row per department per month | none: not versioned |
+| `core_company_events` | organization | one row per company event | one row per event, with its date |
+
+## Core by subject area
+
+One diagram per area, with every column of its tables. A table from another area that it joins to appears with its key only.
+
+### Organization
+
+Where people work and what the company plans: sites, the department tree, the job catalogue, monthly department budgets and dated company events.
+
+`core_jobs` has no line here: `core_assignments` (people area) and `core_lifecycle_events` (people area) point at it.
+
+```mermaid
+erDiagram
+    core_jobs {
+        VARCHAR job_id PK
+        VARCHAR job_title
+        VARCHAR job_family
+        INTEGER job_level
+        VARCHAR pay_basis
     }
     core_departments {
         VARCHAR department_id PK
+        VARCHAR department_name
         VARCHAR site_id FK
         VARCHAR parent_department_id FK
     }
-    core_jobs {
-        VARCHAR job_id PK
+    core_department_budgets {
+        VARCHAR department_id PK, FK
+        DATE month_start_date PK
+        NUMBER budget_usd
+        INTEGER budgeted_headcount
     }
+    core_sites {
+        VARCHAR site_id PK
+        VARCHAR site_name
+        VARCHAR site_kind
+        VARCHAR city
+    }
+    core_company_events {
+        VARCHAR company_event_id PK
+        DATE event_date
+        VARCHAR site_id FK
+        VARCHAR event_kind
+        VARCHAR event_title
+        VARCHAR event_description
+    }
+    core_departments |o--o{ core_departments : "is the parent of"
+    core_sites ||--o{ core_departments : "hosts"
+    core_departments ||--o{ core_department_budgets : "is planned in"
+    core_sites |o--o{ core_company_events : "is affected by"
+```
+
+### People
+
+Who works here and how careers move: one profile per person, effective-dated assignments (department, job, manager) and pay, and the lifecycle events between them. Departments and jobs come from the organization area and show their key only.
+
+```mermaid
+erDiagram
     core_employees {
         INTEGER employee_id PK
+        VARCHAR first_name
+        VARCHAR last_name
+        DATE birth_date
+        VARCHAR gender
+        VARCHAR email
+        VARCHAR phone_number
+        VARCHAR home_address
+        DATE hire_date
+        DATE exit_date
+        VARCHAR exit_type
+        VARCHAR exit_reason
+    }
+    core_compensation {
+        INTEGER compensation_id PK
+        INTEGER employee_id FK
+        NUMBER hourly_rate_usd
+        NUMBER annual_salary_usd
+        NUMBER annualized_pay_usd
+        VARCHAR change_reason
+        DATE valid_from_date
+        DATE valid_to_date
     }
     core_assignments {
         INTEGER assignment_id PK
@@ -30,88 +180,370 @@ erDiagram
         VARCHAR department_id FK
         VARCHAR job_id FK
         INTEGER manager_employee_id FK
-    }
-    core_compensation {
-        INTEGER compensation_id PK
-        INTEGER employee_id FK
+        DATE valid_from_date
+        DATE valid_to_date
     }
     core_lifecycle_events {
         INTEGER lifecycle_event_id PK
         INTEGER employee_id FK
+        DATE event_date
+        VARCHAR event_type
+        VARCHAR event_reason
         VARCHAR from_department_id FK
         VARCHAR to_department_id FK
         VARCHAR from_job_id FK
         VARCHAR to_job_id FK
+        NUMBER old_annualized_pay_usd
+        NUMBER new_annualized_pay_usd
     }
+    core_departments {
+        VARCHAR department_id PK
+    }
+    core_jobs {
+        VARCHAR job_id PK
+    }
+    core_employees ||--o{ core_compensation : "is paid under"
+    core_employees ||--o{ core_assignments : "holds"
+    core_employees |o--o{ core_assignments : "manages"
+    core_departments ||--o{ core_assignments : "places people in"
+    core_jobs ||--o{ core_assignments : "is held in"
+    core_employees ||--o{ core_lifecycle_events : "goes through"
+    core_departments |o--o{ core_lifecycle_events : "is the from-department of"
+    core_departments |o--o{ core_lifecycle_events : "is the to-department of"
+    core_jobs |o--o{ core_lifecycle_events : "is the from-job of"
+    core_jobs |o--o{ core_lifecycle_events : "is the to-job of"
+```
+
+### Attendance
+
+When people were scheduled and when they actually clocked in and out, with the anomaly flags. Employees and sites come from other areas and show their key only.
+
+`core_public_holidays` joins no other table; it feeds `mart_dim_date`.
+
+```mermaid
+erDiagram
     core_scheduled_shifts {
         INTEGER shift_id PK
         INTEGER employee_id FK
         VARCHAR site_id FK
+        DATE shift_date
+        TIME shift_start_time
+        TIME shift_end_time
+        INTEGER break_minutes
+        NUMBER scheduled_hours
+        VARCHAR planning_method
     }
     core_clock_punches {
         INTEGER punch_id PK
         INTEGER employee_id FK
         VARCHAR site_id FK
         INTEGER shift_id FK
+        VARCHAR device_id
+        VARCHAR punch_type
+        TIMESTAMP_NTZ punch_local_at
+        DATE work_date
+        BOOLEAN is_double_punch
+        BOOLEAN is_missing_clock_out
+        BOOLEAN is_late_arrival
     }
+    core_public_holidays {
+        DATE holiday_date PK
+        VARCHAR holiday_name
+    }
+    core_employees {
+        INTEGER employee_id PK
+    }
+    core_sites {
+        VARCHAR site_id PK
+    }
+    core_employees ||--o{ core_scheduled_shifts : "is scheduled for"
+    core_sites ||--o{ core_scheduled_shifts : "runs"
+    core_scheduled_shifts |o--o{ core_clock_punches : "is clocked by"
+    core_employees ||--o{ core_clock_punches : "makes"
+    core_sites ||--o{ core_clock_punches : "records"
+```
+
+### Leave
+
+The leave types and every leave request. Employees come from the people area and show their key only.
+
+```mermaid
+erDiagram
     core_leave_types {
         VARCHAR leave_type_id PK
+        VARCHAR leave_type_name
+        BOOLEAN is_paid
     }
     core_leave_requests {
         INTEGER leave_request_id PK
         INTEGER employee_id FK
         VARCHAR leave_type_id FK
+        DATE start_date
+        DATE end_date
+        INTEGER leave_days
+        VARCHAR request_status
+        DATE requested_date
     }
-    core_public_holidays {
-        DATE holiday_date PK
+    core_employees {
+        INTEGER employee_id PK
     }
-    core_department_budgets {
-        VARCHAR department_id PK, FK
-        DATE month_start_date PK
-    }
-    core_company_events {
-        VARCHAR company_event_id PK
-        VARCHAR site_id FK
-    }
-    core_departments }o--|| core_sites : "site_id"
-    core_departments }o--o| core_departments : "parent_department_id"
-    core_assignments }o--|| core_employees : "employee_id"
-    core_assignments }o--|| core_departments : "department_id"
-    core_assignments }o--|| core_jobs : "job_id"
-    core_assignments }o--o| core_employees : "manager_employee_id"
-    core_compensation }o--|| core_employees : "employee_id"
-    core_lifecycle_events }o--|| core_employees : "employee_id"
-    core_lifecycle_events }o--o| core_departments : "from_department_id"
-    core_lifecycle_events }o--o| core_departments : "to_department_id"
-    core_lifecycle_events }o--o| core_jobs : "from_job_id"
-    core_lifecycle_events }o--o| core_jobs : "to_job_id"
-    core_scheduled_shifts }o--|| core_employees : "employee_id"
-    core_scheduled_shifts }o--|| core_sites : "site_id"
-    core_clock_punches }o--|| core_employees : "employee_id"
-    core_clock_punches }o--|| core_sites : "site_id"
-    core_clock_punches }o--o| core_scheduled_shifts : "shift_id"
-    core_leave_requests }o--|| core_employees : "employee_id"
-    core_leave_requests }o--|| core_leave_types : "leave_type_id"
-    core_department_budgets }o--|| core_departments : "department_id"
-    core_company_events }o--o| core_sites : "site_id"
+    core_leave_types ||--o{ core_leave_requests : "classifies"
+    core_employees ||--o{ core_leave_requests : "asks for"
 ```
 
-| Table | Grain | History | Built from |
+## Marts: the star schema
+
+Kimball style: facts (`mart_fct_`) hold the measurements at a stated grain; dimensions (`mart_dim_`) hold what they are filtered and grouped by. No mart holds contact details.
+
+### Bus matrix
+
+One row per fact, one column per dimension; ✓ where the fact joins the dimension.
+
+| Fact | Grain | `date` | `month` | `site` | `department` | `job` | `employee` | `leave_type` | `company_event` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mart_fct_employee_day` | one row per employee per date, 1 January 2023 to 30 November 2026, with a scheduled shift (at most one per day), a clock punch or a working day of approved leave | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ |  |
+| `mart_fct_leave_day` | one row per working day covered by an approved leave request (weekends and public holidays excluded), 1 January 2023 to 30 November 2026 | ✓ |  | ✓ | ✓ |  | ✓ | ✓ |  |
+| `mart_fct_employee_month` | one row per employee per calendar month, January 2023 to November 2026, in which they were employed for at least one day |  | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
+| `mart_fct_lifecycle_event` | one row per lifecycle event of one employee | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
+| `mart_fct_department_month` | one row per department per calendar month, January 2023 to November 2026, for months in which the department has a budget or anyone employed (ai_automation starts in 2024) |  | ✓ | ✓ | ✓ |  |  |  |  |
+
+Column names drop the `mart_dim_` prefix.
+
+`mart_dim_company_event` is joined by no fact; it joins `mart_dim_date` and `mart_dim_site`.
+
+### Star: `mart_fct_employee_day`
+
+Grain: one row per employee per date, 1 January 2023 to 30 November 2026, with a scheduled shift (at most one per day), a clock punch or a working day of approved leave.
+
+```mermaid
+erDiagram
+    mart_fct_employee_day {
+        INTEGER employee_id PK, FK
+        DATE work_date PK, FK
+        VARCHAR site_id FK
+        VARCHAR department_id FK
+        VARCHAR job_id FK
+        INTEGER manager_employee_id FK
+        VARCHAR leave_type_id FK
+    }
+    mart_dim_employee {
+        INTEGER employee_id PK
+    }
+    mart_dim_date {
+        DATE calendar_date PK
+    }
+    mart_dim_site {
+        VARCHAR site_id PK
+    }
+    mart_dim_department {
+        VARCHAR department_id PK
+    }
+    mart_dim_job {
+        VARCHAR job_id PK
+    }
+    mart_dim_leave_type {
+        VARCHAR leave_type_id PK
+    }
+    mart_dim_employee ||--o{ mart_fct_employee_day : "is the employee of"
+    mart_dim_date ||--o{ mart_fct_employee_day : "is the work date of"
+    mart_dim_site ||--o{ mart_fct_employee_day : "is the site of"
+    mart_fct_employee_day }o--|| mart_dim_department : "is the department of"
+    mart_fct_employee_day }o--|| mart_dim_job : "is the job of"
+    mart_dim_employee |o--o{ mart_fct_employee_day : "is the manager of"
+    mart_fct_employee_day }o--o| mart_dim_leave_type : "is the leave type of"
+```
+
+### Star: `mart_fct_leave_day`
+
+Grain: one row per working day covered by an approved leave request (weekends and public holidays excluded), 1 January 2023 to 30 November 2026.
+
+```mermaid
+erDiagram
+    mart_fct_leave_day {
+        INTEGER leave_request_id PK
+        DATE leave_date PK, FK
+        INTEGER employee_id FK
+        VARCHAR leave_type_id FK
+        VARCHAR site_id FK
+        VARCHAR department_id FK
+    }
+    mart_dim_date {
+        DATE calendar_date PK
+    }
+    mart_dim_employee {
+        INTEGER employee_id PK
+    }
+    mart_dim_leave_type {
+        VARCHAR leave_type_id PK
+    }
+    mart_dim_site {
+        VARCHAR site_id PK
+    }
+    mart_dim_department {
+        VARCHAR department_id PK
+    }
+    mart_dim_date ||--o{ mart_fct_leave_day : "is the leave date of"
+    mart_dim_employee ||--o{ mart_fct_leave_day : "is the employee of"
+    mart_dim_leave_type ||--o{ mart_fct_leave_day : "is the leave type of"
+    mart_fct_leave_day }o--|| mart_dim_site : "is the site of"
+    mart_fct_leave_day }o--|| mart_dim_department : "is the department of"
+```
+
+### Star: `mart_fct_employee_month`
+
+Grain: one row per employee per calendar month, January 2023 to November 2026, in which they were employed for at least one day.
+
+```mermaid
+erDiagram
+    mart_fct_employee_month {
+        INTEGER employee_id PK, FK
+        DATE month_start_date PK, FK
+        VARCHAR site_id FK
+        VARCHAR department_id FK
+        VARCHAR job_id FK
+        INTEGER manager_employee_id FK
+    }
+    mart_dim_employee {
+        INTEGER employee_id PK
+    }
+    mart_dim_month {
+        DATE month_start_date PK
+    }
+    mart_dim_site {
+        VARCHAR site_id PK
+    }
+    mart_dim_department {
+        VARCHAR department_id PK
+    }
+    mart_dim_job {
+        VARCHAR job_id PK
+    }
+    mart_dim_employee ||--o{ mart_fct_employee_month : "is the employee of"
+    mart_dim_month ||--o{ mart_fct_employee_month : "is the month of"
+    mart_dim_site ||--o{ mart_fct_employee_month : "is the month-end site of"
+    mart_fct_employee_month }o--|| mart_dim_department : "is the month-end department of"
+    mart_fct_employee_month }o--|| mart_dim_job : "is the month-end job of"
+    mart_dim_employee |o--o{ mart_fct_employee_month : "is the month-end manager of"
+```
+
+### Star: `mart_fct_lifecycle_event`
+
+Grain: one row per lifecycle event of one employee.
+
+```mermaid
+erDiagram
+    mart_fct_lifecycle_event {
+        INTEGER lifecycle_event_id PK
+        INTEGER employee_id FK
+        DATE event_date FK
+        DATE event_month_start_date FK
+        VARCHAR site_id FK
+        VARCHAR department_id FK
+        INTEGER manager_employee_id FK
+        VARCHAR from_site_id FK
+        VARCHAR to_site_id FK
+        VARCHAR from_department_id FK
+        VARCHAR to_department_id FK
+        VARCHAR from_job_id FK
+        VARCHAR to_job_id FK
+    }
+    mart_dim_employee {
+        INTEGER employee_id PK
+    }
+    mart_dim_date {
+        DATE calendar_date PK
+    }
+    mart_dim_month {
+        DATE month_start_date PK
+    }
+    mart_dim_site {
+        VARCHAR site_id PK
+    }
+    mart_dim_department {
+        VARCHAR department_id PK
+    }
+    mart_dim_job {
+        VARCHAR job_id PK
+    }
+    mart_dim_employee ||--o{ mart_fct_lifecycle_event : "is the employee of"
+    mart_dim_date ||--o{ mart_fct_lifecycle_event : "is the event date of"
+    mart_dim_month ||--o{ mart_fct_lifecycle_event : "is the event month of"
+    mart_fct_lifecycle_event }o--|| mart_dim_site : "is the site of"
+    mart_fct_lifecycle_event }o--|| mart_dim_department : "is the department of"
+    mart_dim_employee |o--o{ mart_fct_lifecycle_event : "is the manager of"
+    mart_fct_lifecycle_event }o--o| mart_dim_site : "is the from-site of"
+    mart_fct_lifecycle_event }o--o| mart_dim_site : "is the to-site of"
+    mart_fct_lifecycle_event }o--o| mart_dim_department : "is the from-department of"
+    mart_fct_lifecycle_event }o--o| mart_dim_department : "is the to-department of"
+    mart_fct_lifecycle_event }o--o| mart_dim_job : "is the from-job of"
+    mart_fct_lifecycle_event }o--o| mart_dim_job : "is the to-job of"
+```
+
+### Star: `mart_fct_department_month`
+
+Grain: one row per department per calendar month, January 2023 to November 2026, for months in which the department has a budget or anyone employed (ai_automation starts in 2024).
+
+```mermaid
+erDiagram
+    mart_fct_department_month {
+        VARCHAR department_id PK, FK
+        DATE month_start_date PK, FK
+        VARCHAR site_id FK
+    }
+    mart_dim_department {
+        VARCHAR department_id PK
+    }
+    mart_dim_month {
+        DATE month_start_date PK
+    }
+    mart_dim_site {
+        VARCHAR site_id PK
+    }
+    mart_dim_department ||--o{ mart_fct_department_month : "is the department of"
+    mart_dim_month ||--o{ mart_fct_department_month : "is the month of"
+    mart_fct_department_month }o--|| mart_dim_site : "is the site of"
+```
+
+### Joins between dimensions
+
+| Dimension | Column | Points at | Reads |
 | --- | --- | --- | --- |
-| `core_sites` | one row per site | none: not versioned | `stg_hr_sites` |
-| `core_departments` | one row per department | none: not versioned | `stg_hr_departments` |
-| `core_jobs` | one row per job | none: not versioned | `stg_hr_jobs` |
-| `core_employees` | one row per employee | none: not versioned | `stg_hr_employees` |
-| `core_assignments` | one row per employee per assignment period | effective-dated: valid_from_date to valid_to_date, null while current | `stg_hr_assignments` |
-| `core_compensation` | one row per employee per pay period | effective-dated: valid_from_date to valid_to_date, null while current | `stg_hr_compensation` |
-| `core_lifecycle_events` | one row per lifecycle event of one employee | one row per event, with its date | `stg_hr_lifecycle_events`, `stg_hr_assignments`, `stg_hr_compensation` |
-| `core_scheduled_shifts` | one row per scheduled shift for one employee; at most one shift per person per day, so employee_id and shift_date are unique | one row per event, with its date | `stg_operations_shifts` |
-| `core_clock_punches` | one row per punch on a time clock | one row per event, with its date | `stg_time_clock_punches`, `stg_operations_shifts` |
-| `core_leave_types` | one row per leave type | none: not versioned | `stg_leave_types` |
-| `core_leave_requests` | one row per leave request | one row per event, with its date | `stg_leave_requests` |
-| `core_public_holidays` | one row per public holiday date | none: not versioned | `stg_hr_public_holidays` |
-| `core_department_budgets` | one row per department per month | none: not versioned | `stg_finance_department_budgets` |
-| `core_company_events` | one row per company event | one row per event, with its date | `stg_operations_company_events` |
+| `mart_dim_date` | `month_start_date` | `mart_dim_month` | mart_dim_month contains mart_dim_date |
+| `mart_dim_department` | `site_id` | `mart_dim_site` | mart_dim_site hosts mart_dim_department |
+| `mart_dim_department` | `parent_department_id` | `mart_dim_department` | mart_dim_department is the parent of mart_dim_department |
+| `mart_dim_employee` | `latest_site_id` | `mart_dim_site` | mart_dim_site is the latest site of mart_dim_employee |
+| `mart_dim_employee` | `latest_department_id` | `mart_dim_department` | mart_dim_department is the latest department of mart_dim_employee |
+| `mart_dim_employee` | `latest_job_id` | `mart_dim_job` | mart_dim_job is the latest job of mart_dim_employee |
+| `mart_dim_employee` | `latest_manager_employee_id` | `mart_dim_employee` | mart_dim_employee is the latest manager of mart_dim_employee |
+| `mart_dim_company_event` | `event_date` | `mart_dim_date` | mart_dim_date is the date of mart_dim_company_event |
+| `mart_dim_company_event` | `site_id` | `mart_dim_site` | mart_dim_site is affected by mart_dim_company_event |
+
+## Raw and staging: one pair per source file
+
+Each file a source system exports lands as `raw_<name>`: every column as text, exactly as delivered, plus `source_file_name`, `source_row_number` and `loaded_at`. It is then typed as `stg_<name>`: the declared types, plus anomaly flags as booleans. Anomalies are flagged, never deleted.
+
+| Source | System | File | Raw table | Staging table | Grain | Flags |
+| --- | --- | --- | --- | --- | --- | --- |
+| `hr_sites` | hr | `hr_sites.csv` | `raw_hr_sites` | `stg_hr_sites` | one row per site |  |
+| `hr_departments` | hr | `hr_departments.csv` | `raw_hr_departments` | `stg_hr_departments` | one row per department |  |
+| `hr_jobs` | hr | `hr_jobs.csv` | `raw_hr_jobs` | `stg_hr_jobs` | one row per job |  |
+| `hr_employees` | hr | `hr_employees.csv` | `raw_hr_employees` | `stg_hr_employees` | one row per employee (a person hired twice would get a second employee_id; this data has no rehires) |  |
+| `hr_assignments` | hr | `hr_assignments.csv` | `raw_hr_assignments` | `stg_hr_assignments` | one row per employee per assignment period |  |
+| `hr_compensation` | hr | `hr_compensation.csv` | `raw_hr_compensation` | `stg_hr_compensation` | one row per employee per pay period (a period of unchanged pay rate) |  |
+| `hr_lifecycle_events` | hr | `hr_lifecycle_events.csv` | `raw_hr_lifecycle_events` | `stg_hr_lifecycle_events` | one row per HR action on one employee |  |
+| `hr_public_holidays` | hr | `hr_public_holidays.csv` | `raw_hr_public_holidays` | `stg_hr_public_holidays` | one row per public holiday date |  |
+| `time_clock_punches` | time_clock | `time_clock_punches.csv` | `raw_time_clock_punches` | `stg_time_clock_punches` | one row per punch on a time clock | `is_double_punch`, `is_missing_clock_out`, `is_late_arrival` |
+| `leave_types` | leave | `leave_types.csv` | `raw_leave_types` | `stg_leave_types` | one row per leave type |  |
+| `leave_requests` | leave | `leave_requests.csv` | `raw_leave_requests` | `stg_leave_requests` | one row per leave request |  |
+| `finance_department_budgets` | finance | `finance_department_budgets.csv` | `raw_finance_department_budgets` | `stg_finance_department_budgets` | one row per department per month |  |
+| `operations_shifts` | operations | `operations_shifts.csv` | `raw_operations_shifts` | `stg_operations_shifts` | one row per scheduled shift for one employee; at most one shift per person per day, so employee_id and shift_date are unique |  |
+| `operations_company_events` | operations | `operations_company_events.csv` | `raw_operations_company_events` | `stg_operations_company_events` | one row per company event |  |
+
+## Column reference
+
+Every core and mart table with every column, its type, key, whether it may be empty, its personal-data tag and its comment.
+
+### Core
 
 <details>
 <summary><code>core_sites</code>: Parcelo's four work sites: head office, the North and South fulfilment centres, and the customer support centre.</summary>
@@ -319,149 +751,7 @@ erDiagram
 
 </details>
 
-## Marts: the star schema for Tableau and the agent
-
-Facts (`mart_fct_`) and dimensions (`mart_dim_`), built from core and other marts. History is one row per period (an employee-day, an employee-month, a department-month) or one row per event. No contact details.
-
-```mermaid
-erDiagram
-    mart_dim_date {
-        DATE calendar_date PK
-        DATE month_start_date FK
-    }
-    mart_dim_month {
-        DATE month_start_date PK
-    }
-    mart_dim_site {
-        VARCHAR site_id PK
-    }
-    mart_dim_department {
-        VARCHAR department_id PK
-        VARCHAR site_id FK
-        VARCHAR parent_department_id FK
-    }
-    mart_dim_job {
-        VARCHAR job_id PK
-    }
-    mart_dim_employee {
-        INTEGER employee_id PK
-        VARCHAR latest_site_id FK
-        VARCHAR latest_department_id FK
-        VARCHAR latest_job_id FK
-        INTEGER latest_manager_employee_id FK
-    }
-    mart_dim_leave_type {
-        VARCHAR leave_type_id PK
-    }
-    mart_dim_company_event {
-        VARCHAR company_event_id PK
-        DATE event_date FK
-        VARCHAR site_id FK
-    }
-    mart_fct_employee_day {
-        INTEGER employee_id PK, FK
-        DATE work_date PK, FK
-        VARCHAR site_id FK
-        VARCHAR department_id FK
-        VARCHAR job_id FK
-        INTEGER manager_employee_id FK
-        VARCHAR leave_type_id FK
-    }
-    mart_fct_leave_day {
-        INTEGER leave_request_id PK
-        DATE leave_date PK, FK
-        INTEGER employee_id FK
-        VARCHAR leave_type_id FK
-        VARCHAR site_id FK
-        VARCHAR department_id FK
-    }
-    mart_fct_employee_month {
-        INTEGER employee_id PK, FK
-        DATE month_start_date PK, FK
-        VARCHAR site_id FK
-        VARCHAR department_id FK
-        VARCHAR job_id FK
-        INTEGER manager_employee_id FK
-    }
-    mart_fct_lifecycle_event {
-        INTEGER lifecycle_event_id PK
-        INTEGER employee_id FK
-        DATE event_date FK
-        DATE event_month_start_date FK
-        VARCHAR site_id FK
-        VARCHAR department_id FK
-        INTEGER manager_employee_id FK
-        VARCHAR from_site_id FK
-        VARCHAR to_site_id FK
-        VARCHAR from_department_id FK
-        VARCHAR to_department_id FK
-        VARCHAR from_job_id FK
-        VARCHAR to_job_id FK
-    }
-    mart_fct_department_month {
-        VARCHAR department_id PK, FK
-        DATE month_start_date PK, FK
-        VARCHAR site_id FK
-    }
-    mart_dim_date }o--|| mart_dim_month : "month_start_date"
-    mart_dim_department }o--|| mart_dim_site : "site_id"
-    mart_dim_department }o--o| mart_dim_department : "parent_department_id"
-    mart_dim_employee }o--|| mart_dim_site : "latest_site_id"
-    mart_dim_employee }o--|| mart_dim_department : "latest_department_id"
-    mart_dim_employee }o--|| mart_dim_job : "latest_job_id"
-    mart_dim_employee }o--o| mart_dim_employee : "latest_manager_employee_id"
-    mart_dim_company_event }o--|| mart_dim_date : "event_date"
-    mart_dim_company_event }o--o| mart_dim_site : "site_id"
-    mart_fct_employee_day }o--|| mart_dim_employee : "employee_id"
-    mart_fct_employee_day }o--|| mart_dim_date : "work_date"
-    mart_fct_employee_day }o--|| mart_dim_site : "site_id"
-    mart_fct_employee_day }o--|| mart_dim_department : "department_id"
-    mart_fct_employee_day }o--|| mart_dim_job : "job_id"
-    mart_fct_employee_day }o--o| mart_dim_employee : "manager_employee_id"
-    mart_fct_employee_day }o--o| mart_dim_leave_type : "leave_type_id"
-    mart_fct_leave_day }o--|| mart_dim_date : "leave_date"
-    mart_fct_leave_day }o--|| mart_dim_employee : "employee_id"
-    mart_fct_leave_day }o--|| mart_dim_leave_type : "leave_type_id"
-    mart_fct_leave_day }o--|| mart_dim_site : "site_id"
-    mart_fct_leave_day }o--|| mart_dim_department : "department_id"
-    mart_fct_employee_month }o--|| mart_dim_employee : "employee_id"
-    mart_fct_employee_month }o--|| mart_dim_month : "month_start_date"
-    mart_fct_employee_month }o--|| mart_dim_site : "site_id"
-    mart_fct_employee_month }o--|| mart_dim_department : "department_id"
-    mart_fct_employee_month }o--|| mart_dim_job : "job_id"
-    mart_fct_employee_month }o--o| mart_dim_employee : "manager_employee_id"
-    mart_fct_lifecycle_event }o--|| mart_dim_employee : "employee_id"
-    mart_fct_lifecycle_event }o--|| mart_dim_date : "event_date"
-    mart_fct_lifecycle_event }o--|| mart_dim_month : "event_month_start_date"
-    mart_fct_lifecycle_event }o--|| mart_dim_site : "site_id"
-    mart_fct_lifecycle_event }o--|| mart_dim_department : "department_id"
-    mart_fct_lifecycle_event }o--o| mart_dim_employee : "manager_employee_id"
-    mart_fct_lifecycle_event }o--o| mart_dim_site : "from_site_id"
-    mart_fct_lifecycle_event }o--o| mart_dim_site : "to_site_id"
-    mart_fct_lifecycle_event }o--o| mart_dim_department : "from_department_id"
-    mart_fct_lifecycle_event }o--o| mart_dim_department : "to_department_id"
-    mart_fct_lifecycle_event }o--o| mart_dim_job : "from_job_id"
-    mart_fct_lifecycle_event }o--o| mart_dim_job : "to_job_id"
-    mart_fct_department_month }o--|| mart_dim_department : "department_id"
-    mart_fct_department_month }o--|| mart_dim_month : "month_start_date"
-    mart_fct_department_month }o--|| mart_dim_site : "site_id"
-```
-
-| Table | Grain | Built from |
-| --- | --- | --- |
-| `mart_dim_date` | one row per calendar day | `core_public_holidays` |
-| `mart_dim_month` | one row per calendar month | `mart_dim_date` |
-| `mart_dim_site` | one row per site | `core_sites` |
-| `mart_dim_department` | one row per department | `core_departments` |
-| `mart_dim_job` | one row per job | `core_jobs` |
-| `mart_dim_employee` | one row per employee | `core_employees`, `core_assignments`, `core_jobs`, `core_departments` |
-| `mart_dim_leave_type` | one row per leave type | `core_leave_types` |
-| `mart_dim_company_event` | one row per company event | `core_company_events` |
-| `mart_fct_employee_day` | one row per employee per date, 1 January 2023 to 30 November 2026, with a scheduled shift (at most one per day), a clock punch or a working day of approved leave | `core_scheduled_shifts`, `core_clock_punches`, `core_assignments`, `core_jobs`, `core_departments`, `mart_fct_leave_day` |
-| `mart_fct_leave_day` | one row per working day covered by an approved leave request (weekends and public holidays excluded), 1 January 2023 to 30 November 2026 | `core_leave_requests`, `core_assignments`, `core_jobs`, `core_departments`, `mart_dim_date` |
-| `mart_fct_employee_month` | one row per employee per calendar month, January 2023 to November 2026, in which they were employed for at least one day | `core_employees`, `core_assignments`, `core_jobs`, `core_departments`, `core_compensation`, `core_lifecycle_events`, `mart_fct_employee_day`, `mart_fct_leave_day`, `mart_dim_month` |
-| `mart_fct_lifecycle_event` | one row per lifecycle event of one employee | `core_lifecycle_events`, `core_departments`, `core_jobs`, `core_assignments`, `core_employees`, `mart_dim_month` |
-| `mart_fct_department_month` | one row per department per calendar month, January 2023 to November 2026, for months in which the department has a budget or anyone employed (ai_automation starts in 2024) | `core_department_budgets`, `core_departments`, `mart_fct_employee_month` |
+### Marts
 
 <details>
 <summary><code>mart_dim_date</code>: Calendar of every day from 1 January 2010 (Parcelo was founded in 2010, so every hire date is inside it) to 30 November 2026, with its week, month, weekend and public-holiday markers.</summary>
@@ -711,24 +1001,3 @@ erDiagram
 | `overtime_hours` | NUMBER(9,2) |  | no |  | Overtime hours of the people placed in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month, including hours worked earlier in the month in another department. |
 
 </details>
-
-## Raw and staging: one pair per source file
-
-Each file a source system exports lands as `raw_<name>`: every column as text, exactly as delivered, plus `source_file_name`, `source_row_number` and `loaded_at`. It is then typed as `stg_<name>`: the declared types, plus anomaly flags as booleans. Anomalies are flagged, never deleted.
-
-| Source file | System | Raw table | Staging table | Grain | Flags |
-| --- | --- | --- | --- | --- | --- |
-| `hr_sites.csv` | hr | `raw_hr_sites` | `stg_hr_sites` | one row per site |  |
-| `hr_departments.csv` | hr | `raw_hr_departments` | `stg_hr_departments` | one row per department |  |
-| `hr_jobs.csv` | hr | `raw_hr_jobs` | `stg_hr_jobs` | one row per job |  |
-| `hr_employees.csv` | hr | `raw_hr_employees` | `stg_hr_employees` | one row per employee (a person hired twice would get a second employee_id; this data has no rehires) |  |
-| `hr_assignments.csv` | hr | `raw_hr_assignments` | `stg_hr_assignments` | one row per employee per assignment period |  |
-| `hr_compensation.csv` | hr | `raw_hr_compensation` | `stg_hr_compensation` | one row per employee per pay period (a period of unchanged pay rate) |  |
-| `hr_lifecycle_events.csv` | hr | `raw_hr_lifecycle_events` | `stg_hr_lifecycle_events` | one row per HR action on one employee |  |
-| `hr_public_holidays.csv` | hr | `raw_hr_public_holidays` | `stg_hr_public_holidays` | one row per public holiday date |  |
-| `time_clock_punches.csv` | time_clock | `raw_time_clock_punches` | `stg_time_clock_punches` | one row per punch on a time clock | `is_double_punch`, `is_missing_clock_out`, `is_late_arrival` |
-| `leave_types.csv` | leave | `raw_leave_types` | `stg_leave_types` | one row per leave type |  |
-| `leave_requests.csv` | leave | `raw_leave_requests` | `stg_leave_requests` | one row per leave request |  |
-| `finance_department_budgets.csv` | finance | `raw_finance_department_budgets` | `stg_finance_department_budgets` | one row per department per month |  |
-| `operations_shifts.csv` | operations | `raw_operations_shifts` | `stg_operations_shifts` | one row per scheduled shift for one employee; at most one shift per person per day, so employee_id and shift_date are unique |  |
-| `operations_company_events.csv` | operations | `raw_operations_company_events` | `stg_operations_company_events` | one row per company event |  |
