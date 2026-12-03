@@ -149,7 +149,7 @@ rates:
     area: R4
     description: Share of full-time workers absent in a given week because of illness or injury (sick leave)
     unit: share of workers per week
-    applies_to: All employees, averaged over the year (hourly workers and winter months run higher)
+    applies_to: People at the rostered sites (North, South and support), averaged over the year (hourly workers and winter months run higher); head-office staff have no rosters
     target: 0.024
     benchmark:
       low: 0.022
