@@ -48,7 +48,8 @@ click_actions:
   - {source: turnover_by_month_site, targets: [turnover_by_manager, turnover_by_overtime_streak, turnover_by_promotion_gap], kind: filter, fields: [site_id, month_start_date]}
   # 2. Click a manager's bar: the main chart shows that manager's team by month.
   - {source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [manager_employee_id]}
-  # 3. Click an overtime-streak band: the managers chart shows only people in that band.
-  - {source: turnover_by_overtime_streak, targets: [turnover_by_manager], kind: filter, fields: ["overtime streak band (from current_overtime_streak_weeks)"]}
+  # 3. Click an overtime-streak band: the managers chart shows only hourly workers in that band
+  #    (pay_basis is passed on too, so "0 weeks" does not bring in every salaried person).
+  - {source: turnover_by_overtime_streak, targets: [turnover_by_manager], kind: filter, fields: ["overtime streak band (from current_overtime_streak_weeks)", pay_basis]}
 data_as_of: true
 metric_tooltips: glossary

@@ -67,7 +67,7 @@
 <text x="329" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2024</text>
 <text x="625" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2025</text>
 <text x="920" y="448" font-size="11" fill="#52606D" font-weight="normal" text-anchor="middle" >Jan 2026</text>
-<text x="1142" y="226" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >click a site's line: filters the charts below</text><circle cx="1160" cy="222" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="1160" y="226.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
+<text x="1142" y="226" font-size="11" fill="#1F2933" font-weight="normal" text-anchor="end" >click a site's point in a month: filters the charts below to that site and month</text><circle cx="1160" cy="222" r="11" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="1160" y="226.95" font-size="13" fill="#1F2933" font-weight="bold" text-anchor="middle" >1</text>
 <text x="596" y="292" font-size="11" fill="#D55E00" font-weight="bold" text-anchor="end" >South wave</text>
 <text x="797" y="362" font-size="11" fill="#D55E00" font-weight="bold" text-anchor="start" >South back to normal</text>
 <rect x="20" y="476" width="378" height="230" rx="6" fill="#fff" stroke="#CBD2D9" />
@@ -115,7 +115,7 @@
 <circle cx="38" cy="746" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="749.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >2</text>
 <text x="54" y="750" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click a manager's bar: the main chart shows that manager's team by month (filter).</text>
 <circle cx="38" cy="764" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="767.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >3</text>
-<text x="54" y="768" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click an overtime-streak band: the managers chart shows only people in that band (filter).</text>
+<text x="54" y="768" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Click an overtime-streak band: the managers chart shows only hourly workers in that band (filter).</text>
 <circle cx="38" cy="782" r="8" fill="#fff" stroke="#1F2933" stroke-width="1.8"/><text x="38" y="785.6" font-size="10" fill="#1F2933" font-weight="bold" text-anchor="middle" >i</text>
 <text x="54" y="786" font-size="12" fill="#1F2933" font-weight="normal" text-anchor="start" >Hover any metric: the tooltip shows its glossary definition. Each site keeps its colour on every chart.</text>
 </svg>

@@ -21,3 +21,5 @@ Two dashboards, one question each. Format: `spec/README.md`. Checked by `tests/s
 - The attendance dashboard draws on three facts (day, month, department-month) under one set of filters, so the extract needs shared dimensions or per-sheet filter mapping.
 - The promotion-rate tile is for the selected period.
 - Head office and support turnover is noisy month to month.
+- `min_team_size` is measured on the whole team, before any band filter.
+- The absence tile and chart count each week in the period that contains its Monday.

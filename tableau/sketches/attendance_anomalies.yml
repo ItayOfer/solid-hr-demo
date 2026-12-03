@@ -35,8 +35,9 @@ supporting_charts:
     title: Weekly absence rate, by month and site
     metrics: [absence_rate_weekly]
     dimensions:
-      - "month (calendar month of work_date, from mart_dim_date.month_start_date)"
+      - "month (month of mart_dim_date.week_start_date, DATETRUNC('month', [week_start_date]))"
       - site_id
+    # A week belongs to the month that contains its Monday, as the glossary defines it.
     # Rostered sites only (North, South, support), as the metric defines it.
     # It shows the winter-sickness beat. Itay can swap it for late arrivals at G4.
   - id: overtime_by_department
@@ -44,9 +45,9 @@ supporting_charts:
     title: Weekly overtime, by department
     metrics: [avg_weekly_overtime_hours]
     dimensions: [department_id]
-    # Hourly workers only, by the metric's definition, so only departments at North, South
-    # and support appear (head office staff are salaried).
-    chart_filters: {site_id: [north, south, support]}
+    # Hourly workers only, by the metric's definition, so only departments at North and South
+    # appear (head office and support staff are salaried).
+    chart_filters: {site_id: [north, south]}
 click_actions:
   # 1. Click a site's line on the main chart: the three supporting charts show only that site.
   - {source: overtime_by_month_site, targets: [missing_clock_outs_by_week_site, absence_by_month_site, overtime_by_department], kind: filter, fields: [site_id]}
