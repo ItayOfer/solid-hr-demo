@@ -1,0 +1,58 @@
+"""Unit tests for the generator's small helpers (no generation run needed)."""
+
+import datetime as dt
+from pathlib import Path
+
+from hr_datagen import dates as D
+from hr_datagen.daily import week_of
+from hr_datagen.generate import prepare
+from hr_datagen.marts import last_sunday, streak
+from hr_datagen.people import pct_e4
+
+
+def test_whole_months_counts_complete_months() -> None:
+    assert D.whole_months(dt.date(2023, 1, 15), dt.date(2025, 1, 14)) == 23
+    assert D.whole_months(dt.date(2023, 1, 15), dt.date(2025, 1, 15)) == 24
+    assert D.whole_months(dt.date(2023, 1, 31), dt.date(2023, 2, 28)) == 0
+    assert D.whole_months(dt.date(2023, 5, 1), dt.date(2023, 4, 30)) == 0
+
+
+def test_public_holidays_stop_at_thanksgiving_2026() -> None:
+    holidays = D.public_holidays()
+    assert 150 <= len(holidays) <= 200
+    assert max(holidays) == dt.date(2026, 11, 26)
+    assert holidays[dt.date(2021, 12, 31)] == "New Year's Day (observed)"
+    assert dt.date(2020, 6, 19) not in holidays  # Juneteenth from 2021
+    assert holidays[dt.date(2025, 6, 19)] == "Juneteenth"
+
+
+def test_pay_change_rounds_half_away_from_zero() -> None:
+    assert pct_e4(100000, 103800) == 380
+    assert pct_e4(30000, 30001) == 0  # 0.0000333
+    assert pct_e4(20000, 20001) == 1  # 0.00005 rounds up
+    assert pct_e4(20000, 19999) == -1  # -0.00005 rounds away from zero
+    assert pct_e4(20001, 20000) == 0  # -0.0000499975
+
+
+def test_streak_counts_back_from_the_last_full_week() -> None:
+    friday = dt.date(2025, 1, 31)
+    assert last_sunday(friday) == dt.date(2025, 1, 26)
+    assert last_sunday(dt.date(2025, 1, 26)) == dt.date(2025, 1, 26)
+    last_week = week_of(dt.date(2025, 1, 20).toordinal())
+    weeks = {last_week - i: 30 for i in range(7)}  # 1.5 hours in each of 7 weeks
+    assert streak(weeks, friday) == 7
+    weeks[last_week - 3] = 19  # 0.95 hours breaks the run
+    assert streak(weeks, friday) == 3
+    assert streak({}, friday) == 0
+    assert streak({1: 40}, dt.date(2023, 1, 8)) == 1  # the first full week of data
+    assert streak({0: 40}, dt.date(2023, 1, 1)) == 0  # weeks before 2 January 2023 never count
+
+
+def test_prepare_replaces_only_earlier_output(tmp_path: Path) -> None:
+    (tmp_path / "old.csv").write_text("x\n")
+    (tmp_path / "truth.json").write_text("{}\n")
+    assert prepare(tmp_path) is None
+    assert list(tmp_path.iterdir()) == []
+    (tmp_path / "notes.txt").write_text("keep me\n")
+    assert prepare(tmp_path) is not None
+    assert (tmp_path / "notes.txt").exists()

@@ -119,11 +119,15 @@ name = "hr-datagen"
 version = "0.1.0"
 source = { editable = "packages/hr_datagen" }
 dependencies = [
+    { name = "duckdb" },
     { name = "pyyaml" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pyyaml", specifier = ">=6" }]
+requires-dist = [
+    { name = "duckdb", specifier = ">=1.1" },
+    { name = "pyyaml", specifier = ">=6" },
+]
 
 [[package]]
 name = "iniconfig"
