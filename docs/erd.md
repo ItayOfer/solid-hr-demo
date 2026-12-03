@@ -622,7 +622,7 @@ Every core and mart table with every column, its type, key, whether it may be em
 | `lifecycle_event_id` | INTEGER | PK | no |  | Id of the event. |
 | `employee_id` | INTEGER | FK `core_employees.employee_id` | no |  | Who the event happened to. |
 | `event_date` | DATE |  | no |  | Date the change took effect. |
-| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay. |
+| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay. |
 | `event_reason` | VARCHAR |  | yes |  | Reason recorded with the event; for an exit, the exit reason. |
 | `from_department_id` | VARCHAR | FK `core_departments.department_id` | yes |  | Department just before the event; null for a hire. |
 | `to_department_id` | VARCHAR | FK `core_departments.department_id` | yes |  | Department just after the event; null for an exit. |
@@ -940,7 +940,7 @@ Every core and mart table with every column, its type, key, whether it may be em
 | `employee_id` | INTEGER | FK `mart_dim_employee.employee_id` | no |  | Who the event happened to. |
 | `event_date` | DATE | FK `mart_dim_date.calendar_date` | no |  | Date the change took effect. |
 | `event_month_start_date` | DATE | FK `mart_dim_month.month_start_date` | no |  | First day of the event's month, for monthly counts. |
-| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is a pay change with no job or department change. One row per event, never two for one move. |
+| `event_type` | VARCHAR |  | no |  | hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move. |
 | `event_reason` | VARCHAR |  | yes |  | Reason recorded with the event; for an exit, the exit reason. |
 | `is_voluntary_exit` | BOOLEAN |  | yes |  | For an exit, true when the person resigned and false when let go; null for other events. |
 | `site_id` | VARCHAR | FK `mart_dim_site.site_id` | no |  | The person's site after the event, or for an exit the site they left. Use it to count events per site. |
