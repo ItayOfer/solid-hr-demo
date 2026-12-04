@@ -1,0 +1,1 @@
+SELECT month_start_date AS period, COALESCE(COUNT(*), 0) AS value FROM mart_fct_employee_month WHERE is_active_at_month_end AND tenure_months <= 40 AND month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE) GROUP BY 1 ORDER BY 1

@@ -16,11 +16,8 @@ from __future__ import annotations
 
 import copy
 
-import pytest
 import yaml
 from oracle import MINI_LAYER, load_yaml
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 
 def write(tmp_path, data, name="layer.yml"):
