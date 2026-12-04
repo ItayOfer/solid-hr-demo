@@ -470,6 +470,9 @@ class Careers:
             for m, w in zip(self.quarter, shares, strict=True)
         }
         self.key_team_carry = 0.0
+        # After South's planner the key person's team resigns at South's own rate, not more.
+        self.settled_from = D.add_months(s.event("south_planner_live").replace(day=1), 1)
+        self.settled_carry = 0.0
         self.streak_rate = s.fact("streak_no_promotion_voluntary_turnover_jan_feb_2025")
         self.streak_weeks = s.filter(
             "streak_no_promotion_voluntary_turnover_jan_feb_2025", "current_overtime_streak_weeks"
@@ -1271,6 +1274,8 @@ class Careers:
             n = window.draw(rng, month, counts[seg])
             if seg == key_seg and month in self.key_team_rates:
                 chosen = self.wave(month, last, people, n, protected)
+            elif seg == key_seg and month >= self.settled_from:
+                chosen = self.settled_quits(month, last, people, n, counts[seg])
             else:
                 chosen = _weighted_pick(rng, people, self.balanced_weights(people, month), n)
                 for p in chosen:
@@ -1425,6 +1430,29 @@ class Careers:
         planned = round(count * (1 - rate)) - moves
         self.plan["customer_support"][index] = planned
         self.budget_plan["customer_support"][index] = planned
+
+    def settled_quits(
+        self, month: dt.date, last: dt.date, people: list[Person], n: int, count: int
+    ) -> list[Person]:
+        """South's hourly resignations once it has settled: the key person's team gets its
+        headcount's share of the month's count (a running remainder keeps it exact over time),
+        so its rate matches the rest of South instead of running high with new replacements."""
+        rng = self.rng
+        pinned = next(t for t in self.teams[self.story.key_department] if t.pinned is not None)
+        expected = n * len(pinned.members) / count if count else 0.0
+        # Scattered like a real count around what's due (this month's share plus what earlier
+        # months left), so the running remainder keeps the team on South's rate over time.
+        due = max(0.0, expected + self.settled_carry)
+        want = rng.binomialvariate(math.ceil(2 * due), due / math.ceil(2 * due)) if due else 0
+        self.settled_carry += expected - want
+        team = [p for p in people if p.team is pinned]
+        rest = [p for p in people if p.team is not pinned]
+        chosen = _weighted_pick(rng, team, self.balanced_weights(team, month), min(want, n))
+        others = n - len(chosen)
+        chosen += _weighted_pick(rng, rest, self.balanced_weights(rest, month), others)
+        for p in chosen:
+            self.plan_exit(p, month, last, True, False)
+        return chosen
 
     def frozen(self, dept: str, day: dt.date) -> bool:
         return dept == "customer_support" and self.freeze[0] <= day <= self.freeze[1]
