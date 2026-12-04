@@ -5,7 +5,6 @@ glossary metric, so neither can pass before Itay certifies, even if the draft al
 
 from __future__ import annotations
 
-import pytest
 from oracle import (
     CERTIFICATIONS,
     GLOSSARY_ORACLE,
@@ -19,8 +18,6 @@ from oracle import (
     run,
     value_of,
 )
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 
 def certifications() -> dict:

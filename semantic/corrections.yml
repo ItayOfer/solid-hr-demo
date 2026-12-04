@@ -1,2 +1,619 @@
 version: 1
-corrections: []
+corrections:
+- target: metrics.department_month_count
+  drop: true
+  reason: 'Not certified by Itay: a technical row count; HR never asks for it.'
+- target: metrics.employee_day_count
+  drop: true
+  reason: 'Not certified by Itay: a technical row count; HR never asks for it.'
+- target: metrics.employee_month_count
+  drop: true
+  reason: 'Not certified by Itay: a technical row count; headcount is the HR number.'
+- target: metrics.sum_employed_days
+  drop: true
+  reason: 'Not certified by Itay: a building block of other metrics, not a number HR asks for.'
+- target: metrics.sum_overtime_hours_department_month
+  drop: true
+  reason: 'Not certified by Itay: duplicates the glossary''s overtime_hours.'
+- target: metrics.sum_overtime_hours_employee_day
+  drop: true
+  reason: 'Not certified by Itay: duplicates the glossary''s overtime_hours.'
+- target: metrics.sum_pay_change_usd
+  drop: true
+  reason: 'Not certified by Itay: a sum of individual raises in dollars; the glossary''s avg_pay_change_pct
+    is the approved pay-change number.'
+- target: metrics.sum_pay_cost_usd
+  drop: true
+  reason: 'Not certified by Itay: duplicates the glossary''s pay_cost_usd (department-month pay cost).'
+- target: metrics.sum_scheduled_hours_employee_day
+  drop: true
+  reason: 'Not certified by Itay: duplicates the employee-month scheduled hours, which is kept.'
+- target: metrics.sum_scheduled_shift_days
+  drop: true
+  reason: 'Not certified by Itay: a roster building block, not a number HR asks for.'
+- target: metrics.sum_worked_hours
+  drop: true
+  reason: 'Not certified by Itay: duplicates the glossary''s worked_hours.'
+- target: metrics.absence_rate_weekly.dimensions
+  set:
+  - city
+  - department
+  - job
+  - job_family
+  - job_level
+  - manager
+  - parent_department_name
+  - pay_basis
+  - shift_planning_method
+  - site
+  - site_kind
+  reason: 'Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.'
+- target: metrics.avg_span_of_control.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0); manager: a span of control per manager is just that manager''s
+    team size, not an average.'
+- target: metrics.avg_weekly_overtime_hours.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.double_punch_rate.dimensions
+  set:
+  - city
+  - department
+  - job
+  - job_family
+  - job_level
+  - manager
+  - parent_department_name
+  - pay_basis
+  - shift_planning_method
+  - site
+  - site_kind
+  reason: 'Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.'
+- target: metrics.headcount.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.hires.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.illness_absence_rate_weekly.dimensions
+  set:
+  - city
+  - department
+  - job
+  - job_family
+  - job_level
+  - manager
+  - parent_department_name
+  - pay_basis
+  - shift_planning_method
+  - site
+  - site_kind
+  reason: 'Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.'
+- target: metrics.involuntary_turnover_rate.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.late_arrival_rate.dimensions
+  set:
+  - city
+  - department
+  - job
+  - job_family
+  - job_level
+  - manager
+  - parent_department_name
+  - pay_basis
+  - shift_planning_method
+  - site
+  - site_kind
+  reason: 'Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.'
+- target: metrics.missing_clock_out_rate.dimensions
+  set:
+  - city
+  - department
+  - job
+  - job_family
+  - job_level
+  - manager
+  - parent_department_name
+  - pay_basis
+  - shift_planning_method
+  - site
+  - site_kind
+  reason: 'Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.'
+- target: metrics.overtime_hours.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.promotion_rate.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.promotions.dimensions
+  set:
+  - city
+  - department
+  - event_reason
+  - from_department
+  - from_job
+  - from_site
+  - job_family
+  - job_level
+  - manager
+  - new_job_level
+  - old_job_level
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  - to_department
+  - to_job
+  - to_site
+  reason: 'Dropped event_type: already fixed by the metric''s own filter.'
+- target: metrics.sick_days_per_employee_month.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.sum_scheduled_hours_employee_month.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.sum_sick_leave_days.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.sum_unpaid_leave_days.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.sum_vacation_leave_days.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.transfers.dimensions
+  set:
+  - city
+  - department
+  - event_reason
+  - from_department
+  - from_job
+  - from_site
+  - job_family
+  - job_level
+  - manager
+  - new_job_level
+  - old_job_level
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  - to_department
+  - to_job
+  - to_site
+  reason: 'Dropped event_type: already fixed by the metric''s own filter.'
+- target: metrics.turnover_rate.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.vacation_days_per_employee_year.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.voluntary_turnover_rate.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.worked_hours.dimensions
+  set:
+  - city
+  - current_overtime_streak_weeks
+  - department
+  - job
+  - job_family
+  - job_level
+  - longest_overtime_streak_weeks
+  - manager
+  - months_since_last_promotion
+  - parent_department_name
+  - pay_basis
+  - site
+  - site_kind
+  - tenure_months
+  reason: 'Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover
+    by exit reason came out near 2.0).'
+- target: metrics.promotions.filters
+  set:
+  - event_type = 'promotion'
+  - event_date >= CAST('2023-01-01' AS DATE)
+  reason: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would
+    understate those years; every other fact starts on 1 January 2023.
+- target: metrics.promotions.time.first
+  set: 2023-01-01
+  reason: The metric's data starts on 1 January 2023, after the filter above.
+- target: metrics.transfers.filters
+  set:
+  - event_type = 'transfer'
+  - event_date >= CAST('2023-01-01' AS DATE)
+  reason: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would
+    understate those years; every other fact starts on 1 January 2023.
+- target: metrics.transfers.time.first
+  set: 2023-01-01
+  reason: The metric's data starts on 1 January 2023, after the filter above.
+- target: metrics.avg_pay_change_pct.filters
+  set:
+  - pay_change_pct is not null
+  - event_date >= CAST('2023-01-01' AS DATE)
+  reason: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would
+    understate those years; every other fact starts on 1 January 2023.
+- target: metrics.avg_pay_change_pct.time.first
+  set: 2023-01-01
+  reason: The metric's data starts on 1 January 2023, after the filter above.
+- target: metrics.lifecycle_event_count.filters
+  set:
+  - event_date >= CAST('2023-01-01' AS DATE)
+  reason: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would
+    understate those years; every other fact starts on 1 January 2023.
+- target: metrics.lifecycle_event_count.time.first
+  set: 2023-01-01
+  reason: The metric's data starts on 1 January 2023, after the filter above.
+- target: metrics.absence_rate_weekly.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.avg_pay_change_pct.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always
+    have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.'
+- target: metrics.avg_span_of_control.flags
+  set: []
+  reason: 'Settled at certification: kept as a snapshot: a span of control is a point-in-time count, like
+    headcount; dimensions outside the grain kept: they describe the people or events counted (job, tenure,
+    overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.'
+- target: metrics.avg_weekly_overtime_hours.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.budget_used_rate.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.double_punch_rate.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.exits.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.headcount.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.hires.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.illness_absence_rate_weekly.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.involuntary_turnover_rate.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.late_arrival_rate.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.leave_day_count.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: leave days actually taken, by leave type.'
+- target: metrics.lifecycle_event_count.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: HR events by type (hires, promotions, transfers,
+    pay reviews, exits); job attributes are the job after the event: promotions, transfers and pay reviews
+    always have one; exits have none and fall into an empty group; early history settled by the 2023 filter
+    above.'
+- target: metrics.missing_clock_out_rate.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.overtime_hours.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.pay_cost_usd.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.promotion_rate.flags
+  set: []
+  reason: 'Settled at certification: kept: exactly the glossary''s worked example (average month-end headcount
+    over the months in the selection); dimensions outside the grain kept: they describe the people or
+    events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like);
+    outcomes dropped above.'
+- target: metrics.promotions.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always
+    have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.'
+- target: metrics.sick_days_per_employee_month.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.sum_budget_usd.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: the planned pay budget.'
+- target: metrics.sum_budget_variance_usd.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: how far departments were over or under budget.'
+- target: metrics.sum_scheduled_hours_employee_month.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: the hours people were rostered for.'
+- target: metrics.sum_sick_leave_days.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: sick days in total, by any breakdown.'
+- target: metrics.sum_unpaid_leave_days.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: unpaid leave days in total.'
+- target: metrics.sum_vacation_leave_days.flags
+  set: []
+  reason: 'Settled at certification: kept for certification: vacation days in total.'
+- target: metrics.transfers.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always
+    have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.'
+- target: metrics.turnover_rate.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.vacation_days_per_employee_year.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.voluntary_turnover_rate.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'
+- target: metrics.worked_hours.flags
+  set: []
+  reason: 'Settled at certification: dimensions outside the grain kept: they describe the people or events
+    counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes
+    dropped above.'

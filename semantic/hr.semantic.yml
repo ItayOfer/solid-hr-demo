@@ -2302,7 +2302,6 @@ metrics:
       - job
       - job_family
       - job_level
-      - leave_type
       - manager
       - parent_department_name
       - pay_basis
@@ -2325,11 +2324,11 @@ metrics:
         - leave_type_id
         - site_id
         - work_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (week, by site, department or pay basis): city, job,
-        job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind;
-        keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:009fdebb5eb03bad4eb733ee448ef9aaf5c5b06900f481d9c70c0ae29ba3afdc
   - id: avg_pay_change_pct
     name: Average pay change
     description: The average change in yearly base pay that came with an event, as a fraction of the old
@@ -2344,11 +2343,12 @@ metrics:
     time:
       column: event_date
       grain: day
-      first: 2010-03-01
+      first: 2023-01-01
       last: 2026-11-30
     expression: avg(pay_change_pct)
     filters:
       - pay_change_pct is not null
+      - event_date >= CAST('2023-01-01' AS DATE)
     dimensions:
       - city
       - department
@@ -2395,23 +2395,11 @@ metrics:
         - event_type
         - pay_change_pct
         - to_department_id
-    flags:
-      - 'Dimensions outside the glossary''s grain (event date, by event type, site or department): city,
-        event_reason, from_department, from_job, from_site, job_family, job_level, manager, new_job_level,
-        old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department, to_job,
-        to_site; keep or drop at certification.'
-      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
-        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
-        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
-        dimensions; check the path.'
-      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
-        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
-        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
-        and pay before and after, and for exits whether the person resigned and why. Goes back to each
-        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
-        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
-        incomplete.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:4627fa38fa334c01b657782d663ef8d5efc9e110cf2013cb5dd122ae96500632
   - id: avg_span_of_control
     name: Average span of control
     description: How many people the average manager directly manages at the end of the month.
@@ -2436,12 +2424,10 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
       - longest_overtime_streak_weeks
-      - manager
       - months_since_last_promotion
       - parent_department_name
       - pay_basis
@@ -2463,14 +2449,11 @@ metrics:
         - is_active_at_month_end
         - manager_employee_id
         - month_start_date
-    flags:
-      - Its definition counts at the end of the month but doesn't say what a period of several months
-        gives; drafted as a snapshot (the last month's number).
-      - 'Dimensions outside the glossary''s grain (month, by site or department of the people managed):
-        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
-        manager, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months;
-        keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:bb93911988c34edc40de66e49791554e31ee0a6021e1760ad98c8950cafb7d94
   - id: avg_weekly_overtime_hours
     name: Average weekly overtime per hourly worker
     description: The overtime hours an average hourly worker puts in each week they are employed. Salaried
@@ -2494,7 +2477,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -2528,11 +2510,11 @@ metrics:
         - overtime_hours
         - pay_basis
         - site_id
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department or manager): city, current_overtime_streak_weeks,
-        exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion,
-        parent_department_name, pay_basis, site_kind, tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:08c6c240d8293950abeea8d80bbc6fcb9b024e5a678c5f0bcff6fc42951cef1b
   - id: budget_used_rate
     name: Budget used
     description: The share of the planned pay budget that departments actually spent on pay. Above 100%
@@ -2573,42 +2555,11 @@ metrics:
         - budget_usd
         - month_start_date
         - pay_cost_usd
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by department or site): city, parent_department_name,
-        site_kind; keep or drop at certification.'
-    certified: null
-  - id: department_month_count
-    name: Department month count
-    description: 'The number of rows of mart_fct_department_month. Each department''s month: budget against
-      actual pay cost, and headcount, hires, exits and overtime.'
-    area: R2
-    unit: count
-    synonyms:
-      - department by month count
-    table: mart_fct_department_month
-    time:
-      column: month_start_date
-      grain: month
-      first: 2023-01-01
-      last: 2026-11-01
-    expression: count(*)
-    filters: []
-    dimensions:
-      - city
-      - department
-      - parent_department_name
-      - site
-      - site_kind
-    origin: warehouse
-    sources:
-      dbt: mart_fct_department_month
-      tableau: []
-      columns:
-        - month_start_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_department_month.
-        Certify it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:42ef5df3ac6513623e911d5b1856a1fe31027066691de731286cd2cbe7c537e0
   - id: double_punch_rate
     name: Double-punch rate
     description: The share of clocked-in days with at least one repeated punch, a sign of a faulty clock
@@ -2633,7 +2584,6 @@ metrics:
       - job
       - job_family
       - job_level
-      - leave_type
       - manager
       - parent_department_name
       - pay_basis
@@ -2653,94 +2603,11 @@ metrics:
         - is_double_punch
         - punch_count
         - work_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (day, by site, department, manager or pay basis): city,
-        job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind;
-        keep or drop at certification.'
-    certified: null
-  - id: employee_day_count
-    name: Employee day count
-    description: 'The number of rows of mart_fct_employee_day. Each person''s working day: where they
-      were placed, the shift they were scheduled for, when they actually clocked in and out, hours worked
-      and overtime, the day''s anomaly flags, and any leave taken.'
-    area: R3
-    unit: count
-    synonyms:
-      - person day count
-    table: mart_fct_employee_day
-    time:
-      column: work_date
-      grain: day
-      first: 2023-01-01
-      last: 2026-11-30
-    expression: count(*)
-    filters: []
-    dimensions:
-      - city
-      - department
-      - job
-      - job_family
-      - job_level
-      - leave_type
-      - manager
-      - parent_department_name
-      - pay_basis
-      - shift_planning_method
-      - site
-      - site_kind
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_day
-      tableau: []
-      columns:
-        - work_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_day. Certify
-        it only if HR uses this number.'
-    certified: null
-  - id: employee_month_count
-    name: Employee month count
-    description: 'The number of rows of mart_fct_employee_month. The main analysis table: one row per
-      person per month they were employed, with their placement at month end, whether they joined or left
-      that month, tenure and promotion history, overtime streaks, hours, leave and pay.'
-    area: R1
-    unit: count
-    synonyms:
-      - person month count
-    table: mart_fct_employee_month
-    time:
-      column: month_start_date
-      grain: month
-      first: 2023-01-01
-      last: 2026-11-01
-    expression: count(*)
-    filters: []
-    dimensions:
-      - city
-      - current_overtime_streak_weeks
-      - department
-      - exit_reason
-      - job
-      - job_family
-      - job_level
-      - longest_overtime_streak_weeks
-      - manager
-      - months_since_last_promotion
-      - parent_department_name
-      - pay_basis
-      - site
-      - site_kind
-      - tenure_months
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_month
-      tableau: []
-      columns:
-        - month_start_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_month. Certify
-        it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:64c1c42f447a3f4870944c97c2636c4a1c39d3c636ed3725d2c8303c37741c26
   - id: exits
     name: Leavers
     description: The number of people who left Parcelo in the period, whether they resigned or were let
@@ -2789,12 +2656,11 @@ metrics:
       columns:
         - is_exited_this_month
         - month_start_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, job, manager or pay basis
-        (their placement on their last day)): city, current_overtime_streak_weeks, exit_reason, job_family,
-        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
-        site_kind, tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:671af67b0dc8693489b8f72481ce717749ba9d0d07a629ba0af9e93f4440715d
   - id: headcount
     name: Headcount
     description: The number of people employed on the last day of the month. For a period of several months,
@@ -2819,7 +2685,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -2845,12 +2710,11 @@ metrics:
       columns:
         - is_active_at_month_end
         - month_start_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, job, manager or pay basis
-        (month-end placement)): city, current_overtime_streak_weeks, exit_reason, job_family, job_level,
-        longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind,
-        tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:15063f606b39c3cb746feaf2d8e52bce0c359a7ede6632656ff46f8d5ef99fb7
   - id: hires
     name: Hires
     description: The number of people who joined Parcelo in the period.
@@ -2872,7 +2736,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -2898,12 +2761,11 @@ metrics:
       columns:
         - is_hired_this_month
         - month_start_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, job, manager or pay basis
-        (month-end placement)): city, current_overtime_streak_weeks, exit_reason, job_family, job_level,
-        longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind,
-        tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:1ad8fd5b5293294c5ee3ad6d13f5738b665fe32dcab52ee723845d860ed03686
   - id: illness_absence_rate_weekly
     name: Sick-leave absence rate (weekly)
     description: The share of people on a roster who were off sick for at least one day in a given week.
@@ -2931,7 +2793,6 @@ metrics:
       - job
       - job_family
       - job_level
-      - leave_type
       - manager
       - parent_department_name
       - pay_basis
@@ -2954,11 +2815,11 @@ metrics:
         - leave_type_id
         - site_id
         - work_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (week, by site, department or pay basis): city, job,
-        job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind;
-        keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:27529b9acdf4945782ad7ef81d7135241ef047a10477bea83f4b7e369b4b9f33
   - id: involuntary_turnover_rate
     name: Involuntary turnover rate (monthly)
     description: Of the people we had in an average month, the share who were let go that month (layoffs
@@ -2983,7 +2844,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -3011,12 +2871,11 @@ metrics:
         - is_active_at_month_start
         - is_voluntary_exit
         - month_start_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis (each
-        month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family,
-        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
-        site_kind, tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:395844c6df6c5d64268f10dd5ca6e1a9e5fd9c1c5bd1954d47902be9caa9fdb6
   - id: late_arrival_rate
     name: Late-arrival rate
     description: The share of scheduled shifts where the person clocked in more than 5 minutes after the
@@ -3041,7 +2900,6 @@ metrics:
       - job
       - job_family
       - job_level
-      - leave_type
       - manager
       - parent_department_name
       - pay_basis
@@ -3062,11 +2920,11 @@ metrics:
         - is_scheduled
         - punch_count
         - work_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (day, by site, department, manager or pay basis): city,
-        job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind;
-        keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:579fbcface447686b5dc33f57276d04eea0630fec177f610470ded7967e5f67b
   - id: leave_day_count
     name: Leave day count
     description: The number of rows of mart_fct_leave_day. Leave actually taken, one row per working day
@@ -3098,10 +2956,11 @@ metrics:
       tableau: []
       columns:
         - leave_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_leave_day. Certify
-        it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:2d868f40eabc92d0ee2db79f4ef42b6e1d6111bb55c135201ca29d00d0b9b0ca
   - id: lifecycle_event_count
     name: Lifecycle event count
     description: The number of rows of mart_fct_lifecycle_event. Every hire, promotion, salary adjustment,
@@ -3116,10 +2975,11 @@ metrics:
     time:
       column: event_date
       grain: day
-      first: 2010-03-01
+      first: 2023-01-01
       last: 2026-11-30
     expression: count(*)
-    filters: []
+    filters:
+      - event_date >= CAST('2023-01-01' AS DATE)
     dimensions:
       - city
       - department
@@ -3147,21 +3007,11 @@ metrics:
       tableau: []
       columns:
         - event_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_lifecycle_event. Certify
-        it only if HR uses this number.'
-      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
-        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
-        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
-        dimensions; check the path.'
-      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
-        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
-        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
-        and pay before and after, and for exits whether the person resigned and why. Goes back to each
-        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
-        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
-        incomplete.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:0de5755d1c5bffcb28a8d88cd3a88f1540f4edc39444f6f9962179c2f1a5ccd8
   - id: missing_clock_out_rate
     name: Missing clock-out rate
     description: The share of clocked-in days where a clock-in has no matching clock-out, so the hours
@@ -3186,7 +3036,6 @@ metrics:
       - job
       - job_family
       - job_level
-      - leave_type
       - manager
       - parent_department_name
       - pay_basis
@@ -3212,11 +3061,11 @@ metrics:
         - punch_count
         - site_id
         - work_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (day, by site, department, manager or pay basis): city,
-        job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind;
-        keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:4c24a5ce7b4e34246010308463380bc2cbd1ce679aece11542d680bfe93853b1
   - id: overtime_hours
     name: Overtime hours
     description: Total hours worked beyond the scheduled shifts in the period.
@@ -3238,7 +3087,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -3270,12 +3118,11 @@ metrics:
         - month_start_date
         - overtime_hours
         - site_id
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis):
-        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
-        months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at
-        certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:e692dac13a766aec708b84fd102fd06d5e9eb15093ea4a338094aebc5283355b
   - id: pay_cost_usd
     name: Pay cost
     description: What the people in a department cost in pay in the period, in US dollars, including overtime
@@ -3314,10 +3161,11 @@ metrics:
       columns:
         - month_start_date
         - pay_cost_usd
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by department or site): city, parent_department_name,
-        site_kind; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:f4b1f038f7a3c77daf912ecf7e0a63cae5674c0b2857144b2d6e8264c09d83a0
   - id: promotion_rate
     name: Promotion rate
     description: The share of people promoted in the period. Over a year it is the yearly promotion rate.
@@ -3340,7 +3188,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -3367,13 +3214,11 @@ metrics:
         - is_active_at_month_end
         - is_promoted_this_month
         - month_start_date
-    flags:
-      - Its denominator counts distinct month_start_date among the rows selected, so a group with no rows
-        in some period divides by fewer periods than the request covers.
-      - 'Dimensions outside the glossary''s grain (month, by site, department or pay basis): city, current_overtime_streak_weeks,
-        exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion,
-        parent_department_name, site_kind, tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:24a08d468c307c23440960ddb3cf5feb8231e27dc4a6831bd357661cf3886a05
   - id: promotions
     name: Promotions
     description: The number of promotions in the period, where a promotion is a move to a higher job level
@@ -3387,16 +3232,16 @@ metrics:
     time:
       column: event_date
       grain: day
-      first: 2010-03-01
+      first: 2023-01-01
       last: 2026-11-30
     expression: count(*)
     filters:
       - event_type = 'promotion'
+      - event_date >= CAST('2023-01-01' AS DATE)
     dimensions:
       - city
       - department
       - event_reason
-      - event_type
       - from_department
       - from_job
       - from_site
@@ -3427,23 +3272,11 @@ metrics:
       columns:
         - event_date
         - event_type
-    flags:
-      - 'Dimensions outside the glossary''s grain (event date, by site or department after the event):
-        city, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager,
-        new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department,
-        to_job, to_site; keep or drop at certification.'
-      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
-        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
-        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
-        dimensions; check the path.'
-      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
-        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
-        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
-        and pay before and after, and for exits whether the person resigned and why. Goes back to each
-        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
-        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
-        incomplete.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:ea4a913af15ea12807bfb7090c6719a9141cfbc1563b6a3880c2210c2f721201
   - id: sick_days_per_employee_month
     name: Sick days per employee per month
     description: The average number of working days of sick leave a person takes in a month.
@@ -3465,7 +3298,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -3491,12 +3323,11 @@ metrics:
       columns:
         - month_start_date
         - sick_leave_days
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis):
-        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
-        months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at
-        certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:0a28565097626e50e8576864dbd276b79c11861434810e2b18aee0b51b2cd517
   - id: sum_budget_usd
     name: Total budget in US dollars
     description: 'Sum of budget_usd in mart_fct_department_month: Planned pay cost for the month in US
@@ -3526,10 +3357,11 @@ metrics:
       columns:
         - budget_usd
         - month_start_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_usd.
-        Certify it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:e1222ad97629c3f901c6ececaf1fd789f461388133262548e2b246f8883a9c95
   - id: sum_budget_variance_usd
     name: Total budget variance in US dollars
     description: 'Sum of budget_variance_usd in mart_fct_department_month: budget_usd minus pay_cost_usd;
@@ -3560,288 +3392,11 @@ metrics:
       columns:
         - budget_variance_usd
         - month_start_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_variance_usd.
-        Certify it only if HR uses this number.'
-    certified: null
-  - id: sum_employed_days
-    name: Total employed days
-    description: 'Sum of employed_days in mart_fct_employee_month: Calendar days of the month the person
-      was employed; divide by 7 for worker-weeks.'
-    area: R1
-    unit: days
-    synonyms:
-      - total days employed
-    table: mart_fct_employee_month
-    time:
-      column: month_start_date
-      grain: month
-      first: 2023-01-01
-      last: 2026-11-01
-    expression: sum(employed_days)
-    filters: []
-    dimensions:
-      - city
-      - current_overtime_streak_weeks
-      - department
-      - exit_reason
-      - job
-      - job_family
-      - job_level
-      - longest_overtime_streak_weeks
-      - manager
-      - months_since_last_promotion
-      - parent_department_name
-      - pay_basis
-      - site
-      - site_kind
-      - tenure_months
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_month
-      tableau: []
-      columns:
-        - employed_days
-        - month_start_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.employed_days.
-        Certify it only if HR uses this number.'
-    certified: null
-  - id: sum_overtime_hours_department_month
-    name: Total overtime hours (department month)
-    description: 'Sum of overtime_hours in mart_fct_department_month: Overtime hours of the people placed
-      in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month,
-      including hours worked earlier in the month in another department.'
-    area: R3
-    unit: hours
-    synonyms:
-      - total extra hours
-      - total OT hours
-      - total hours of overtime
-    table: mart_fct_department_month
-    time:
-      column: month_start_date
-      grain: month
-      first: 2023-01-01
-      last: 2026-11-01
-    expression: sum(overtime_hours)
-    filters: []
-    dimensions:
-      - city
-      - department
-      - parent_department_name
-      - site
-      - site_kind
-    origin: warehouse
-    sources:
-      dbt: mart_fct_department_month
-      tableau: []
-      columns:
-        - month_start_date
-        - overtime_hours
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.overtime_hours.
-        Certify it only if HR uses this number. The glossary''s overtime_hours sums the same column on
-        another table, so this may repeat it.'
-    certified: null
-  - id: sum_overtime_hours_employee_day
-    name: Total overtime hours (employee day)
-    description: 'Sum of overtime_hours in mart_fct_employee_day: Hours worked beyond the scheduled hours
-      that day (all worked hours on an unscheduled day), never below 0. Null when worked_hours is null.'
-    area: R3
-    unit: hours
-    synonyms:
-      - total extra hours
-      - total OT hours
-      - total hours of overtime
-    table: mart_fct_employee_day
-    time:
-      column: work_date
-      grain: day
-      first: 2023-01-01
-      last: 2026-11-30
-    expression: sum(overtime_hours)
-    filters: []
-    dimensions:
-      - city
-      - department
-      - job
-      - job_family
-      - job_level
-      - leave_type
-      - manager
-      - parent_department_name
-      - pay_basis
-      - shift_planning_method
-      - site
-      - site_kind
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_day
-      tableau: []
-      columns:
-        - overtime_hours
-        - work_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.overtime_hours.
-        Certify it only if HR uses this number. The glossary''s overtime_hours sums the same column on
-        another table, so this may repeat it.'
-    certified: null
-  - id: sum_pay_change_usd
-    name: Total pay change in US dollars
-    description: 'Sum of pay_change_usd in mart_fct_lifecycle_event: New minus old yearly base pay, in
-      US dollars; null for a hire or an exit.'
-    area: R5
-    unit: usd
-    synonyms:
-      - total raise in us dollars
-      - total pay rise in us dollars
-      - total salary increase in us dollars
-    table: mart_fct_lifecycle_event
-    time:
-      column: event_date
-      grain: day
-      first: 2010-03-01
-      last: 2026-11-30
-    expression: sum(pay_change_usd)
-    filters:
-      - pay_change_usd is not null
-    dimensions:
-      - city
-      - department
-      - event_reason
-      - event_type
-      - from_department
-      - from_job
-      - from_site
-      - job_family
-      - job_level
-      - manager
-      - new_job_level
-      - old_job_level
-      - parent_department_name
-      - pay_basis
-      - site
-      - site_kind
-      - tenure_months
-      - to_department
-      - to_job
-      - to_site
-    origin: warehouse
-    sources:
-      dbt: mart_fct_lifecycle_event
-      tableau: []
-      columns:
-        - event_date
-        - pay_change_usd
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_lifecycle_event.pay_change_usd.
-        Certify it only if HR uses this number.'
-      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
-        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
-        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
-        dimensions; check the path.'
-      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
-        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
-        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
-        and pay before and after, and for exits whether the person resigned and why. Goes back to each
-        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
-        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
-        incomplete.'
-    certified: null
-  - id: sum_pay_cost_usd
-    name: Total pay cost in US dollars
-    description: 'Sum of pay_cost_usd in mart_fct_employee_month: What the person cost in pay this month,
-      in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly
-      workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An
-      unpaid leave day subtracts one working day''s pay: the yearly base pay in effect that day divided
-      by 260. Paid leave changes nothing. Hourly workers add each day''s overtime hours times the hourly
-      rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base
-      pay still counts.'
-    area: R2
-    unit: usd
-    synonyms:
-      - total payroll cost in us dollars
-      - total labour cost in us dollars
-      - total salary cost in us dollars
-    table: mart_fct_employee_month
-    time:
-      column: month_start_date
-      grain: month
-      first: 2023-01-01
-      last: 2026-11-01
-    expression: sum(pay_cost_usd)
-    filters:
-      - pay_cost_usd is not null
-    dimensions:
-      - city
-      - current_overtime_streak_weeks
-      - department
-      - exit_reason
-      - job
-      - job_family
-      - job_level
-      - longest_overtime_streak_weeks
-      - manager
-      - months_since_last_promotion
-      - parent_department_name
-      - pay_basis
-      - site
-      - site_kind
-      - tenure_months
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_month
-      tableau: []
-      columns:
-        - month_start_date
-        - pay_cost_usd
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.pay_cost_usd.
-        Certify it only if HR uses this number. The glossary''s pay_cost_usd sums the same column on another
-        table, so this may repeat it.'
-    certified: null
-  - id: sum_scheduled_hours_employee_day
-    name: Total scheduled hours (employee day)
-    description: 'Sum of scheduled_hours in mart_fct_employee_day: Paid hours scheduled that day; 0 when
-      not scheduled.'
-    area: R3
-    unit: hours
-    synonyms:
-      - total rostered hours
-      - total planned hours
-    table: mart_fct_employee_day
-    time:
-      column: work_date
-      grain: day
-      first: 2023-01-01
-      last: 2026-11-30
-    expression: sum(scheduled_hours)
-    filters: []
-    dimensions:
-      - city
-      - department
-      - job
-      - job_family
-      - job_level
-      - leave_type
-      - manager
-      - parent_department_name
-      - pay_basis
-      - shift_planning_method
-      - site
-      - site_kind
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_day
-      tableau: []
-      columns:
-        - scheduled_hours
-        - work_date
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.scheduled_hours.
-        Certify it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:dad085aed9105e1850ddfdd33b17b14cc5d63641a62e5c2a8b065261718f93ab
   - id: sum_scheduled_hours_employee_month
     name: Total scheduled hours (employee month)
     description: 'Sum of scheduled_hours in mart_fct_employee_month: Paid hours scheduled in the month.'
@@ -3862,7 +3417,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -3881,54 +3435,11 @@ metrics:
       columns:
         - month_start_date
         - scheduled_hours
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_hours.
-        Certify it only if HR uses this number.'
-    certified: null
-  - id: sum_scheduled_shift_days
-    name: Total scheduled shift days
-    description: 'Sum of scheduled_shift_days in mart_fct_employee_month: Days in the month with a scheduled
-      shift (at most one shift per day); the base for an absence rate.'
-    area: R3
-    unit: days
-    synonyms:
-      - total rostered days
-      - total shift days
-    table: mart_fct_employee_month
-    time:
-      column: month_start_date
-      grain: month
-      first: 2023-01-01
-      last: 2026-11-01
-    expression: sum(scheduled_shift_days)
-    filters: []
-    dimensions:
-      - city
-      - current_overtime_streak_weeks
-      - department
-      - exit_reason
-      - job
-      - job_family
-      - job_level
-      - longest_overtime_streak_weeks
-      - manager
-      - months_since_last_promotion
-      - parent_department_name
-      - pay_basis
-      - site
-      - site_kind
-      - tenure_months
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_month
-      tableau: []
-      columns:
-        - month_start_date
-        - scheduled_shift_days
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_shift_days.
-        Certify it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:59148921308960809034c1756b93af0d20d4b61fd5d4ad48bd6e379ed150625a
   - id: sum_sick_leave_days
     name: Total sick leave days
     description: 'Sum of sick_leave_days in mart_fct_employee_month: Working days of approved sick leave
@@ -3950,7 +3461,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -3969,10 +3479,11 @@ metrics:
       columns:
         - month_start_date
         - sick_leave_days
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.sick_leave_days.
-        Certify it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:77695291ec47c13b5564d0b9562e9a28cd1872938b4456694bcffb951ccd61a9
   - id: sum_unpaid_leave_days
     name: Total unpaid leave days
     description: 'Sum of unpaid_leave_days in mart_fct_employee_month: Working days of approved unpaid
@@ -3993,7 +3504,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -4012,10 +3522,11 @@ metrics:
       columns:
         - month_start_date
         - unpaid_leave_days
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.unpaid_leave_days.
-        Certify it only if HR uses this number.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:d1d424fa4fc947f58568be9905f146cf9e036d66f75d5013964ba84b89eb7654
   - id: sum_vacation_leave_days
     name: Total vacation leave days
     description: 'Sum of vacation_leave_days in mart_fct_employee_month: Working days of approved vacation
@@ -4037,7 +3548,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -4056,54 +3566,11 @@ metrics:
       columns:
         - month_start_date
         - vacation_leave_days
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.vacation_leave_days.
-        Certify it only if HR uses this number.'
-    certified: null
-  - id: sum_worked_hours
-    name: Total worked hours
-    description: 'Sum of worked_hours in mart_fct_employee_day: Paid hours worked: the time between each
-      clock-in and its clock-out, summed over the day''s pairs (repeated punches ignored), minus the scheduled
-      break; no break is taken off on an unscheduled day. Null when a clock-out is missing, since the
-      hours are unknown.'
-    area: R3
-    unit: hours
-    synonyms:
-      - total hours worked
-      - total labour hours
-    table: mart_fct_employee_day
-    time:
-      column: work_date
-      grain: day
-      first: 2023-01-01
-      last: 2026-11-30
-    expression: sum(worked_hours)
-    filters: []
-    dimensions:
-      - city
-      - department
-      - job
-      - job_family
-      - job_level
-      - leave_type
-      - manager
-      - parent_department_name
-      - pay_basis
-      - shift_planning_method
-      - site
-      - site_kind
-    origin: warehouse
-    sources:
-      dbt: mart_fct_employee_day
-      tableau: []
-      columns:
-        - work_date
-        - worked_hours
-    flags:
-      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.worked_hours.
-        Certify it only if HR uses this number. The glossary''s worked_hours sums the same column on another
-        table, so this may repeat it.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:8bace588cd1539ad5027cca143093b433513fb598168ddafe727a01e6d54ac74
   - id: transfers
     name: Transfers
     description: The number of moves from one department to another in the period, whatever happened to
@@ -4117,16 +3584,16 @@ metrics:
     time:
       column: event_date
       grain: day
-      first: 2010-03-01
+      first: 2023-01-01
       last: 2026-11-30
     expression: count(*)
     filters:
       - event_type = 'transfer'
+      - event_date >= CAST('2023-01-01' AS DATE)
     dimensions:
       - city
       - department
       - event_reason
-      - event_type
       - from_department
       - from_job
       - from_site
@@ -4163,23 +3630,11 @@ metrics:
         - event_date
         - event_type
         - to_department_id
-    flags:
-      - 'Dimensions outside the glossary''s grain (event date, by the department or site moved from or
-        to): city, event_reason, event_type, from_job, job_family, job_level, manager, new_job_level,
-        old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_job; keep or drop
-        at certification.'
-      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
-        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
-        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
-        dimensions; check the path.'
-      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
-        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
-        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
-        and pay before and after, and for exits whether the person resigned and why. Goes back to each
-        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
-        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
-        incomplete.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:8c357f2c8eac1d2dd7a62ce1418a4b318cc0a9d5762d6b54d8611ec2a73c1911
   - id: turnover_rate
     name: Total turnover rate (monthly)
     description: Of the people we had in an average month, the share who left that month for any reason.
@@ -4205,7 +3660,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -4233,12 +3687,11 @@ metrics:
         - is_active_at_month_start
         - is_exited_this_month
         - month_start_date
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis (each
-        month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family,
-        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
-        site_kind, tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:8d3e0446a23cc9893ba4e6e7b569c12fc5ffe2bbc6f62c6843ea49168bf8a74b
   - id: vacation_days_per_employee_year
     name: Vacation days per employee per year
     description: How many working days of vacation a person who has been with us at least a year takes
@@ -4263,7 +3716,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -4290,12 +3742,11 @@ metrics:
         - month_start_date
         - tenure_months
         - vacation_leave_days
-    flags:
-      - 'Dimensions outside the glossary''s grain (month or year, by site, department or pay basis): city,
-        current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
-        manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or
-        drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:83367136db456245336fc99bd2aebed826a42173a077cac1d4714a96bf14acdb
   - id: voluntary_turnover_rate
     name: Voluntary turnover rate (monthly)
     description: Of the people we had in an average month, the share who resigned that month. Over several
@@ -4322,7 +3773,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -4356,12 +3806,11 @@ metrics:
         - is_voluntary_exit
         - month_start_date
         - site_id
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis (each
-        month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family,
-        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
-        site_kind, tenure_months; keep or drop at certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:bf2cac9458f5fa2f7d4b731eaadacfa8034bc47a56c42c4072c5b54f7de8bce7
   - id: worked_hours
     name: Worked hours
     description: Total paid hours worked in the period, from the time clocks.
@@ -4382,7 +3831,6 @@ metrics:
       - city
       - current_overtime_streak_weeks
       - department
-      - exit_reason
       - job
       - job_family
       - job_level
@@ -4414,9 +3862,8 @@ metrics:
         - month_start_date
         - site_id
         - worked_hours
-    flags:
-      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis):
-        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
-        months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at
-        certification.'
-    certified: null
+    flags: []
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:dd407abd0bae3e8f494f7b9633669d47af253610fd4de7792baf96acc9982a2f
