@@ -8,10 +8,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKBOOK = ROOT / "tableau" / "workbook.yml"
