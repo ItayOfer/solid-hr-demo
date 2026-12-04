@@ -27,8 +27,6 @@ from oracle import (
     value_of,
 )
 
-pytestmark = pytest.mark.xfail(strict=True)
-
 
 def mini():
     from semantic_mcp import layer

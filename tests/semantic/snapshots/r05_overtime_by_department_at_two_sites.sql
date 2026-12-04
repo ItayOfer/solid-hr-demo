@@ -1,0 +1,1 @@
+SELECT department_id AS department, SUM(overtime_hours) AS value FROM mart_fct_employee_month WHERE NOT site_id IN ('head_office', 'support') AND month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE) GROUP BY 1 ORDER BY 1

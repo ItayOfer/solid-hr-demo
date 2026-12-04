@@ -1,0 +1,1 @@
+SELECT manager_employee_id AS manager, SUM(overtime_hours) / NULLIF(SUM(employed_days) / 7.0, 0) AS value, SUM(overtime_hours) AS numerator, SUM(employed_days) / 7.0 AS denominator FROM mart_fct_employee_month WHERE pay_basis = 'hourly' AND tenure_months BETWEEN 10 AND 50 AND month_start_date = CAST('2025-01-01' AS DATE) GROUP BY 1 ORDER BY 1
