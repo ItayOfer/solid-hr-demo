@@ -113,6 +113,7 @@ time_grain: month                    # optional: day, week, month, quarter or ye
 ```
 
 - **Ops:** `eq` and `gte`/`lte` take one value, `between` takes two, `in` and `not_in` take one or more. `between`, `gte` and `lte` need a `number` dimension.
+- `not_in` keeps rows where the dimension is empty: 'everyone not managed by 1' includes the people with no manager.
 - **Values:** a category filter value must be one of the dimension's `values` when the layer lists them. Otherwise the request is refused with `unknown value '<v>' for <dimension>; did you mean '<closest value or label>'?`.
 - **Allowed dimensions:** every dimension in `group_by` and `filters` must be in the metric's `dimensions`.
 - **Allowed grains:** `day` only for a metric whose time grain is `day`; `week` only for a `day` metric or a `per` week metric; `month`, `quarter` and `year` for any.

@@ -29,8 +29,10 @@ from semantic_mcp.layer import (
     LayerError,
     Metric,
     column_of,
+    error_text,
     is_pay_metric,
     load,
+    lower_identifiers,
     parse_fragment,
     path_end,
     type_kind,
@@ -158,7 +160,11 @@ def _typed(value: Any, kind: str, dimension: Dimension) -> Any:
         return str(value).lower()
     if isinstance(value, float) and value.is_integer():
         value = int(value)
-    return str(value)
+    text = str(value)
+    # Snowflake and DuckDB escape these differently, so the literal could mean two things.
+    if "'" in text or "\\" in text:
+        raise RequestError("a text value can't contain a quote or a backslash")
+    return text
 
 
 def _check_value(dimension: Dimension, value: Any) -> None:
@@ -338,7 +344,7 @@ def _snapshot_periods(metric: Metric, request: Request) -> list[dt.date]:
     """The last period of each output time bucket, after clamping the range to `time.last`."""
     time = metric.time
     lo, hi = _period_range(metric, request)
-    lo = time.first if lo is None else lo
+    lo = time.first if lo is None else max(lo, time.first)
     hi = time.last if hi is None else min(hi, time.last)
     if lo > hi:
         raise RequestError(
@@ -389,12 +395,12 @@ def _condition(target: str, item: Filter) -> str:
     values = [_literal(v) for v in item.values]
     if item.op == "eq":
         return f"{target} = {values[0]}"
-    if item.op == "ne":
-        return f"{target} <> {values[0]}"
+    if item.op == "ne":  # a one-value not_in: keeps empty rows too
+        return f"({target} <> {values[0]} OR {target} IS NULL)"
     if item.op == "in":
         return f"{target} IN ({', '.join(values)})"
-    if item.op == "not_in":
-        return f"NOT {target} IN ({', '.join(values)})"
+    if item.op == "not_in":  # keeps rows where the dimension is empty (semantic/README.md)
+        return f"(NOT {target} IN ({', '.join(values)}) OR {target} IS NULL)"
     if item.op == "gte":
         return f"{target} >= {values[0]}"
     if item.op == "lte":
@@ -431,9 +437,11 @@ class _Query:
     def fragment(self, text: str) -> str:
         """A layer expression or predicate over the fact table, qualified when there are joins."""
         try:
-            tree = parse_fragment(text)
+            tree = lower_identifiers(parse_fragment(text))
         except sqlglot.errors.SqlglotError as error:
-            raise LayerError(f"metric {self.metric.id}: can't parse {text!r} ({error})") from None
+            raise LayerError(
+                f"metric {self.metric.id}: can't read {text!r} ({error_text(error)})"
+            ) from None
         if self.qualified:
             tree = tree.transform(
                 lambda node: (
@@ -537,7 +545,7 @@ def _values(query: _Query, layer: Layer, metric: Metric, enforce_privacy: bool):
 
 def _operand(text: str, kinds: tuple[type, ...] = (exp.Binary,)) -> str:
     """The text, in parentheses when it parses as one of `kinds`."""
-    return f"({text})" if isinstance(parse_fragment(text), kinds) else text
+    return f"({text})" if isinstance(sqlglot.parse_one(text, read="snowflake"), kinds) else text
 
 
 def _assemble(select: list[str], source: str, where: list[str], keys: int, having=None) -> str:
@@ -580,14 +588,27 @@ def compile(layer: Layer, request: Any, enforce_privacy: bool = True) -> str:  #
         sql = _assemble(select, f"FROM ({inner}) AS per_entity_week", [], keys)
     if keys:
         sql += " ORDER BY " + ", ".join(str(i) for i in range(1, keys + 1))
-    return _canonical(sql)
+    return _canonical(sql, metric.id)
 
 
-def _canonical(sql: str) -> str:
-    text = sqlglot.parse_one(sql, read="snowflake").sql(dialect="snowflake")
-    again = sqlglot.parse_one(text, read="snowflake").sql(dialect="snowflake")
+def _one_select(sql: str, metric_id: str) -> exp.Expression:
+    try:
+        trees = sqlglot.parse(sql, read="snowflake")
+    except sqlglot.errors.SqlglotError as error:
+        raise LayerError(
+            f"metric {metric_id}: its SQL doesn't parse ({error_text(error)})"
+        ) from None
+    if len(trees) != 1 or not isinstance(trees[0], (exp.Select, exp.Union)):
+        raise LayerError(f"metric {metric_id}: its SQL is not exactly one SELECT")
+    return trees[0]
+
+
+def _canonical(sql: str, metric_id: str) -> str:
+    """The SQL in sqlglot's canonical Snowflake form, checked to be one SELECT."""
+    text = _one_select(sql, metric_id).sql(dialect="snowflake")
+    again = _one_select(text, metric_id).sql(dialect="snowflake")
     if again != text:  # pragma: no cover - a sqlglot round trip that doesn't settle
-        raise LayerError("the compiled SQL is not stable under sqlglot's Snowflake dialect")
+        raise LayerError(f"metric {metric_id}: its SQL is not stable in sqlglot's Snowflake form")
     return text
 
 

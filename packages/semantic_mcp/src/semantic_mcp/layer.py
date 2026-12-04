@@ -315,12 +315,59 @@ def dump(layer: Layer) -> str:
 # --- reading SQL fragments -----------------------------------------------------------------------
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+STATEMENTS = (exp.Query, exp.DDL, exp.DML, exp.Command, exp.Block)
+
+
+def error_text(error: Exception) -> str:
+    """A sqlglot error as one plain line, without the terminal's colour codes."""
+    if isinstance(error, sqlglot.errors.ParseError) and error.errors:
+        first = error.errors[0]
+        text = f"{first['description']} (line {first['line']}, column {first['col']})"
+    else:
+        text = str(error)
+    lines = ANSI.sub("", text).strip().splitlines()
+    return lines[0] if lines else type(error).__name__
+
+
 def parse_fragment(text: str) -> exp.Expression:
-    """One SQL expression or predicate, in the Snowflake dialect."""
-    tree = sqlglot.parse_one(text, read="snowflake")
-    if tree is None:
-        raise sqlglot.errors.ParseError("empty expression")
+    """One SQL expression or predicate, in the Snowflake dialect. Raises a sqlglot ParseError
+    for anything else: an empty text, several statements (`;`), or a statement of any kind."""
+    if not isinstance(text, str) or not text.strip():
+        raise sqlglot.errors.ParseError("an empty expression")
+    trees = sqlglot.parse(text, read="snowflake")
+    if len(trees) != 1 or trees[0] is None:
+        raise sqlglot.errors.ParseError("one expression only, not several statements (;)")
+    try:  # sqlglot's expression grammar only: no statement parses this way
+        tree = sqlglot.parse_one(text, read="snowflake", into=exp.Condition)
+    except sqlglot.errors.ParseError:
+        raise sqlglot.errors.ParseError(
+            f"an expression, not a statement ({trees[0].key})"
+        ) from None
+    if isinstance(tree, STATEMENTS) or tree.find(*STATEMENTS[1:]) is not None:
+        raise sqlglot.errors.ParseError(f"an expression, not a statement ({tree.key})")
     return tree
+
+
+def lower_identifiers(tree: exp.Expression) -> exp.Expression:
+    """The tree with unquoted names in lower case, as the layer writes them."""
+    return tree.transform(
+        lambda node: (
+            exp.Identifier(this=node.name.lower(), quoted=False)
+            if isinstance(node, exp.Identifier) and not node.quoted
+            else node
+        )
+    )
+
+
+def canonical_fragment(text: str) -> str:
+    """An expression's canonical text: sqlglot's Snowflake form with unquoted names in lower
+    case, so spacing and letter case don't change it. The text as written when it doesn't parse."""
+    try:
+        tree = parse_fragment(text)
+    except sqlglot.errors.SqlglotError:
+        return text
+    return lower_identifiers(tree).sql(dialect="snowflake")
 
 
 def columns_in(text: str) -> list[str]:
@@ -518,6 +565,11 @@ def _check_dimensions(layer: Layer, problems: list[str]) -> None:
                     )
                 if not layer.is_queryable(attr_table.name):
                     problems.append(f"{name}: attribute table {attr_table.name} is not queryable")
+                key = column_of(table, via.column)
+                if key.privacy != "none":
+                    problems.append(
+                        f"{name} joins through the {key.privacy} column {table_name}.{via.column}"
+                    )
                 end = (attr_table, attr_column)
             end_table, end_column = end
             if end_column.privacy != "none":
@@ -538,7 +590,7 @@ def _check_expression(
     try:
         tree = parse_fragment(text)
     except sqlglot.errors.SqlglotError as error:
-        problems.append(f"{name}: its {field} doesn't parse ({str(error).splitlines()[0]})")
+        problems.append(f"{name}: its {field} doesn't parse ({error_text(error)})")
         return []
     if isinstance(tree, exp.Query) or tree.find(exp.Query) is not None:
         problems.append(f"{name}: its {field} must not contain a query")
@@ -552,11 +604,30 @@ def _check_expression(
         inside = column.find_ancestor(exp.AggFunc) is not None
         if aggregate and not inside:
             problems.append(f"{name}: column {column.name} in its {field} is not aggregated")
+    if tree.find(exp.Window) is not None:
+        problems.append(f"{name}: its {field} must not use a window function (over)")
     if not aggregate and tree.find(exp.AggFunc) is not None:
         problems.append(f"{name}: its {field} must not aggregate")
+    if not aggregate and not _is_predicate(tree, table):
+        problems.append(f"{name}: its {field} is not a true-or-false condition")
     if aggregate and tree.find(exp.AggFunc) is None:
         problems.append(f"{name}: its {field} must be an aggregate")
     return read
+
+
+def _is_predicate(tree: exp.Expression, table: Table) -> bool:
+    """True for a condition: a comparison, IS, IN, BETWEEN, LIKE, AND, OR, NOT, TRUE or FALSE,
+    or a boolean column."""
+    if isinstance(tree, (exp.Paren, exp.Not)):
+        return _is_predicate(tree.this, table)
+    if isinstance(tree, exp.Connector):
+        return _is_predicate(tree.left, table) and _is_predicate(tree.right, table)
+    if isinstance(tree, (exp.Predicate, exp.Boolean)):
+        return True
+    if isinstance(tree, exp.Column):
+        column = column_of(table, tree.name.lower())
+        return column is None or type_kind(column.type) == "boolean"  # unknown: reported apart
+    return False
 
 
 def _check_metric(layer: Layer, metric: Metric, problems: list[str]) -> bool:
@@ -618,6 +689,10 @@ def _check_metric(layer: Layer, metric: Metric, problems: list[str]) -> bool:
             problems.append(f"{name}: its time starts after it ends")
     if metric.per is not None and column_of(table, metric.per.entity) is None:
         problems.append(f"{name}: per entity {metric.per.entity} is not a column of {table.name}")
+    if metric.time is not None:
+        read.append(metric.time.column)
+    if metric.per is not None:
+        read.append(metric.per.entity)
     for column_name in dict.fromkeys(read):
         column = column_of(table, column_name)
         if column is not None and column.privacy in PROTECTED:
@@ -727,6 +802,10 @@ def metric_hash(layer: Layer, metric_id: str) -> str:
             "unit",
         },
     )
+    for field in ("expression", "numerator", "denominator"):
+        if computed[field] is not None:
+            computed[field] = canonical_fragment(computed[field])
+    computed["filters"] = [canonical_fragment(text) for text in computed["filters"]]
     payload = {
         "metric": computed,
         "dimensions": {

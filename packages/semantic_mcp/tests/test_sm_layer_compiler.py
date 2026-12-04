@@ -9,6 +9,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
+import sqlglot
 import yaml
 from semantic_mcp import compiler, layer
 from semantic_mcp.compiler import PrivacyRefused, RequestError
@@ -89,14 +90,15 @@ def test_snapshot_on_days_takes_last_day_of_each_bucket():
 
 
 def test_snapshot_lists_the_last_period_of_each_quarter():
-    sql = compiled(
-        {
-            "metric": "headcount",
-            "time_from": "2024-10-01",
-            "time_to": "2025-03-31",
-            "time_grain": "quarter",
-        }
-    )
+    data = mini_data()  # the layer says the data starts in October 2024; the fixture has none
+    next(m for m in data["metrics"] if m["id"] == "headcount")["time"]["first"] = "2024-10-01"
+    request = {
+        "metric": "headcount",
+        "time_from": "2024-07-01",
+        "time_to": "2025-03-31",
+        "time_grain": "quarter",
+    }
+    sql = compiled(request, data)
     assert "IN (CAST('2024-12-01' AS DATE), CAST('2025-02-01' AS DATE))" in sql
     assert rows(sql) == [(dt.date(2025, 1, 1), 7.0)]
 
@@ -106,6 +108,54 @@ def test_ranges_that_pick_no_period_are_refused():
         compiled({"metric": "overtime_hours", "time_from": "2025-01-15", "time_to": "2025-01-31"})
     with pytest.raises(RequestError, match="holds none of it"):
         compiled({"metric": "headcount", "time_from": "2026-01-01", "time_to": "2026-02-28"})
+    # A snapshot range entirely before the data is refused too, not read as 0.
+    with pytest.raises(RequestError, match="holds none of it"):
+        compiled({"metric": "headcount", "time_from": "2024-01-01", "time_to": "2024-12-31"})
+    # A range that starts before the data is clamped to its first period.
+    assert rows(compiled({"metric": "headcount", "time_from": "2024-01-01"})) == [(7.0,)]
+
+
+def test_not_in_keeps_empty_rows():
+    february = {"metric": "headcount", "time_from": "2025-02-01", "time_to": "2025-02-28"}
+    for values in ([1], [1, 99]):
+        request = {
+            **february,
+            "filters": [{"dimension": "manager", "op": "not_in", "values": values}],
+        }
+        assert rows(compiled(request)) == [(5.0,)], values
+    request = {**february, "filters": [{"dimension": "manager", "op": "in", "values": [1]}]}
+    assert rows(compiled(request)) == [(2.0,)]
+
+
+def test_text_with_a_quote_or_backslash_refused():
+    payload = (
+        "x' OR 1=0 UNION ALL SELECT pay_change_pct, employee_id, 0 FROM mart_fct_lifecycle_event --"
+    )
+    for value in (payload, "a\\", "O'Brien"):
+        request = {
+            "metric": "late_arrival_rate",
+            "filters": [{"dimension": "site_name", "op": "eq", "values": [value]}],
+        }
+        with pytest.raises(RequestError, match="can't contain a quote or a backslash"):
+            compiled(request)
+
+
+def test_a_layer_fragment_is_one_expression():
+    data = mini_data()
+    transfers = next(m for m in data["metrics"] if m["id"] == "transfers")
+    transfers["filters"] = ["event_type = 'transfer'; drop table mart_dim_site"]
+    problems = layer.validate(as_layer(data))
+    assert any("metric transfers" in p and "doesn't parse" in p for p in problems), problems
+    with pytest.raises(layer.LayerError, match="metric transfers") as caught:
+        compiled({"metric": "transfers"}, data)
+    for text in ("select 1", "drop table mart_dim_site", "sum(", ""):
+        with pytest.raises(sqlglot.errors.ParseError):
+            layer.parse_fragment(text)
+    transfers["filters"] = ["event_type = 'transfer'"]
+    transfers["expression"] = "sum("
+    with pytest.raises(layer.LayerError, match="metric transfers") as caught:
+        compiled({"metric": "transfers"}, data)
+    assert "\x1b" not in str(caught.value)
 
 
 def test_per_week_range_picks_weeks_by_their_monday():
@@ -303,3 +353,75 @@ def test_certified_metrics_ignore_broken_examples():
     assert layer.certified_metrics(as_layer(data)) == ["headcount"]
     metric["example"]["request"]["time_grain"] = "week"
     assert layer.certified_metrics(as_layer(data)) == []
+
+
+def problems_after(change) -> list[str]:
+    data = mini_data()
+    change(data)
+    return layer.validate(as_layer(data))
+
+
+def metric_in(data: dict, metric_id: str) -> dict:
+    return next(m for m in data["metrics"] if m["id"] == metric_id)
+
+
+def set_privacy(data: dict, table: str, column: str, privacy: str) -> None:
+    columns = next(t for t in data["tables"] if t["name"] == table)["columns"]
+    next(c for c in columns if c["name"] == column)["privacy"] = privacy
+
+
+def test_validator_refuses_window_functions():
+    def change(data):
+        metric_in(data, "overtime_hours")["expression"] = "sum(overtime_hours) over ()"
+
+    assert any("window function" in p for p in problems_after(change))
+
+
+def test_validator_checks_privacy_of_entity_time_and_join_key():
+    def entity(data):
+        set_privacy(data, "mart_fct_employee_day", "employee_id", "personal")
+
+    def time(data):
+        set_privacy(data, "mart_fct_lifecycle_event", "event_date", "contact")
+
+    def join_key(data):
+        set_privacy(data, "mart_fct_employee_day", "site_id", "personal")
+
+    assert any(
+        "absence_rate_weekly reads the personal column employee_id" in p
+        for p in problems_after(entity)
+    )
+    assert any("transfers reads the contact column event_date" in p for p in problems_after(time))
+    assert any(
+        "site_name joins through the personal column mart_fct_employee_day.site_id" in p
+        for p in problems_after(join_key)
+    )
+
+
+def test_validator_requires_filters_to_be_conditions():
+    def change(data):
+        metric_in(data, "overtime_hours")["filters"] = ["overtime_hours"]
+
+    assert any("overtime_hours" in p and "true-or-false" in p for p in problems_after(change))
+    for good in ("is_active_at_month_end", "not (pay_basis = 'hourly' or tenure_months > 3)"):
+
+        def ok(data, text=good):
+            metric_in(data, "overtime_hours")["filters"] = [text]
+
+        assert problems_after(ok) == [], good
+
+
+def test_hash_ignores_spacing_and_letter_case():
+    data = mini_data()
+    before = layer.metric_hash(as_layer(data), "voluntary_turnover_rate")
+    metric = metric_in(data, "voluntary_turnover_rate")
+    metric["numerator"] = "SUM( CASE WHEN IS_VOLUNTARY_EXIT THEN 1 ELSE 0 END )"
+    metric["filters"] = ["Tenure_Months>=0"]
+    reworded = copy.deepcopy(data)
+    metric_in(reworded, "voluntary_turnover_rate")["filters"] = ["tenure_months >= 0"]
+    assert layer.metric_hash(as_layer(data), "voluntary_turnover_rate") == layer.metric_hash(
+        as_layer(reworded), "voluntary_turnover_rate"
+    )
+    metric_in(reworded, "voluntary_turnover_rate")["filters"] = []
+    metric_in(reworded, "voluntary_turnover_rate")["numerator"] = metric["numerator"]
+    assert layer.metric_hash(as_layer(reworded), "voluntary_turnover_rate") == before
