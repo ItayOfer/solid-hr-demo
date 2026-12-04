@@ -372,6 +372,22 @@ def test_only_numbers_are_measures():
     assert len(times) == 4 and all(c.get("hidden") == "true" for c in times)
 
 
+def test_metadata_records_are_numbered_across_tables():
+    """Tableau pairs tables and logical tables through these records: ordinals must not repeat,
+    and each record names its own table and logical table (5 December 2026)."""
+    root = ET.fromstring(build.datasource_xml(SPEC, CONNECTION))
+    records = root.findall("connection/metadata-records/metadata-record")
+    ordinals = [int(r.findtext("ordinal")) for r in records]
+    assert ordinals == list(range(1, 80))
+    for record in records:
+        table = record.findtext("parent-name").strip("[]")
+        assert record.findtext("object-id").startswith(f"[{table}_"), record.findtext("local-name")
+    maps = {m.get("key"): m.get("value") for m in root.iter("map")}
+    for record in records:
+        parent, remote = record.findtext("parent-name"), record.findtext("remote-name")
+        assert maps[record.findtext("local-name")] == f"{parent}.[{remote}]"
+
+
 def test_field_names_follow_decision_2():
     model = build.model(SPEC)
     names = [c.name for c in model.columns]

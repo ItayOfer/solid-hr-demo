@@ -359,8 +359,11 @@ def datasource_xml(spec: dict[str, Any], connection: dict[str, Any]) -> str:
             },
         )
     records = _el(federated, "metadata-records")
-    for column in m.columns:
-        _metadata(records, column, column.ordinal, f"[{column.table.upper()}]")
+    # Ordinals run on across the tables, as in Tableau's own files. Restarting them per table
+    # made Tableau Cloud pair the tables with the wrong logical tables when it made the extract
+    # (5 December 2026): a field of one fact was read from another.
+    for ordinal, column in enumerate(m.columns, start=1):
+        _metadata(records, column, ordinal, f"[{column.table.upper()}]")
     _el(root, "aliases", {"enabled": "yes"})
     for column in sorted(m.columns, key=lambda c: c.name):
         _el(
