@@ -1,0 +1,57 @@
+# Where everything goes on the two dashboards (format version 1, ADR-015, docs/phases/P4.md).
+# Drawn from the G4 wireframes in tableau/sketches/. Positions and sizes are whole pixels from the
+# dashboard's top left. `make tableau-preview` draws tableau/layout/<sketch>.svg from this file.
+#
+# Both dashboards are 1200 x 800, with a 24 px margin and 16 to 18 px gutters between zones.
+# Rows, top to bottom:
+#   title and headline, with "data as of" top right     y 14 to 72
+#   controls, with the site colour legend on the right  y 84 to 120
+#   KPI tiles                                           y 136 to 216
+#   main chart                                          y 232 on
+#   supporting charts, each with its colour legend      to y 776
+version: 1
+
+dashboards:
+  attendance_anomalies:
+    size: {width: 1200, height: 800}
+    zones:
+      - {item: title, x: 24, y: 14, w: 960, h: 34}
+      - {item: headline, x: 24, y: 48, w: 960, h: 24}
+      - {item: data_as_of, x: 1000, y: 22, w: 176, h: 30}
+      - {item: date_from, x: 24, y: 84, w: 150, h: 36}
+      - {item: date_to, x: 190, y: 84, w: 150, h: 36}
+      - {item: mart_dim_department.site_id, x: 356, y: 84, w: 150, h: 36}
+      - {item: mart_dim_department.department_id, x: 522, y: 84, w: 190, h: 36}
+      - {item: "legend:overtime_by_month_site", x: 852, y: 84, w: 324, h: 36}
+      # Five tiles, 216 wide, 18 apart. The last one is split: the value, then its sparkline.
+      - {item: overtime_tile, x: 24, y: 136, w: 216, h: 80}
+      - {item: late_tile, x: 258, y: 136, w: 216, h: 80}
+      - {item: missing_tile, x: 492, y: 136, w: 216, h: 80}
+      - {item: budget_tile, x: 726, y: 136, w: 216, h: 80}
+      - {item: absence_tile, x: 960, y: 136, w: 108, h: 80}
+      - {item: absence_sparkline, x: 1072, y: 136, w: 104, h: 80}
+      - {item: overtime_by_month_site, x: 24, y: 232, w: 1152, h: 268}
+      - {item: overtime_heatmap, x: 24, y: 516, w: 720, h: 224}
+      - {item: "legend:overtime_heatmap", x: 24, y: 748, w: 720, h: 28}
+      - {item: missing_clock_outs_by_week_site, x: 760, y: 516, w: 416, h: 260}
+
+  retention_risk:
+    size: {width: 1200, height: 800}
+    zones:
+      - {item: title, x: 24, y: 14, w: 960, h: 34}
+      - {item: headline, x: 24, y: 48, w: 960, h: 24}
+      - {item: data_as_of, x: 1000, y: 22, w: 176, h: 30}
+      - {item: date_from, x: 24, y: 84, w: 150, h: 36}
+      - {item: date_to, x: 190, y: 84, w: 150, h: 36}
+      - {item: mart_dim_department.site_id, x: 356, y: 84, w: 150, h: 36}
+      - {item: mart_dim_department.department_id, x: 522, y: 84, w: 190, h: 36}
+      - {item: "legend:turnover_by_month_site", x: 852, y: 84, w: 324, h: 36}
+      # Four tiles, 276 wide, 16 apart.
+      - {item: headcount_tile, x: 24, y: 136, w: 276, h: 80}
+      - {item: turnover_tile, x: 316, y: 136, w: 276, h: 80}
+      - {item: exits_tile, x: 608, y: 136, w: 276, h: 80}
+      - {item: hires_tile, x: 900, y: 136, w: 276, h: 80}
+      - {item: turnover_by_month_site, x: 24, y: 232, w: 760, h: 316}
+      - {item: turnover_by_manager, x: 24, y: 564, w: 760, h: 212}
+      - {item: risk_matrix, x: 800, y: 232, w: 376, h: 508}
+      - {item: "legend:risk_matrix", x: 800, y: 748, w: 376, h: 28}
