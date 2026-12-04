@@ -1306,6 +1306,7 @@ dev = [
     { name = "pyyaml" },
     { name = "ruff" },
     { name = "snowflake-connector-python" },
+    { name = "sqlglot" },
 ]
 
 [package.metadata]
@@ -1324,6 +1325,7 @@ dev = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "ruff", specifier = ">=0.8" },
     { name = "snowflake-connector-python", specifier = ">=3.14" },
+    { name = "sqlglot", specifier = ">=26" },
 ]
 
 [[package]]
