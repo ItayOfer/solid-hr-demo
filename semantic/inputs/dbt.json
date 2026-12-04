@@ -1,0 +1,3798 @@
+{
+ "models": [
+  {
+   "columns": [
+    {
+     "description": "Id of the assignment period.",
+     "name": "assignment_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who held the assignment.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "core_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Department during the period; its site is the person's site.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "core_departments"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Job held during the period.",
+     "name": "job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "core_jobs"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Direct manager during the period, an employee at the time; null only for the chief executive.",
+     "name": "manager_employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "core_employees"
+      }
+     ]
+    },
+    {
+     "description": "First day of the period.",
+     "name": "valid_from_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day of the period, inclusive; null while it is current.",
+     "name": "valid_to_date",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "stg_hr_assignments"
+   ],
+   "description": "Where each person sat in the organization over time: department (and so site), job and direct manager, one row per unchanged period, from the hire date (before 2023 too).",
+   "materialized": "table",
+   "name": "core_assignments",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the punch.",
+     "name": "punch_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Whose badge was swiped.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "core_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site of the clock.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "core_sites"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Scheduled shift the punch belongs to: the person's shift on the same date; null when they had none.",
+     "name": "shift_id",
+     "tests": [
+      {
+       "field": "shift_id",
+       "name": "relationships",
+       "to": "core_scheduled_shifts"
+      }
+     ]
+    },
+    {
+     "description": "Id of the clock device; South's devices change in March 2025.",
+     "name": "device_id",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "in (start of work) or out (end of work).",
+     "name": "punch_type",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date and time of the punch, site local time.",
+     "name": "punch_local_at",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Local date of the punch, the day it counts towards.",
+     "name": "work_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when this punch repeats the previous one (same person and type within 2 minutes); it is ignored when hours are counted.",
+     "name": "is_double_punch",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True on a clock-in that has no matching clock-out, so the hours of that shift are unknown. A repeated clock-in (a double punch) never counts as one.",
+     "name": "is_missing_clock_out",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True on the day's first clock-in when it is more than 5 minutes after the scheduled start.",
+     "name": "is_late_arrival",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_operations_shifts",
+    "stg_time_clock_punches"
+   ],
+   "description": "Every clock-in and clock-out on the time clocks, linked to the scheduled shift it belongs to, with the anomaly flags from staging. Nothing is deleted: anomalies stay, flagged.",
+   "materialized": "table",
+   "name": "core_clock_punches",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the event.",
+     "name": "company_event_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Date the change took effect.",
+     "name": "event_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site affected; null when the whole company is.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "core_sites"
+      }
+     ]
+    },
+    {
+     "description": "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.",
+     "name": "event_kind",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "One-line title, as shown on a dashboard marker.",
+     "name": "event_title",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "A few sentences on what changed and why.",
+     "name": "event_description",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_operations_company_events"
+   ],
+   "description": "Dated company changes that explain movements in the data: the AI shift planner and support copilot rollouts, the new AI and Automation team, South's time-clock replacement.",
+   "materialized": "table",
+   "name": "core_company_events",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the pay period.",
+     "name": "compensation_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Whose pay this is.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "core_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Base hourly rate in US dollars, for hourly jobs; null for salaried jobs.",
+     "name": "hourly_rate_usd",
+     "tests": []
+    },
+    {
+     "description": "Base annual salary in US dollars, for salaried jobs; null for hourly jobs.",
+     "name": "annual_salary_usd",
+     "tests": []
+    },
+    {
+     "description": "Base pay for a full year in US dollars: the annual salary, or the hourly rate times 2,080 hours (40 a week).",
+     "name": "annualized_pay_usd",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Why the rate was set: hire, promotion, transfer, merit_increase or market_adjustment.",
+     "name": "change_reason",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day the rate applies.",
+     "name": "valid_from_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day the rate applies, inclusive; null while it is current.",
+     "name": "valid_to_date",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "stg_hr_compensation"
+   ],
+   "description": "Base pay over time, one row per period of unchanged pay rate, with the rate turned into a yearly figure so hourly and salaried pay compare. Goes back to the hire date (before 2023 too).",
+   "materialized": "table",
+   "name": "core_compensation",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Department the budget is for.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "core_departments"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of the budget month.",
+     "name": "month_start_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Planned pay cost for the month in US dollars.",
+     "name": "budget_usd",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Number of people the department planned to employ that month.",
+     "name": "budgeted_headcount",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_finance_department_budgets"
+   ],
+   "description": "Monthly people budget per department from finance: planned pay cost and planned headcount.",
+   "materialized": "table",
+   "name": "core_department_budgets",
+   "sources": [],
+   "tests": [
+    {
+     "column_name": "coalesce(to_varchar(department_id), '') || '|' || coalesce(to_varchar(month_start_date), '')",
+     "name": "unique"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the department, such as ai_automation.",
+     "name": "department_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the department.",
+     "name": "department_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site the department works at.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "core_sites"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Department this one reports into; null for a top-level department.",
+     "name": "parent_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "core_departments"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_hr_departments"
+   ],
+   "description": "Departments, each at one site, arranged as a tree through parent_department_id.",
+   "materialized": "table",
+   "name": "core_departments",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Employee number, unique and never reused.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Given name.",
+     "name": "first_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Family name.",
+     "name": "last_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date of birth.",
+     "name": "birth_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Gender as self-reported: female, male or undisclosed.",
+     "name": "gender",
+     "tests": []
+    },
+    {
+     "description": "Work email address.",
+     "name": "email",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Personal phone number.",
+     "name": "phone_number",
+     "tests": []
+    },
+    {
+     "description": "Home postal address on one line.",
+     "name": "home_address",
+     "tests": []
+    },
+    {
+     "description": "First day of employment.",
+     "name": "hire_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day of employment; null while the person still works here. Never before hire_date.",
+     "name": "exit_date",
+     "tests": []
+    },
+    {
+     "description": "voluntary (resigned) or involuntary (let go); null while employed.",
+     "name": "exit_type",
+     "tests": []
+    },
+    {
+     "description": "Main reason recorded at exit, such as better_pay, workload, career_growth, relocation, performance or redundancy; null while employed.",
+     "name": "exit_reason",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "stg_hr_employees"
+   ],
+   "description": "One profile per employee: personal and contact details, hire date and, for leavers, exit date, type and reason. The only table with contact details; they never reach a mart.",
+   "materialized": "table",
+   "name": "core_employees",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the job, such as fulfilment_associate_1.",
+     "name": "job_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Job title.",
+     "name": "job_title",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Group of related jobs, such as fulfilment, support, technology or ai_automation.",
+     "name": "job_family",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Seniority level within the family, 1 the most junior. A promotion is a move to a higher level in the same job family and department; a move to another department is a transfer.",
+     "name": "job_level",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "hourly (shift workers who clock in and out and earn overtime) or salaried.",
+     "name": "pay_basis",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_hr_jobs"
+   ],
+   "description": "The job catalogue: title, family, level and pay basis of every job. A promotion is a move to a job with a higher level in the same family and department.",
+   "materialized": "table",
+   "name": "core_jobs",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the request.",
+     "name": "leave_request_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who asked for the leave.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "core_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Kind of leave.",
+     "name": "leave_type_id",
+     "tests": [
+      {
+       "field": "leave_type_id",
+       "name": "relationships",
+       "to": "core_leave_types"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of leave.",
+     "name": "start_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day of leave, inclusive.",
+     "name": "end_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Working days covered, not counting weekends and public holidays.",
+     "name": "leave_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "approved, rejected or cancelled; only approved leave was taken.",
+     "name": "request_status",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date the request was made.",
+     "name": "requested_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_leave_requests"
+   ],
+   "description": "Leave requests, whole days only, with their status. Approved requests of one person never overlap.",
+   "materialized": "table",
+   "name": "core_leave_requests",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id: vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the leave type.",
+     "name": "leave_type_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the employee is paid during this leave.",
+     "name": "is_paid",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_leave_types"
+   ],
+   "description": "The three kinds of leave: vacation, sick leave and unpaid leave.",
+   "materialized": "table",
+   "name": "core_leave_types",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the event.",
+     "name": "lifecycle_event_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who the event happened to.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "core_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date the change took effect.",
+     "name": "event_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay.",
+     "name": "event_type",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Reason recorded with the event; for an exit, the exit reason.",
+     "name": "event_reason",
+     "tests": []
+    },
+    {
+     "description": "Department just before the event; null for a hire.",
+     "name": "from_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "core_departments"
+      }
+     ]
+    },
+    {
+     "description": "Department just after the event; null for an exit.",
+     "name": "to_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "core_departments"
+      }
+     ]
+    },
+    {
+     "description": "Job just before the event; null for a hire.",
+     "name": "from_job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "core_jobs"
+      }
+     ]
+    },
+    {
+     "description": "Job just after the event; null for an exit.",
+     "name": "to_job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "core_jobs"
+      }
+     ]
+    },
+    {
+     "description": "Yearly base pay just before the event, in US dollars; null for a hire.",
+     "name": "old_annualized_pay_usd",
+     "tests": []
+    },
+    {
+     "description": "Yearly base pay just after the event, in US dollars; null for an exit.",
+     "name": "new_annualized_pay_usd",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "stg_hr_assignments",
+    "stg_hr_compensation",
+    "stg_hr_lifecycle_events"
+   ],
+   "description": "Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.",
+   "materialized": "table",
+   "name": "core_lifecycle_events",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Date of the holiday.",
+     "name": "holiday_date",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Name of the holiday.",
+     "name": "holiday_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_hr_public_holidays"
+   ],
+   "description": "Public holidays observed at every site, for every year from 2010 to 2026, so the calendars are right in every year. Nobody is scheduled on them and they don't count as leave days.",
+   "materialized": "table",
+   "name": "core_public_holidays",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the scheduled shift.",
+     "name": "shift_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who is scheduled.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "core_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site where the shift is worked.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "core_sites"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date of the shift.",
+     "name": "shift_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Scheduled start, site local time.",
+     "name": "shift_start_time",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Scheduled end, site local time, on the same day.",
+     "name": "shift_end_time",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Unpaid break within the shift, in minutes.",
+     "name": "break_minutes",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Paid hours scheduled: end minus start minus the break.",
+     "name": "scheduled_hours",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "manual (a shift manager made the roster) or ai_planner (the AI shift planner did).",
+     "name": "planning_method",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "stg_operations_shifts"
+   ],
+   "description": "The shift roster: who was scheduled to work, where, from when to when, and whether a manager or the AI shift planner made the roster.",
+   "materialized": "table",
+   "name": "core_scheduled_shifts",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the site: head_office, north, south or support.",
+     "name": "site_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the site.",
+     "name": "site_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "What the site does: head_office, fulfilment_centre or support_centre.",
+     "name": "site_kind",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Fictional city the site is in.",
+     "name": "city",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "stg_hr_sites"
+   ],
+   "description": "Parcelo's four work sites: head office, the North and South fulfilment centres, and the customer support centre.",
+   "materialized": "table",
+   "name": "core_sites",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the event.",
+     "name": "company_event_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Date the change took effect.",
+     "name": "event_date",
+     "tests": [
+      {
+       "field": "calendar_date",
+       "name": "relationships",
+       "to": "mart_dim_date"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site affected; null when the whole company is.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      }
+     ]
+    },
+    {
+     "description": "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.",
+     "name": "event_kind",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "One-line title, as shown on a dashboard marker.",
+     "name": "event_title",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "A few sentences on what changed and why.",
+     "name": "event_description",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_company_events"
+   ],
+   "description": "Dated company changes (AI rollouts, the new AI and Automation team, South's clock replacement), so dashboards can mark them and the agent can explain a change.",
+   "materialized": "table",
+   "name": "mart_dim_company_event",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "The day.",
+     "name": "calendar_date",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Monday of the day's week; weeks run Monday to Sunday.",
+     "name": "week_start_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of the day's month.",
+     "name": "month_start_date",
+     "tests": [
+      {
+       "field": "month_start_date",
+       "name": "relationships",
+       "to": "mart_dim_month"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Year, such as 2025.",
+     "name": "calendar_year",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "1 for Monday through 7 for Sunday.",
+     "name": "day_of_week_number",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Monday to Sunday.",
+     "name": "day_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True on Saturday and Sunday.",
+     "name": "is_weekend",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True on a public holiday.",
+     "name": "is_public_holiday",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Name of the public holiday; null on other days.",
+     "name": "holiday_name",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "core_public_holidays"
+   ],
+   "description": "Calendar of every day from 1 January 2010 (Parcelo was founded in 2010, so every hire date is inside it) to 30 November 2026, with its week, month, weekend and public-holiday markers.",
+   "materialized": "table",
+   "name": "mart_dim_date",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the department, such as ai_automation.",
+     "name": "department_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the department.",
+     "name": "department_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site the department works at.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Department this one reports into; null for a top-level department.",
+     "name": "parent_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the parent department; null for a top-level department.",
+     "name": "parent_department_name",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "core_departments"
+   ],
+   "description": "Departments with their site and parent department, for filtering and grouping.",
+   "materialized": "table",
+   "name": "mart_dim_department",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Employee number.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "First day of employment.",
+     "name": "hire_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day of employment; null while employed.",
+     "name": "exit_date",
+     "tests": []
+    },
+    {
+     "description": "True when the person was still employed on 30 November 2026, the last day of the data.",
+     "name": "is_active",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the person resigned, false when let go; null while employed.",
+     "name": "is_voluntary_exit",
+     "tests": []
+    },
+    {
+     "description": "Main reason recorded at exit; null while employed.",
+     "name": "exit_reason",
+     "tests": []
+    },
+    {
+     "description": "Site of the latest assignment: today's for current staff, the last one for leavers.",
+     "name": "latest_site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Department of the latest assignment.",
+     "name": "latest_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Job of the latest assignment.",
+     "name": "latest_job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "mart_dim_job"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Direct manager in the latest assignment.",
+     "name": "latest_manager_employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      }
+     ]
+    },
+    {
+     "description": "True when the person was anyone's direct manager at any time.",
+     "name": "is_people_manager",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_assignments",
+    "core_departments",
+    "core_employees"
+   ],
+   "description": "One row per employee without any personal or contact details: employment dates, how they left, and their latest placement. Use employee_id to join; names and contact details stay in core.",
+   "materialized": "table",
+   "name": "mart_dim_employee",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the job.",
+     "name": "job_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Job title.",
+     "name": "job_title",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Group of related jobs, such as fulfilment, support or ai_automation.",
+     "name": "job_family",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Seniority level within the family, 1 the most junior.",
+     "name": "job_level",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "hourly or salaried.",
+     "name": "pay_basis",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_jobs"
+   ],
+   "description": "The job catalogue: title, family, level and pay basis.",
+   "materialized": "table",
+   "name": "mart_dim_job",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the leave type.",
+     "name": "leave_type_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the employee is paid during this leave.",
+     "name": "is_paid",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_leave_types"
+   ],
+   "description": "The three kinds of leave: vacation, sick leave and unpaid leave.",
+   "materialized": "table",
+   "name": "mart_dim_leave_type",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "First day of the month; identifies the month.",
+     "name": "month_start_date",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Last day of the month.",
+     "name": "month_end_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Year, such as 2025.",
+     "name": "calendar_year",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Quarter of the year, 1 to 4.",
+     "name": "calendar_quarter",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Month of the year, 1 to 12.",
+     "name": "month_number",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Month name and year, such as January 2025.",
+     "name": "month_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Weekdays in the month that are not public holidays.",
+     "name": "working_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "mart_dim_date"
+   ],
+   "description": "Calendar months from January 2010 to November 2026, the time axis of the monthly facts and of lifecycle events back to the earliest hire.",
+   "materialized": "table",
+   "name": "mart_dim_month",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the site: head_office, north, south or support.",
+     "name": "site_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the site.",
+     "name": "site_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "head_office, fulfilment_centre or support_centre.",
+     "name": "site_kind",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Fictional city the site is in.",
+     "name": "city",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "core_sites"
+   ],
+   "description": "Parcelo's four work sites, for filtering and colouring every chart.",
+   "materialized": "table",
+   "name": "mart_dim_site",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "The department.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of the month.",
+     "name": "month_start_date",
+     "tests": [
+      {
+       "field": "month_start_date",
+       "name": "relationships",
+       "to": "mart_dim_month"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site the department works at.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Planned pay cost for the month in US dollars, from core_department_budgets; null when finance set no budget.",
+     "name": "budget_usd",
+     "tests": []
+    },
+    {
+     "description": "Headcount the department planned for, from core_department_budgets; null when finance set no budget.",
+     "name": "budgeted_headcount",
+     "tests": []
+    },
+    {
+     "description": "Actual pay cost in US dollars: the sum of pay_cost_usd in mart_fct_employee_month over the people placed in this department that month (their department on their last employed day of the month).",
+     "name": "pay_cost_usd",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "budget_usd minus pay_cost_usd; negative means over budget. Null when there is no budget.",
+     "name": "budget_variance_usd",
+     "tests": []
+    },
+    {
+     "description": "People employed on the first day of the month and placed in this department by the month-end rule: the sum of is_active_at_month_start in mart_fct_employee_month for this department_id.",
+     "name": "headcount_at_month_start",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "People employed on the last day of the month in this department: the sum of is_active_at_month_end in mart_fct_employee_month for this department_id.",
+     "name": "headcount_at_month_end",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "People hired this month and placed in this department by the month-end rule: the count of is_hired_this_month in mart_fct_employee_month.",
+     "name": "hire_count",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "People who left Parcelo this month from this department (their department on their last day): the count of is_exited_this_month in mart_fct_employee_month.",
+     "name": "exit_count",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Of those, people who resigned: the count of is_voluntary_exit true in mart_fct_employee_month.",
+     "name": "voluntary_exit_count",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Overtime hours of the people placed in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month, including hours worked earlier in the month in another department.",
+     "name": "overtime_hours",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_department_budgets",
+    "core_departments",
+    "mart_fct_employee_month"
+   ],
+   "description": "Each department's month: budget against actual pay cost, and headcount, hires, exits and overtime. Budget columns come from finance (core_department_budgets). Every people, hours and pay figure is a sum over mart_fct_employee_month grouped by its department_id, the department on each person's last employed day of the month, so it always agrees with that mart.",
+   "materialized": "table",
+   "name": "mart_fct_department_month",
+   "sources": [],
+   "tests": [
+    {
+     "column_name": "coalesce(to_varchar(department_id), '') || '|' || coalesce(to_varchar(month_start_date), '')",
+     "name": "unique"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "description": "Who worked.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The day.",
+     "name": "work_date",
+     "tests": [
+      {
+       "field": "calendar_date",
+       "name": "relationships",
+       "to": "mart_dim_date"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's site that day.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's department that day.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's job that day.",
+     "name": "job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "mart_dim_job"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's direct manager that day.",
+     "name": "manager_employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      }
+     ]
+    },
+    {
+     "description": "hourly or salaried, from the job held that day.",
+     "name": "pay_basis",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the person had a scheduled shift that day.",
+     "name": "is_scheduled",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Who made the day's roster: manual or ai_planner; null when not scheduled.",
+     "name": "shift_planning_method",
+     "tests": []
+    },
+    {
+     "description": "Scheduled start of the shift, site local time; null when not scheduled.",
+     "name": "scheduled_start_time",
+     "tests": []
+    },
+    {
+     "description": "Scheduled end of the shift, site local time; null when not scheduled.",
+     "name": "scheduled_end_time",
+     "tests": []
+    },
+    {
+     "description": "Paid hours scheduled that day; 0 when not scheduled.",
+     "name": "scheduled_hours",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Time of the day's first clock-in, site local time; null when the person did not clock in.",
+     "name": "first_clock_in_time",
+     "tests": []
+    },
+    {
+     "description": "Time of the day's last clock-out, site local time, repeated punches skipped; null when the person did not clock in or a clock-out is missing.",
+     "name": "last_clock_out_time",
+     "tests": []
+    },
+    {
+     "description": "Clock punches recorded that day, repeats included.",
+     "name": "punch_count",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Paid hours worked: the time between each clock-in and its clock-out, summed over the day's pairs (repeated punches ignored), minus the scheduled break; no break is taken off on an unscheduled day. Null when a clock-out is missing, since the hours are unknown.",
+     "name": "worked_hours",
+     "tests": []
+    },
+    {
+     "description": "Hours worked beyond the scheduled hours that day (all worked hours on an unscheduled day), never below 0. Null when worked_hours is null.",
+     "name": "overtime_hours",
+     "tests": []
+    },
+    {
+     "description": "Minutes between the scheduled start and the first clock-in, 0 when on time or early; null when not scheduled or no clock-in.",
+     "name": "late_minutes",
+     "tests": []
+    },
+    {
+     "description": "True when the first clock-in was more than 5 minutes after the scheduled start.",
+     "name": "is_late_arrival",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when a clock-in that day has no matching clock-out.",
+     "name": "is_missing_clock_out",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the day has at least one repeated punch.",
+     "name": "is_double_punch",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the person was on approved leave that day.",
+     "name": "is_on_leave",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Kind of leave taken that day; null when not on leave.",
+     "name": "leave_type_id",
+     "tests": [
+      {
+       "field": "leave_type_id",
+       "name": "relationships",
+       "to": "mart_dim_leave_type"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_assignments",
+    "core_clock_punches",
+    "core_departments",
+    "core_jobs",
+    "core_scheduled_shifts",
+    "mart_fct_leave_day"
+   ],
+   "description": "Each person's working day: where they were placed, the shift they were scheduled for, when they actually clocked in and out, hours worked and overtime, the day's anomaly flags, and any leave taken. Head-office staff, who don't clock in, appear only on leave days.",
+   "materialized": "table",
+   "name": "mart_fct_employee_day",
+   "sources": [],
+   "tests": [
+    {
+     "column_name": "coalesce(to_varchar(employee_id), '') || '|' || coalesce(to_varchar(work_date), '')",
+     "name": "unique"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "description": "Who.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of the month.",
+     "name": "month_start_date",
+     "tests": [
+      {
+       "field": "month_start_date",
+       "name": "relationships",
+       "to": "mart_dim_month"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site on the person's last employed day of the month.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Department on the person's last employed day of the month.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Job on the person's last employed day of the month.",
+     "name": "job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "mart_dim_job"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Level of that job, 1 the most junior.",
+     "name": "job_level",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Direct manager on the person's last employed day of the month.",
+     "name": "manager_employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      }
+     ]
+    },
+    {
+     "description": "hourly or salaried, from that job.",
+     "name": "pay_basis",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Calendar days of the month the person was employed; divide by 7 for worker-weeks.",
+     "name": "employed_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when employed on the first day of the month; counts towards opening headcount.",
+     "name": "is_active_at_month_start",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when employed on the last day of the month; counts towards month-end headcount.",
+     "name": "is_active_at_month_end",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the hire date falls in this month.",
+     "name": "is_hired_this_month",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the exit date falls in this month.",
+     "name": "is_exited_this_month",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "In the exit month, true when the person resigned and false when let go; null in every other month.",
+     "name": "is_voluntary_exit",
+     "tests": []
+    },
+    {
+     "description": "In the exit month, the main reason recorded; null in every other month.",
+     "name": "exit_reason",
+     "tests": []
+    },
+    {
+     "description": "True when a promotion took effect this month.",
+     "name": "is_promoted_this_month",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Whole months from the hire date to the last employed day of the month; exact even for people hired before 2023.",
+     "name": "tenure_months",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Whole months from the latest promotion (or from the hire date, if never promoted) to the last employed day of the month; exact, since promotions are kept back to the hire date.",
+     "name": "months_since_last_promotion",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Consecutive overtime weeks, counting back from the last full Monday-to-Sunday week ending on or before the person's last employed day of the month; 0 when that week was not an overtime week. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts in 2023, so weeks before 2 January 2023 (the first full week) never count.",
+     "name": "current_overtime_streak_weeks",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Longest run of consecutive overtime weeks among the full Monday-to-Sunday weeks from the hire date up to the last full week ending on or before the person's last employed day of the month. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts in 2023, so weeks before 2 January 2023 (the first full week) never count.",
+     "name": "longest_overtime_streak_weeks",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Days in the month with a scheduled shift (at most one shift per day); the base for an absence rate.",
+     "name": "scheduled_shift_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Paid hours scheduled in the month.",
+     "name": "scheduled_hours",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Paid hours worked in the month, from clock punches; days with a missing clock-out add nothing.",
+     "name": "worked_hours",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Hours worked beyond the schedule in the month.",
+     "name": "overtime_hours",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Working days of approved sick leave in the month.",
+     "name": "sick_leave_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Working days of approved vacation in the month.",
+     "name": "vacation_leave_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Working days of approved unpaid leave in the month.",
+     "name": "unpaid_leave_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Yearly base pay on the last employed day of the month, in US dollars.",
+     "name": "annualized_pay_usd",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one working day's pay: the yearly base pay in effect that day divided by 260. Paid leave changes nothing. Hourly workers add each day's overtime hours times the hourly rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts.",
+     "name": "pay_cost_usd",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_assignments",
+    "core_compensation",
+    "core_departments",
+    "core_employees",
+    "core_jobs",
+    "core_lifecycle_events",
+    "mart_dim_month",
+    "mart_fct_employee_day",
+    "mart_fct_leave_day"
+   ],
+   "description": "The main analysis table: one row per person per month they were employed, with their placement at month end, whether they joined or left that month, tenure and promotion history, overtime streaks, hours, leave and pay. Headcount, hires, turnover, overtime and absence are all counted from it.",
+   "materialized": "table",
+   "name": "mart_fct_employee_month",
+   "sources": [],
+   "tests": [
+    {
+     "column_name": "coalesce(to_varchar(employee_id), '') || '|' || coalesce(to_varchar(month_start_date), '')",
+     "name": "unique"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "description": "The approved request this day belongs to.",
+     "name": "leave_request_id",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The day of leave.",
+     "name": "leave_date",
+     "tests": [
+      {
+       "field": "calendar_date",
+       "name": "relationships",
+       "to": "mart_dim_date"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Who was on leave.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "tests": [
+      {
+       "field": "leave_type_id",
+       "name": "relationships",
+       "to": "mart_dim_leave_type"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's site that day.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's department that day.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "hourly or salaried, from the job held that day.",
+     "name": "pay_basis",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_assignments",
+    "core_departments",
+    "core_jobs",
+    "core_leave_requests",
+    "mart_dim_date"
+   ],
+   "description": "Leave actually taken, one row per working day of approved leave, so leave can be counted by day, week or month even when a request spans months.",
+   "materialized": "table",
+   "name": "mart_fct_leave_day",
+   "sources": [],
+   "tests": [
+    {
+     "column_name": "coalesce(to_varchar(leave_request_id), '') || '|' || coalesce(to_varchar(leave_date), '')",
+     "name": "unique"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the event.",
+     "name": "lifecycle_event_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who the event happened to.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date the change took effect.",
+     "name": "event_date",
+     "tests": [
+      {
+       "field": "calendar_date",
+       "name": "relationships",
+       "to": "mart_dim_date"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of the event's month, for monthly counts.",
+     "name": "event_month_start_date",
+     "tests": [
+      {
+       "field": "month_start_date",
+       "name": "relationships",
+       "to": "mart_dim_month"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move.",
+     "name": "event_type",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Reason recorded with the event; for an exit, the exit reason.",
+     "name": "event_reason",
+     "tests": []
+    },
+    {
+     "description": "For an exit, true when the person resigned and false when let go; null for other events.",
+     "name": "is_voluntary_exit",
+     "tests": []
+    },
+    {
+     "description": "The person's site after the event, or for an exit the site they left. Use it to count events per site.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's department after the event, or for an exit the department they left.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's direct manager just before the event (for a hire, their first manager).",
+     "name": "manager_employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "mart_dim_employee"
+      }
+     ]
+    },
+    {
+     "description": "Site just before the event; null for a hire.",
+     "name": "from_site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      }
+     ]
+    },
+    {
+     "description": "Site just after the event; null for an exit.",
+     "name": "to_site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "mart_dim_site"
+      }
+     ]
+    },
+    {
+     "description": "Department just before the event; null for a hire.",
+     "name": "from_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      }
+     ]
+    },
+    {
+     "description": "Department just after the event; null for an exit.",
+     "name": "to_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "mart_dim_department"
+      }
+     ]
+    },
+    {
+     "description": "Job just before the event; null for a hire.",
+     "name": "from_job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "mart_dim_job"
+      }
+     ]
+    },
+    {
+     "description": "Job just after the event; null for an exit.",
+     "name": "to_job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "mart_dim_job"
+      }
+     ]
+    },
+    {
+     "description": "Job level just before the event; null for a hire.",
+     "name": "old_job_level",
+     "tests": []
+    },
+    {
+     "description": "Job level just after the event; null for an exit.",
+     "name": "new_job_level",
+     "tests": []
+    },
+    {
+     "description": "Yearly base pay just before the event, in US dollars; null for a hire.",
+     "name": "old_annualized_pay_usd",
+     "tests": []
+    },
+    {
+     "description": "Yearly base pay just after the event, in US dollars; null for an exit.",
+     "name": "new_annualized_pay_usd",
+     "tests": []
+    },
+    {
+     "description": "New minus old yearly base pay, in US dollars; null for a hire or an exit.",
+     "name": "pay_change_usd",
+     "tests": []
+    },
+    {
+     "description": "Pay change as a fraction of the old pay (0.05 is a 5% raise); null for a hire or an exit.",
+     "name": "pay_change_pct",
+     "tests": []
+    },
+    {
+     "description": "Whole months from the hire date to the event date; 0 for a hire.",
+     "name": "tenure_months",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [
+    "core_assignments",
+    "core_departments",
+    "core_employees",
+    "core_jobs",
+    "core_lifecycle_events"
+   ],
+   "description": "Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.",
+   "materialized": "table",
+   "name": "mart_fct_lifecycle_event",
+   "sources": [],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Department the budget is for.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "stg_hr_departments"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of the budget month.",
+     "name": "month_start_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Planned pay cost for the month in US dollars: salaries, hourly wages and overtime.",
+     "name": "budget_usd",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Number of people the department planned to employ that month.",
+     "name": "budgeted_headcount",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "Monthly people budget per department from the finance system: the pay cost and headcount the department planned for.",
+   "materialized": "view",
+   "name": "stg_finance_department_budgets",
+   "sources": [
+    "raw.raw_finance_department_budgets"
+   ],
+   "tests": [
+    {
+     "column_name": "coalesce(to_varchar(department_id), '') || '|' || coalesce(to_varchar(month_start_date), '')",
+     "name": "unique"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the assignment period.",
+     "name": "assignment_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who held the assignment.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "stg_hr_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Department during the period; its site is the person's site.",
+     "name": "department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "stg_hr_departments"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Job held during the period.",
+     "name": "job_id",
+     "tests": [
+      {
+       "field": "job_id",
+       "name": "relationships",
+       "to": "stg_hr_jobs"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "The person's direct manager during the period; empty only for the chief executive.",
+     "name": "manager_employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "stg_hr_employees"
+      }
+     ]
+    },
+    {
+     "description": "First day of the period.",
+     "name": "effective_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day of the period; empty while it is current.",
+     "name": "end_date",
+     "tests": []
+    }
+   ],
+   "depends_on": [],
+   "description": "Job history from the HR system: each period during which a person held one job in one department under one manager. A new row starts on every hire, promotion, transfer or change of manager. Goes back to each person's hire date, before 2023 too.",
+   "materialized": "view",
+   "name": "stg_hr_assignments",
+   "sources": [
+    "raw.raw_hr_assignments"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the pay period.",
+     "name": "compensation_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Whose pay this is.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "stg_hr_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day the pay rate applies.",
+     "name": "effective_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day the pay rate applies; empty while it is current.",
+     "name": "end_date",
+     "tests": []
+    },
+    {
+     "description": "Base hourly rate in US dollars, for hourly jobs; empty for salaried jobs.",
+     "name": "hourly_rate_usd",
+     "tests": []
+    },
+    {
+     "description": "Base annual salary in US dollars, for salaried jobs; empty for hourly jobs.",
+     "name": "annual_salary_usd",
+     "tests": []
+    },
+    {
+     "description": "Why the rate was set: hire, promotion, transfer, merit_increase or market_adjustment.",
+     "name": "change_reason",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "Pay history from the HR system: each period during which a person's base pay rate stayed the same. A new row starts at hire and on every raise. Goes back to each person's hire date, before 2023 too. Holds pay data.",
+   "materialized": "view",
+   "name": "stg_hr_compensation",
+   "sources": [
+    "raw.raw_hr_compensation"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the department, such as ai_automation.",
+     "name": "department_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the department.",
+     "name": "department_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site the department works at.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "stg_hr_sites"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Department this one reports into; empty for a top-level department.",
+     "name": "parent_department_id",
+     "tests": [
+      {
+       "field": "department_id",
+       "name": "relationships",
+       "to": "stg_hr_departments"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "Departments as set up in the HR system. Each belongs to one site and may sit under a parent department, forming a tree.",
+   "materialized": "view",
+   "name": "stg_hr_departments",
+   "sources": [
+    "raw.raw_hr_departments"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Employee number, unique and never reused.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Given name.",
+     "name": "first_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Family name.",
+     "name": "last_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date of birth.",
+     "name": "birth_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Gender as self-reported: female, male or undisclosed.",
+     "name": "gender",
+     "tests": []
+    },
+    {
+     "description": "Work email address.",
+     "name": "email",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Personal phone number.",
+     "name": "phone_number",
+     "tests": []
+    },
+    {
+     "description": "Home postal address on one line.",
+     "name": "home_address",
+     "tests": []
+    },
+    {
+     "description": "First day of employment.",
+     "name": "hire_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day of employment; empty while the person still works here. Never before the hire date.",
+     "name": "exit_date",
+     "tests": []
+    },
+    {
+     "description": "voluntary (the person resigned) or involuntary (Parcelo ended the employment); empty while employed.",
+     "name": "exit_type",
+     "tests": []
+    },
+    {
+     "description": "Main reason recorded at exit, such as better_pay, workload, career_growth, relocation, performance, redundancy or end_of_contract; empty while employed.",
+     "name": "exit_reason",
+     "tests": []
+    }
+   ],
+   "depends_on": [],
+   "description": "Employee profiles from the HR system: personal and contact details, hire date and, for leavers, exit date, type and reason. Holds personal data.",
+   "materialized": "view",
+   "name": "stg_hr_employees",
+   "sources": [
+    "raw.raw_hr_employees"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the job, such as fulfilment_associate_1.",
+     "name": "job_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Job title as it appears on an offer letter.",
+     "name": "job_title",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Group of related jobs, such as fulfilment, support, technology, finance, people, sales or ai_automation.",
+     "name": "job_family",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Seniority level within the family, 1 the most junior. A promotion is a move to a higher level in the same job family and department; a move to another department is a transfer.",
+     "name": "job_level",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "How the job is paid: hourly (shift workers, who clock in and out and earn overtime) or salaried.",
+     "name": "pay_basis",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "The job catalogue: every job title with its family, level and whether it is paid by the hour or by salary. A promotion moves a person to a job with a higher level in the same family and department.",
+   "materialized": "view",
+   "name": "stg_hr_jobs",
+   "sources": [
+    "raw.raw_hr_jobs"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the HR action.",
+     "name": "lifecycle_event_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who the action applies to.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "stg_hr_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date the action takes effect.",
+     "name": "event_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move.",
+     "name": "event_type",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Reason recorded with the action; for an exit, the exit reason; for a salary adjustment, merit_increase or market_adjustment.",
+     "name": "event_reason",
+     "tests": []
+    }
+   ],
+   "depends_on": [],
+   "description": "The HR system's action log: every hire, promotion, salary adjustment, department transfer and exit, with its date and reason, back to each person's hire date (before 2023 too).",
+   "materialized": "view",
+   "name": "stg_hr_lifecycle_events",
+   "sources": [
+    "raw.raw_hr_lifecycle_events"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Date of the holiday.",
+     "name": "holiday_date",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Name of the holiday.",
+     "name": "holiday_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "Public holidays observed by every Parcelo site, from the HR system's calendar, for every year from 2010 to 2026.",
+   "materialized": "view",
+   "name": "stg_hr_public_holidays",
+   "sources": [
+    "raw.raw_hr_public_holidays"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the site: head_office, north, south or support.",
+     "name": "site_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the site.",
+     "name": "site_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "What the site does: head_office, fulfilment_centre or support_centre.",
+     "name": "site_kind",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Fictional city the site is in.",
+     "name": "city",
+     "tests": []
+    }
+   ],
+   "depends_on": [],
+   "description": "Parcelo's four work sites as listed in the HR system: the head office, two fulfilment centres (North and South) and the customer support centre.",
+   "materialized": "view",
+   "name": "stg_hr_sites",
+   "sources": [
+    "raw.raw_hr_sites"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the request.",
+     "name": "leave_request_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who asked for the leave.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "stg_hr_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Kind of leave.",
+     "name": "leave_type_id",
+     "tests": [
+      {
+       "field": "leave_type_id",
+       "name": "relationships",
+       "to": "stg_leave_types"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "First day of leave.",
+     "name": "start_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Last day of leave, the same as start_date for a single day.",
+     "name": "end_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Working days the request covers, not counting weekends and public holidays.",
+     "name": "leave_days",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "approved, rejected or cancelled.",
+     "name": "request_status",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date the request was made; sick leave is often recorded on or after its first day.",
+     "name": "requested_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "Leave requests from the leave system, whole days only, with their status, for leave from 1 January 2023. Only approved requests count as leave taken.",
+   "materialized": "view",
+   "name": "stg_leave_requests",
+   "sources": [
+    "raw.raw_leave_requests"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id: vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Display name of the leave type.",
+     "name": "leave_type_name",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when the employee is paid during this leave.",
+     "name": "is_paid",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "The kinds of leave the leave system knows: vacation, sick leave and unpaid leave.",
+   "materialized": "view",
+   "name": "stg_leave_types",
+   "sources": [
+    "raw.raw_leave_types"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Short text id of the event.",
+     "name": "company_event_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Date the change took effect.",
+     "name": "event_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site affected; empty when the whole company is.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "stg_hr_sites"
+      }
+     ]
+    },
+    {
+     "description": "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.",
+     "name": "event_kind",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "One-line title, as shown on a dashboard marker.",
+     "name": "event_title",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "A few sentences on what changed and why.",
+     "name": "event_description",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "Dated company changes that explain movements in the data: the AI rollouts, the new AI and Automation team, and South's time-clock replacement.",
+   "materialized": "view",
+   "name": "stg_operations_company_events",
+   "sources": [
+    "raw.raw_operations_company_events"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the scheduled shift.",
+     "name": "shift_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Who is scheduled.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "stg_hr_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site where the shift is worked.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "stg_hr_sites"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date of the shift.",
+     "name": "shift_date",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Scheduled start, site local time.",
+     "name": "shift_start_time",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Scheduled end, site local time, on the same day as the start.",
+     "name": "shift_end_time",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Unpaid break planned within the shift, in minutes.",
+     "name": "break_minutes",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Who made the roster: manual (a shift manager) or ai_planner (the AI shift planner, North from mid-2024, South from June 2025).",
+     "name": "planning_method",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    }
+   ],
+   "depends_on": [],
+   "description": "The shift roster from the operations system: who was scheduled to work when, at the fulfilment and support sites, and whether a manager or the AI shift planner made the roster. Starts on 1 January 2023.",
+   "materialized": "view",
+   "name": "stg_operations_shifts",
+   "sources": [
+    "raw.raw_operations_shifts"
+   ],
+   "tests": []
+  },
+  {
+   "columns": [
+    {
+     "description": "Id of the punch.",
+     "name": "punch_id",
+     "tests": [
+      {
+       "name": "not_null"
+      },
+      {
+       "name": "unique"
+      }
+     ]
+    },
+    {
+     "description": "Whose badge was swiped.",
+     "name": "employee_id",
+     "tests": [
+      {
+       "field": "employee_id",
+       "name": "relationships",
+       "to": "stg_hr_employees"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Site of the clock that recorded the punch.",
+     "name": "site_id",
+     "tests": [
+      {
+       "field": "site_id",
+       "name": "relationships",
+       "to": "stg_hr_sites"
+      },
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Id of the clock device; South's devices change when its clocks are replaced in March 2025.",
+     "name": "device_id",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "in (start of work) or out (end of work).",
+     "name": "punch_type",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "Date and time of the punch in the site's local time.",
+     "name": "punch_local_at",
+     "tests": [
+      {
+       "name": "not_null"
+      }
+     ]
+    },
+    {
+     "description": "True when this punch repeats the previous one: same person, same type, within 2 minutes. The repeat is ignored when hours are counted.",
+     "name": "is_double_punch",
+     "tests": []
+    },
+    {
+     "description": "True on a clock-in that has no matching clock-out, so the hours of that shift are unknown. A repeated clock-in (a double punch) never counts as one.",
+     "name": "is_missing_clock_out",
+     "tests": []
+    },
+    {
+     "description": "True on the day's first clock-in when it is more than 5 minutes after the start of the person's scheduled shift that day.",
+     "name": "is_late_arrival",
+     "tests": []
+    }
+   ],
+   "depends_on": [
+    "stg_operations_shifts"
+   ],
+   "description": "Every badge swipe on the time clocks at the fulfilment and support sites: a clock-in or a clock-out. Head-office staff do not clock in. Starts on 1 January 2023. Anomalies are flagged in staging, never removed.",
+   "materialized": "view",
+   "name": "stg_time_clock_punches",
+   "sources": [
+    "raw.raw_time_clock_punches"
+   ],
+   "tests": []
+  }
+ ],
+ "singular_tests": [
+  {
+   "name": "assert_assignments_cover_employment",
+   "reads": [
+    "core_assignments",
+    "core_employees"
+   ]
+  },
+  {
+   "name": "assert_compensation_covers_employment",
+   "reads": [
+    "core_compensation",
+    "core_employees"
+   ]
+  },
+  {
+   "name": "assert_department_month_matches_employee_month",
+   "reads": [
+    "mart_fct_department_month",
+    "mart_fct_employee_month"
+   ]
+  },
+  {
+   "name": "assert_employee_month_matches_days",
+   "reads": [
+    "mart_fct_employee_day",
+    "mart_fct_employee_month",
+    "mart_fct_leave_day"
+   ]
+  },
+  {
+   "name": "assert_every_leave_type_used",
+   "reads": [
+    "core_leave_requests"
+   ]
+  },
+  {
+   "name": "assert_exit_not_before_hire",
+   "reads": [
+    "core_employees"
+   ]
+  },
+  {
+   "name": "assert_lifecycle_events_consistent",
+   "reads": [
+    "core_employees",
+    "core_lifecycle_events"
+   ]
+  },
+  {
+   "name": "assert_manager_employed_at_the_time",
+   "reads": [
+    "core_assignments",
+    "core_employees"
+   ]
+  },
+  {
+   "name": "assert_marts_cover_core",
+   "reads": [
+    "core_employees",
+    "core_leave_requests",
+    "core_lifecycle_events",
+    "core_public_holidays",
+    "mart_dim_date",
+    "mart_dim_employee",
+    "mart_dim_month",
+    "mart_fct_employee_month",
+    "mart_fct_leave_day",
+    "mart_fct_lifecycle_event"
+   ]
+  },
+  {
+   "name": "assert_no_manager_cycles",
+   "reads": [
+    "core_assignments"
+   ]
+  },
+  {
+   "name": "assert_no_overlapping_leave",
+   "reads": [
+    "core_leave_requests"
+   ]
+  },
+  {
+   "name": "assert_no_punch_on_leave",
+   "reads": [
+    "core_clock_punches",
+    "core_leave_requests"
+   ]
+  },
+  {
+   "name": "assert_no_work_outside_employment",
+   "reads": [
+    "core_clock_punches",
+    "core_employees",
+    "core_leave_requests",
+    "core_scheduled_shifts"
+   ]
+  },
+  {
+   "name": "assert_one_pay_review_per_year",
+   "reads": [
+    "core_employees",
+    "core_lifecycle_events"
+   ]
+  },
+  {
+   "name": "assert_promotion_raises_level_and_pay",
+   "reads": [
+    "core_jobs",
+    "core_lifecycle_events"
+   ]
+  },
+  {
+   "name": "assert_rostered_staff_have_shifts",
+   "reads": [
+    "core_assignments",
+    "core_clock_punches",
+    "core_departments",
+    "core_leave_requests",
+    "core_scheduled_shifts"
+   ]
+  },
+  {
+   "name": "assert_transfer_changes_department",
+   "reads": [
+    "core_lifecycle_events"
+   ]
+  }
+ ],
+ "version": 1
+}
