@@ -91,8 +91,8 @@ semantic-build: ## Draft the semantic layer, apply corrections and certification
 semantic-live: ## Compile and run every metric of the layer on Snowflake (P3-T5)
 	uv run semantic-mcp validate --live
 
-certify: ## Itay only, in his own terminal: certify metrics of the layer (P3-T6)
-	$(call pending,P3-T6)
+certify: ## Itay only, in his own terminal: certify metrics of the layer [METRIC=id] (P3-T6)
+	uv run semantic-mcp certify $(if $(METRIC),--metric $(METRIC))
 
 semantic-tableau: ## Read the published workbook and check its views against the layer (P3-T9)
 	$(call pending,P3-T9)

@@ -20,11 +20,8 @@ import json
 import subprocess
 import sys
 
-import pytest
 import yaml
 from oracle import FIXTURE_DIRS, MINI_LAYER, ROOT, load_yaml
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 CERTIFIED = ("avg_pay_change_pct", "headcount", "overtime_hours", "voluntary_turnover_rate")
 STALE = "transfers"
