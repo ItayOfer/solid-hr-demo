@@ -9,7 +9,7 @@ endef
 .PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd \
 	data load dbt dbt-build dbt-yaml pipeline truth check-warehouse row-counts qa-p2 \
 	semantic-inputs semantic-build semantic-live semantic-tableau certify layer-facts eval-questions \
-	fresh-clone tableau-check tableau-parity tableau-screenshots tableau-preview \
+	fresh-clone tableau-check tableau-parity tableau-screenshots tableau-preview tableau-build \
 	verify gate-p0 gate-p1 gate-p2 gate-p3 gate-p4 gate-p5 gate-p6 eval
 
 help: ## List the commands
@@ -118,6 +118,9 @@ tableau-screenshots: ## Both dashboards as PNG images in tableau/screenshots
 
 tableau-preview: ## Both dashboards' layout as SVG previews in tableau/layout (P4-T3)
 	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.preview
+
+tableau-build: ## Generate, validate and publish the data source and workbook (ADR-015; ARGS=--dry-run|--publish-source|--extract|--publish-workbook)
+	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.build $(ARGS)
 
 verify: ## All local checks, including Snowflake
 	$(MAKE) -s lint test

@@ -30,6 +30,8 @@ dev = [
     "tableauserverclient>=0.42,<0.43",
     # Reads the downloaded workbook and data source XML (untrusted input): no entity expansion.
     "defusedxml>=0.7",
+    # The P4 build (scripts/tab/build.py) validates the generated workbook against Tableau's XSD.
+    "xmlschema>=4.3.2",
 ]
 
 [tool.uv]

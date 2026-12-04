@@ -1,0 +1,1476 @@
+"""Generates the Tableau data source and workbook from the spec, and publishes them (ADR-015).
+
+`datasource_xml(spec, connection)` writes the data source "Parcelo HR marts" (`.tds`): the five
+marts of `TEST_SANDBOX.ASSIGNMENT_ITAY` related in a tree, every column named by decision 2 of
+`docs/phases/P4.md`, and every column the spec doesn't list hidden. `workbook_xml(spec, layout,
+site)` writes the workbook "Parcelo HR dashboards" (`.twb`) on that published data source: the
+parameters, calculated fields, worksheets, dashboards, zones, controls, actions, colours, tooltips,
+formats and event markers of `tableau/workbook.yml` and `tableau/layout.yml`. `validate` checks a
+workbook against Tableau's official XSD for 2026.3, offline. The same inputs give the same bytes.
+
+`make tableau-build ARGS=--dry-run | --publish-source | --extract | --publish-workbook` runs it.
+Every call that changes the site goes through `Guard`, which allows only what ADR-015 lists. No
+credential is entered anywhere: the data source is published without a password, and Itay embeds
+his Snowflake token in Tableau himself (N9). Nothing here prints a Tableau host, a site, a Snowflake
+server or user, or a token; errors print their type only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import re
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote, urlparse
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKBOOK = ROOT / "tableau" / "workbook.yml"
+LAYOUT = ROOT / "tableau" / "layout.yml"
+SCHEMA = ROOT / "spec" / "schema.yml"
+XSD = ROOT / "tableau" / "xsd" / "2026_3" / "twb_2026.3.0.xsd"
+USER_STUB = ROOT / "tableau" / "xsd" / "user_stub.xsd"
+USER_NS = "http://www.tableausoftware.com/xml/user"
+
+DATABASE, SCHEMA_NAME = "TEST_SANDBOX", "ASSIGNMENT_ITAY"
+VERSION = "26.3"  # the site's release; Tableau's schema README asks for the XSD's version
+SOURCE_BUILD = "2026.3.0 (20263.26.1022.1645)"  # the build the vendored XSD was published from
+SITE_FIELD = "mart_dim_department.site_id"
+DEPARTMENT_FIELD = "mart_dim_department.department_id"
+GLOBAL_FIELDS = (SITE_FIELD, DEPARTMENT_FIELD)  # the dashboards' site and department controls
+CONTROL_TITLES = {SITE_FIELD: "Site", DEPARTMENT_FIELD: "Department"}
+PROXY = "sqlproxy"
+GREY = "#555555"
+
+ET.register_namespace("user", USER_NS)
+
+
+# ------------------------------------------------------------------------------- small helpers
+
+
+def _hex(*parts: str, size: int = 32) -> str:
+    """A stable identifier from its parts: the same parts give the same id in every process."""
+    return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:size].upper()
+
+
+def _uuid(*parts: str) -> str:
+    h = _hex(*parts)
+    return f"{{{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:32]}}}"
+
+
+def _el(parent: ET.Element | None, tag: str, attrs: dict[str, Any] | None = None) -> ET.Element:
+    """An element with its attributes in alphabetical order, as Tableau writes them."""
+    clean = {k: str(v) for k, v in sorted((attrs or {}).items()) if v is not None}
+    return ET.Element(tag, clean) if parent is None else ET.SubElement(parent, tag, clean)
+
+
+def _text(parent: ET.Element, tag: str, text: str) -> ET.Element:
+    item = ET.SubElement(parent, tag)
+    item.text = text
+    return item
+
+
+def _serialise(root: ET.Element) -> str:
+    ET.indent(root, space="  ")
+    body = ET.tostring(root, encoding="unicode")
+    return "<?xml version='1.0' encoding='utf-8' ?>\n\n" + body + "\n"
+
+
+def _date(value: Any) -> str:
+    return f"#{value}#"
+
+
+def _formatted(parent: ET.Element, runs: list[tuple[str, dict[str, Any]]]) -> ET.Element:
+    text = _el(parent, "formatted-text")
+    for words, attrs in runs:
+        run = _el(text, "run", attrs)
+        run.text = words
+    return text
+
+
+# ----------------------------------------------------------------------------- the field model
+
+
+@dataclass(frozen=True)
+class Column:
+    """A mart column as the data source holds it."""
+
+    table: str
+    column: str
+    sql_type: str
+    name: str  # its field name, decision 2: `site_id` or `site_id (mart_fct_employee_month)`
+    visible: bool
+    ordinal: int
+
+    @property
+    def qualified(self) -> str:
+        return f"{self.table}.{self.column}"
+
+    @property
+    def datatype(self) -> str:
+        base = self.sql_type.split("(")[0].upper()
+        if base == "NUMBER":
+            return "real"
+        return {
+            "VARCHAR": "string",
+            "INTEGER": "integer",
+            "DATE": "date",
+            "BOOLEAN": "boolean",
+            "TIME": "datetime",
+        }[base]
+
+    @property
+    def role(self) -> str:
+        if self.column.endswith("employee_id") or self.datatype in {"string", "date", "boolean"}:
+            return "dimension"
+        return "measure"
+
+    @property
+    def kind(self) -> str:
+        if self.role == "measure":
+            return "quantitative"
+        return "nominal" if self.datatype in {"string", "boolean"} else "ordinal"
+
+
+@dataclass(frozen=True)
+class Calc:
+    """A calculated field of the workbook."""
+
+    caption: str
+    name: str  # Calculation_<digits>
+    kind: str  # glossary | band | helper
+    purpose: str | None
+    formula: str  # in the names of decision 2, as workbook.yml writes it
+    datatype: str
+    role: str
+    type: str
+    aggregate: bool
+    default_format: str | None
+
+
+FORMATS = {
+    "percent_2": "p0.00%",
+    "number_2": "n#,##0.00;-#,##0.00",
+    "number_0": "n#,##0;-#,##0",
+}
+
+
+@dataclass
+class Model:
+    """Everything the generator derives from the spec, the schema and the layout."""
+
+    spec: dict[str, Any]
+    tables: list[str]
+    columns: list[Column]
+    calcs: dict[str, Calc]
+    by_qualified: dict[str, Column] = field(default_factory=dict)
+    by_name: dict[str, Column] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.by_qualified = {c.qualified: c for c in self.columns}
+        self.by_name = {c.name: c for c in self.columns}
+
+    @property
+    def visible(self) -> list[Column]:
+        return [c for c in self.columns if c.visible]
+
+
+def table_order(spec: dict[str, Any]) -> list[str]:
+    """Data-source order: the root, then each relationship's child table, in the spec's order."""
+    order = [spec["data_source"]["root"]]
+    for rel in spec["data_source"]["relationships"]:
+        child = rel["child"].split(".")[0]
+        if child not in order:
+            order.append(child)
+    return order
+
+
+def _schema_tables() -> dict[str, dict[str, Any]]:
+    schema = yaml.safe_load(SCHEMA.read_text())
+    return {t["name"]: t for t in schema["tables"]}
+
+
+def model(spec: dict[str, Any]) -> Model:
+    tables = table_order(spec)
+    schema = _schema_tables()
+    visible = {t: set(cols) for t, cols in spec["data_source"]["visible_columns"].items()}
+    seen: set[str] = set()
+    columns: list[Column] = []
+    for table in tables:
+        for ordinal, col in enumerate(schema[table]["columns"], start=1):
+            name = col["name"] if col["name"] not in seen else f"{col['name']} ({table})"
+            seen.add(col["name"])
+            columns.append(
+                Column(
+                    table=table,
+                    column=col["name"],
+                    sql_type=col["type"],
+                    name=name,
+                    visible=col["name"] in visible.get(table, set()),
+                    ordinal=ordinal,
+                )
+            )
+    calcs = {f["caption"]: _calc(f) for f in spec["workbook"]["calculated_fields"]}
+    return Model(spec=spec, tables=tables, columns=columns, calcs=calcs)
+
+
+def _calc(item: dict[str, Any]) -> Calc:
+    kind, fmt = item["kind"], item.get("format")
+    number = str(int(_hex("calculation", item["caption"], size=15), 16) % 10**18).rjust(18, "0")
+    aggregate = kind == "glossary" or item.get("purpose") == "min_team_size"
+    if kind == "glossary":
+        datatype, role, typ = (
+            ("integer" if fmt == "number_0" else "real"),
+            "measure",
+            "quantitative",
+        )
+    elif kind == "band":
+        datatype, role, typ = "string", "dimension", "nominal"
+    elif item.get("purpose") == "data as of":
+        datatype, role, typ = "date", "dimension", "ordinal"
+    elif item.get("purpose") == "min_team_size":
+        datatype, role, typ = "boolean", "measure", "nominal"
+    else:
+        datatype, role, typ = "boolean", "dimension", "nominal"
+    return Calc(
+        caption=item["caption"],
+        name=f"Calculation_{number}",
+        kind=kind,
+        purpose=item.get("purpose"),
+        formula=item["formula"].rstrip("\n"),
+        datatype=datatype,
+        role=role,
+        type=typ,
+        aggregate=aggregate,
+        default_format=FORMATS.get(fmt or ""),
+    )
+
+
+# ------------------------------------------------------------------------------ the data source
+
+
+REMOTE_TYPES = {"string": 129, "integer": 131, "real": 131, "date": 7, "boolean": 11}
+AGGREGATIONS = {"string": "Count", "integer": "Sum", "real": "Sum", "date": "Year"}
+
+
+def _object_id(table: str) -> str:
+    return f"{table.upper()}_{_hex('object', table)}"
+
+
+def _connection_name(server: str) -> str:
+    return "snowflake." + _hex("snowflake", server, size=28).lower()
+
+
+def _metadata(parent: ET.Element, column: Column, ordinal: int, parent_name: str) -> None:
+    record = _el(parent, "metadata-record", {"class": "column"})
+    remote = column.column.upper()
+    datatype = column.datatype
+    _text(record, "remote-name", remote)
+    remote_type = REMOTE_TYPES.get(datatype, 134)
+    _text(record, "remote-type", str(remote_type))
+    _text(record, "local-name", f"[{column.name}]")
+    _text(record, "parent-name", parent_name)
+    _text(record, "remote-alias", remote)
+    _text(record, "ordinal", str(ordinal))
+    _text(record, "local-type", datatype)
+    _text(record, "aggregation", AGGREGATIONS.get(datatype, "Count"))
+    if datatype in {"integer", "real"}:
+        sizes = re.findall(r"\d+", column.sql_type) or ["38", "0"]
+        _text(record, "precision", sizes[0])
+        _text(record, "scale", sizes[1] if len(sizes) > 1 else "0")
+    if datatype == "string":
+        _text(record, "width", "16777216")
+    _text(record, "contains-null", "true")
+    if datatype == "string":
+        _el(record, "collation", {"flag": "0", "name": "binary"})
+    _text(record, "object-id", f"[{_object_id(column.table)}]")
+
+
+def datasource_xml(spec: dict[str, Any], connection: dict[str, Any]) -> str:
+    """The data source (`.tds`): only `connection`'s server, warehouse, role and user are used."""
+    m = model(spec)
+    server = str(connection["server"])
+    named = _connection_name(server)
+    root = _el(
+        None,
+        "datasource",
+        {
+            "formatted-name": spec["data_source"]["name"],
+            "inline": "true",
+            "source-platform": "win",
+            "version": VERSION,
+        },
+    )
+    root.set("xmlns:user", USER_NS)  # declared as Tableau does, though nothing here uses it
+    manifest = _el(root, "document-format-change-manifest")
+    _el(manifest, "ManifestByVersion")
+    federated = _el(root, "connection", {"class": "federated"})
+    names = _el(federated, "named-connections")
+    item = _el(names, "named-connection", {"caption": server, "name": named})
+    _el(
+        item,
+        "connection",
+        {
+            "authentication": "Username Password",
+            "class": "snowflake",
+            "dbname": DATABASE,
+            "odbc-connect-string-extras": "",
+            "one-time-sql": "",
+            "schema": SCHEMA_NAME,
+            "server": server,
+            "service": str(connection["role"]),
+            "username": str(connection["user"]),
+            "warehouse": str(connection["warehouse"]),
+        },
+    )
+    collection = _el(federated, "relation", {"type": "collection"})
+    for table in m.tables:
+        _el(collection, "relation", _relation(table, named))
+    cols = _el(federated, "cols")
+    for column in sorted(m.columns, key=lambda c: c.name):
+        _el(
+            cols,
+            "map",
+            {
+                "key": f"[{column.name}]",
+                "value": f"[{column.table.upper()}].[{column.column.upper()}]",
+            },
+        )
+    records = _el(federated, "metadata-records")
+    for column in m.columns:
+        _metadata(records, column, column.ordinal, f"[{column.table.upper()}]")
+    _el(root, "aliases", {"enabled": "yes"})
+    for column in sorted(m.columns, key=lambda c: c.name):
+        _el(
+            root,
+            "column",
+            {
+                "datatype": column.datatype,
+                "hidden": None if column.visible else "true",
+                "name": f"[{column.name}]",
+                "role": column.role,
+                "type": column.kind,
+            },
+        )
+    _el(
+        root,
+        "layout",
+        {"dim-ordering": "alphabetic", "measure-ordering": "alphabetic", "show-structure": "true"},
+    )
+    graph = _el(root, "object-graph")
+    objects = _el(graph, "objects")
+    for table in m.tables:
+        obj = _el(objects, "object", {"caption": table.upper(), "id": _object_id(table)})
+        props = _el(obj, "properties", {"context": ""})
+        _el(props, "relation", _relation(table, named))
+    relationships = _el(graph, "relationships")
+    for rel in spec["data_source"]["relationships"]:
+        parent, child = m.by_qualified[rel["parent"]], m.by_qualified[rel["child"]]
+        item = _el(relationships, "relationship")
+        expression = _el(item, "expression", {"op": "="})
+        _el(expression, "expression", {"op": f"[{parent.name}]"})
+        _el(expression, "expression", {"op": f"[{child.name}]"})
+        _el(item, "first-end-point", {"object-id": _object_id(parent.table)})
+        _el(item, "second-end-point", {"object-id": _object_id(child.table)})
+    return _serialise(root)
+
+
+def _relation(table: str, named: str) -> dict[str, str]:
+    return {
+        "connection": named,
+        "name": table.upper(),
+        "table": f"[{DATABASE}].[{SCHEMA_NAME}].[{table.upper()}]",
+        "type": "table",
+    }
+
+
+# --------------------------------------------------------------------------------- the workbook
+
+
+TOOLTIP_GREY = "#787878"
+PANE = "0"  # every worksheet has one pane
+
+
+def _proxy_name(site: dict[str, Any]) -> str:
+    return f"{PROXY}." + _hex(PROXY, str(site["datasource_url"]), size=28).lower()
+
+
+class Book:
+    """The workbook's names: its data source, fields, instances and references."""
+
+    def __init__(self, spec: dict[str, Any], layout: dict[str, Any], site: dict[str, Any]):
+        from tab import preview
+
+        self.spec, self.layout, self.site = spec, layout, site
+        self.m = model(spec)
+        self.ds = _proxy_name(site)
+        self.caption = spec["data_source"]["name"]
+        self.params = {p["name"]: p for p in spec["workbook"]["parameters"]}
+        self.sheets = {s["name"]: s for s in spec["workbook"]["worksheets"]}
+        self.kinds: dict[str, str] = {}
+        for board in spec["workbook"]["dashboards"]:
+            kinds, _ = preview.sketch_kinds(board["sketch"])
+            self.kinds |= kinds
+
+    # -- field keys: `table.column`, a calculated field's caption, or a parameter's name
+
+    def is_calc(self, key: str) -> bool:
+        return key in self.m.calcs
+
+    def column(self, key: str) -> Column:
+        return self.m.by_qualified[key]
+
+    def name(self, key: str) -> str:
+        """The field's name inside the workbook, without brackets."""
+        if key in self.params:
+            return key
+        if self.is_calc(key):
+            return self.m.calcs[key].name
+        return self.column(key).name
+
+    def instance(self, key: str, how: str = "dim") -> tuple[str, str, str]:
+        """(instance name, derivation, type) of a field used `how`: dim, date, month or measure."""
+        name = self.name(key)
+        if self.is_calc(key):
+            calc = self.m.calcs[key]
+            if calc.aggregate:
+                suffix = "qk" if calc.type == "quantitative" else "nk"
+                return f"[usr:{name}:{suffix}]", "User", calc.type
+            suffix = "ok" if calc.type == "ordinal" else "nk"
+            return f"[none:{name}:{suffix}]", "None", calc.type
+        column = self.column(key)
+        if how == "date":
+            return f"[none:{name}:qk]", "None", "quantitative"
+        if how == "month":
+            return f"[tmn:{name}:ok]", "Month-Trunc", "ordinal"
+        if column.kind == "ordinal":
+            return f"[none:{name}:ok]", "None", "ordinal"
+        return f"[none:{name}:nk]", "None", "nominal"
+
+    def ref(self, key: str, how: str = "dim") -> str:
+        return f"[{self.ds}].{self.instance(key, how)[0]}"
+
+    def formula(self, calc: Calc) -> str:
+        """A formula in the workbook's internal names (parameters and other calculations)."""
+
+        def swap(match: re.Match[str]) -> str:
+            inner = match.group(1)
+            if inner in self.params:
+                return f"[Parameters].[{inner}]"
+            if inner in self.m.calcs:
+                return f"[{self.m.calcs[inner].name}]"
+            return match.group(0)
+
+        return re.sub(r"\[([^\]]+)\]", swap, calc.formula)
+
+    def uses(self, key: str) -> list[str]:
+        """The keys a field needs, itself included: a calculation's columns and parameters."""
+        found = [key]
+        if self.is_calc(key):
+            for inner in re.findall(r"\[([^\]]+)\]", self.m.calcs[key].formula):
+                if inner in self.params or inner in self.m.calcs:
+                    found += [k for k in self.uses(inner) if k not in found]
+                elif inner in self.m.by_name:
+                    qualified = self.m.by_name[inner].qualified
+                    if qualified not in found:
+                        found.append(qualified)
+        return found
+
+    # -- elements
+
+    def column_el(self, parent: ET.Element, key: str) -> None:
+        if key in self.params:
+            self.param_el(parent, key)
+            return
+        if self.is_calc(key):
+            calc = self.m.calcs[key]
+            item = _el(
+                parent,
+                "column",
+                {
+                    "caption": calc.caption,
+                    "datatype": calc.datatype,
+                    "default-format": calc.default_format,
+                    "name": f"[{calc.name}]",
+                    "role": calc.role,
+                    "type": calc.type,
+                },
+            )
+            _el(item, "calculation", {"class": "tableau", "formula": self.formula(calc)})
+            return
+        column = self.column(key)
+        _el(
+            parent,
+            "column",
+            {
+                "datatype": column.datatype,
+                "name": f"[{column.name}]",
+                "role": column.role,
+                "type": column.kind,
+            },
+        )
+
+    def param_el(self, parent: ET.Element, key: str) -> None:
+        param = self.params[key]
+        item = _el(
+            parent,
+            "column",
+            {
+                "caption": param["name"],
+                "datatype": "date",
+                "name": f"[{param['name']}]",
+                "param-domain-type": "range",
+                "role": "measure",
+                "type": "quantitative",
+                "value": _date(param["default"]),
+            },
+        )
+        _el(item, "calculation", {"class": "tableau", "formula": _date(param["default"])})
+        _el(
+            item,
+            "range",
+            {
+                "granularity": param.get("step_months", 1),
+                "max": _date(param["max"]),
+                "min": _date(param["min"]),
+                "period-type-v2": "month",
+            },
+        )
+
+    def instance_el(self, parent: ET.Element, key: str, how: str) -> None:
+        name, derivation, typ = self.instance(key, how)
+        _el(
+            parent,
+            "column-instance",
+            {
+                "column": f"[{self.name(key)}]",
+                "derivation": derivation,
+                "name": name,
+                "pivot": "key",
+                "type": typ,
+            },
+        )
+
+    def dependencies(self, parent: ET.Element, used: list[tuple[str, str]]) -> None:
+        """`<datasources>` and `<datasource-dependencies>` for the fields `used` as (key, how)."""
+        keys: list[str] = []
+        for key, _ in used:
+            keys += [k for k in self.uses(key) if k not in keys]
+        params = [k for k in keys if k in self.params]
+        fields = [k for k in keys if k not in self.params]
+        sources = _el(parent, "datasources")
+        _el(sources, "datasource", {"caption": self.caption, "name": self.ds})
+        if params:
+            _el(sources, "datasource", {"name": "Parameters"})
+            deps = _el(parent, "datasource-dependencies", {"datasource": "Parameters"})
+            for key in sorted(params):
+                self.param_el(deps, key)
+        deps = _el(parent, "datasource-dependencies", {"datasource": self.ds})
+        for key in sorted(fields, key=self.name):
+            self.column_el(deps, key)
+        instances = sorted({(self.instance(k, h)[0], k, h) for k, h in used if k not in params})
+        for _, key, how in instances:
+            self.instance_el(deps, key, how)
+
+
+def _tooltip(pane: ET.Element, sheet: dict[str, Any], lines: list[tuple[str, str]]) -> None:
+    tip = _el(pane, "customized-tooltip")
+    runs: list[tuple[str, dict[str, Any]]] = []
+    for label, ref in lines:
+        runs.append((f"{label}:\t", {"fontcolor": TOOLTIP_GREY}))
+        runs.append((f"<{ref}>", {"bold": "true"}))
+        runs.append(("Æ\n", {}))
+    runs.append(("Æ\n", {}))
+    runs.append((sheet["tooltip"], {}))
+    _formatted(tip, runs)
+
+
+def _filters(book: Book, view: ET.Element, sheet: dict[str, Any]) -> list[str]:
+    """The worksheet's filters: site and department (shared), chart filters, then its helpers."""
+    refs: list[str] = []
+    for group, key in enumerate(GLOBAL_FIELDS, start=2):
+        ref = book.ref(key)
+        item = _el(view, "filter", {"class": "categorical", "column": ref, "filter-group": group})
+        _el(
+            item,
+            "groupfilter",
+            {
+                "function": "level-members",
+                "level": book.instance(key)[0],
+                f"{{{USER_NS}}}ui-enumeration": "all",
+                f"{{{USER_NS}}}ui-marker": "enumerate",
+            },
+        )
+        refs.append(ref)
+    for key, values in sheet["chart_filters"].items():
+        ref, level = book.ref(key), book.instance(key)[0]
+        item = _el(view, "filter", {"class": "categorical", "column": ref})
+        union = _el(
+            item,
+            "groupfilter",
+            {
+                "function": "union",
+                f"{{{USER_NS}}}ui-domain": "database",
+                f"{{{USER_NS}}}ui-enumeration": "inclusive",
+                f"{{{USER_NS}}}ui-marker": "enumerate",
+            },
+        )
+        for value in values:
+            _el(
+                union, "groupfilter", {"function": "member", "level": level, "member": f'"{value}"'}
+            )
+        refs.append(ref)
+    for caption in sheet["filters"]:
+        ref, level = book.ref(caption), book.instance(caption)[0]
+        context = "true" if caption in sheet["context"] else None
+        item = _el(view, "filter", {"class": "categorical", "column": ref, "context": context})
+        _el(
+            item,
+            "groupfilter",
+            {
+                "function": "member",
+                "level": level,
+                "member": "true",
+                f"{{{USER_NS}}}ui-domain": "database",
+                f"{{{USER_NS}}}ui-enumeration": "inclusive",
+                f"{{{USER_NS}}}ui-marker": "enumerate",
+            },
+        )
+        refs.append(ref)
+    return refs
+
+
+def _shelves(book: Book, sheet: dict[str, Any]) -> dict[str, Any]:
+    """Mark, rows, columns, encodings and the fields used, by the worksheet's kind."""
+    kind = book.kinds.get(sheet["sketch"] or "", "text")
+    measure = sheet["field"]
+    dims = list(sheet["dimensions"])
+    if kind == "tile" and dims:
+        kind = "sparkline"
+    out: dict[str, Any] = {"kind": kind, "rows": "", "cols": "", "encodings": [], "sort": None}
+    if kind in {"tile", "text"}:
+        out["mark"] = "Text"
+        out["encodings"] = [("text", measure, "measure")]
+        out["used"] = [(measure, "measure")]
+        return out
+    if kind in {"line", "sparkline"}:
+        date, rest = dims[0], dims[1:]
+        out["mark"] = "Line"
+        out["cols"] = book.ref(date, "date")
+        out["rows"] = book.ref(measure)
+        out["used"] = [(date, "date"), (measure, "measure")]
+        for key in rest:
+            out["encodings"].append(("color", key, "dim"))
+            out["used"].append((key, "dim"))
+        return out
+    if kind == "heatmap":
+        month = next(d for d in dims if d.endswith("month_start_date"))
+        rows = [d for d in dims if d != month]
+        out["mark"] = "Square"
+        out["rows"] = "(" + " / ".join(book.ref(d) for d in rows) + ")"
+        out["cols"] = book.ref(month, "month")
+        out["encodings"] = [("color", measure, "measure")]
+        out["used"] = [(d, "dim") for d in rows] + [(month, "month"), (measure, "measure")]
+        return out
+    if kind == "highlight_table":
+        row, col, *detail = dims
+        out["mark"] = "Square"
+        out["rows"], out["cols"] = book.ref(row), book.ref(col)
+        out["encodings"] = [("color", measure, "measure"), ("text", measure, "measure")]
+        out["encodings"] += [("lod", d, "dim") for d in detail]
+        out["used"] = [(row, "dim"), (col, "dim"), (measure, "measure")]
+        out["used"] += [(d, "dim") for d in detail]
+        return out
+    if kind == "bar":
+        (row,) = dims
+        out["mark"] = "Bar"
+        out["rows"], out["cols"] = book.ref(row), book.ref(measure)
+        out["used"] = [(row, "dim"), (measure, "measure")]
+        out["sort"] = (book.ref(row), book.ref(measure))
+        return out
+    raise ValueError(f"no shelves for the kind {kind!r}")
+
+
+def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
+    shelves = _shelves(book, sheet)
+    used = list(shelves["used"])
+    used += [(k, "dim") for k in GLOBAL_FIELDS]
+    used += [(k, "dim") for k in sheet["chart_filters"]]
+    used += [(k, "dim") for k in sheet["filters"]]
+    item = _el(parent, "worksheet", {"name": sheet["name"]})
+    options = _el(item, "layout-options")
+    _formatted(_el(options, "title"), [(sheet["title"], {})])
+    table = _el(item, "table")
+    view = _el(table, "view")
+    book.dependencies(view, used)
+    if shelves["sort"]:
+        column, using = shelves["sort"]
+        _el(view, "computed-sort", {"column": column, "direction": "DESC", "using": using})
+    refs = _filters(book, view, sheet)
+    slices = _el(view, "slices")
+    for ref in refs:
+        _text(slices, "column", ref)
+    _el(view, "aggregation", {"value": "true"})
+    _sheet_style(book, _el(table, "style"), sheet, shelves)
+    panes = _el(table, "panes")
+    pane = _el(
+        panes, "pane", {"id": PANE, "selection-relaxation-option": "selection-relaxation-allow"}
+    )
+    _el(_el(pane, "view"), "breakdown", {"value": "auto"})
+    _el(pane, "mark", {"class": shelves["mark"]})
+    if shelves["encodings"]:
+        encodings = _el(pane, "encodings")
+        for tag, key, how in shelves["encodings"]:
+            _el(encodings, tag, {"column": book.ref(key, how)})
+    for number, marker in enumerate(sheet["event_markers"]):
+        axis = book.ref(sheet["dimensions"][0], "date")
+        _el(
+            pane,
+            "reference-line",
+            {
+                "axis-column": axis,
+                "enable-instant-analytics": "false",
+                "formula": "constant",
+                "id": f"refline{number}",
+                "label": marker["label"],
+                "label-type": "custom",
+                "scope": "per-table",
+                "value": _date(marker["date"]),
+                "value-column": axis,
+                "z-order": number + 1,
+            },
+        )
+    lines = [(_label(book, k), book.ref(k, h)) for k, h in shelves["used"] if k != sheet["field"]]
+    lines.append((sheet["field"], book.ref(sheet["field"], "measure")))
+    _tooltip(pane, sheet, lines)
+    if shelves["kind"] in {"tile", "text"}:
+        value = f"<{book.ref(sheet['field'])}>"
+        if shelves["kind"] == "text":
+            runs = [("Data as of ", {"fontsize": "10"}), (value, {"fontsize": "10"})]
+        else:
+            runs = [(value, {"bold": "true", "fontsize": "20"})]
+        _formatted(_el(pane, "customized-label"), runs)
+    for tag in ("rows", "cols"):
+        _text(table, tag, shelves[tag]) if shelves[tag] else _el(table, tag)
+    _el(item, "simple-id", {"uuid": _uuid("worksheet", sheet["name"])})
+
+
+def _label(book: Book, key: str) -> str:
+    return key if book.is_calc(key) else book.column(key).column
+
+
+def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: dict) -> None:
+    kind = shelves["kind"]
+    if kind == "sparkline":
+        rule = _el(style, "style-rule", {"element": "axis"})
+        for scope, how, key in (
+            ("cols", "date", sheet["dimensions"][0]),
+            ("rows", "measure", sheet["field"]),
+        ):
+            attrs = {"attr": "display", "class": "0", "field": book.ref(key, how)}
+            _el(rule, "format", {**attrs, "scope": scope, "value": "false"})
+    if kind == "text":
+        rule = _el(style, "style-rule", {"element": "cell"})
+        attrs = {"attr": "text-format", "field": book.ref(sheet["field"])}
+        _el(rule, "format", {**attrs, "value": "*d mmmm yyyy"})
+    if sheet["colour"]:
+        _palette(book, _el(style, "style-rule", {"element": "mark"}), sheet["colour"])
+
+
+def _palette(book: Book, rule: ET.Element, key: str) -> None:
+    encoding = _el(rule, "encoding", {"attr": "color", "field": book.ref(key), "type": "palette"})
+    for value, colour in book.spec["colours"][key].items():
+        _text(_el(encoding, "map", {"to": str(colour).lower()}), "bucket", f'"{value}"')
+
+
+# ---------------------------------------------------------------------------- the dashboards
+
+
+def _units(value: int, total: int) -> int:
+    return round(value * 100000 / total)
+
+
+def _dashboard(book: Book, parent: ET.Element, board: dict[str, Any]) -> None:
+    layout = book.layout["dashboards"][board["sketch"]]
+    width, height = layout["size"]["width"], layout["size"]["height"]
+    item = _el(parent, "dashboard", {"name": board["name"]})
+    title = _el(_el(item, "layout-options"), "title")
+    _formatted(title, [(board["title"], {"bold": "true", "fontsize": "16"})])
+    _el(item, "style")
+    size = {"maxheight": height, "maxwidth": width, "minheight": height, "minwidth": width}
+    _el(item, "size", {**size, "sizing-mode": "fixed"})
+    used = [(k, "dim") for k in GLOBAL_FIELDS] + [(p, "dim") for p in book.params]
+    legends: dict[str, str] = {}
+    for zone in layout["zones"]:
+        if zone["item"].startswith("legend:"):
+            key, how = _legend_field(book.sheets[zone["item"][len("legend:") :]])
+            legends[zone["item"]] = book.ref(key, how)
+            used.append((key, how))
+    book.dependencies(item, used)
+    whole = {"h": 100000, "w": 100000, "x": 0, "y": 0}
+    root = _el(_el(item, "zones"), "zone", {**whole, "id": 1, "type-v2": "layout-basic"})
+    anchor = next(s for s in board["worksheets"] if book.sheets[s]["dimensions"])
+    for number, zone in enumerate(layout["zones"], start=2):
+        box = {
+            "h": _units(zone["h"], height),
+            "id": number,
+            "w": _units(zone["w"], width),
+            "x": _units(zone["x"], width),
+            "y": _units(zone["y"], height),
+        }
+        name = zone["item"]
+        if name == "title":
+            _el(root, "zone", {**box, "type-v2": "title"})
+        elif name == "headline":
+            text = _el(root, "zone", {**box, "type-v2": "text"})
+            _formatted(text, [(board["headline"], {"fontcolor": GREY, "fontsize": "12"})])
+        elif name in book.params:
+            attrs = {"custom-title": "true", "mode": "compact", "type-v2": "paramctrl"}
+            ctrl = _el(root, "zone", {**box, **attrs, "param": f"[Parameters].[{name}]"})
+            _formatted(ctrl, [(book.params[name]["title"], {"fontsize": "9"})])
+        elif name in GLOBAL_FIELDS:
+            attrs = {"custom-title": "true", "mode": "dropdown", "type-v2": "filter"}
+            ctrl = _el(root, "zone", {**box, **attrs, "name": anchor, "param": book.ref(name)})
+            _formatted(ctrl, [(CONTROL_TITLES[name], {"fontsize": "9"})])
+        elif name.startswith("legend:"):
+            attrs = {"pane-specification-id": PANE, "type-v2": "color"}
+            sheet = name[len("legend:") :]
+            _el(root, "zone", {**box, **attrs, "name": sheet, "param": legends[name]})
+        else:
+            show = "false" if not book.sheets[name]["sketch"] else None
+            _el(root, "zone", {**box, "name": name, "show-title": show})
+    _el(item, "simple-id", {"uuid": _uuid("dashboard", board["name"])})
+
+
+def _legend_field(sheet: dict[str, Any]) -> tuple[str, str]:
+    if sheet["colour"]:
+        return sheet["colour"], "dim"
+    return sheet["field"], "measure"
+
+
+def _actions(book: Book, parent: ET.Element) -> None:
+    actions = _el(parent, "actions")
+    number = 0
+    for board in book.spec["workbook"]["dashboards"]:
+        for action in board["actions"]:
+            number += 1
+            exclude = [s for s in board["worksheets"] if s not in action["targets"]]
+            name = f"[Action{number}_{_hex('action', action['name'])}]"
+            item = _el(actions, "action", {"caption": action["name"], "name": name})
+            _el(item, "activation", {"auto-clear": "true", "type": "on-select"})
+            source = {"dashboard": board["name"], "type": "sheet", "worksheet": action["source"]}
+            _el(item, "source", source)
+            captions = ",".join(
+                f if book.is_calc(f) else book.column(f).name for f in action["fields"]
+            )
+            if action["kind"] == "filter":
+                pairs = "&".join(
+                    f"%5B{quote(book.ds)}%5D.%5B{quote(book.name(f))}%5D~s0=<[{book.name(f)}]~na>"
+                    for f in action["fields"]
+                )
+                link = {
+                    "caption": action["name"],
+                    "delimiter": ",",
+                    "escape": "\\",
+                    "expression": f"tsl:{quote(board['name'])}?{pairs}",
+                    "include-null": "true",
+                    "multi-select": "true",
+                    "url-escape": "true",
+                }
+                _el(item, "link", link)
+            kind = "tsc:tsl-filter" if action["kind"] == "filter" else "tsc:brush"
+            command = _el(item, "command", {"command": kind})
+            _el(command, "param", {"name": "exclude", "value": ",".join(exclude)})
+            _el(command, "param", {"name": "field-captions", "value": captions})
+            _el(command, "param", {"name": "target", "value": board["name"]})
+
+
+def _windows(book: Book, parent: ET.Element) -> None:
+    windows = _el(parent, "windows", {"source-height": "30"})
+    first = book.spec["workbook"]["dashboards"][0]["name"]
+    for board in book.spec["workbook"]["dashboards"]:
+        attrs = {"class": "dashboard", "name": board["name"]}
+        window = _el(
+            windows, "window", {**attrs, "maximized": "true" if board["name"] == first else None}
+        )
+        points = _el(window, "viewpoints")
+        for sheet in board["worksheets"]:
+            _el(points, "viewpoint", {"name": sheet})
+        _el(window, "active", {"id": "-1"})
+        _el(window, "simple-id", {"uuid": _uuid("window", board["name"])})
+    for sheet in book.spec["workbook"]["worksheets"]:
+        window = _el(windows, "window", {"class": "worksheet", "name": sheet["name"]})
+        cards = _el(window, "cards")
+        left = _el(_el(cards, "edge", {"name": "left"}), "strip", {"size": "160"})
+        for card in ("pages", "filters", "marks"):
+            _el(left, "card", {"type": card})
+        top = _el(cards, "edge", {"name": "top"})
+        for card in ("columns", "rows"):
+            _el(_el(top, "strip", {"size": "31"}), "card", {"type": card})
+        _el(window, "simple-id", {"uuid": _uuid("window", sheet["name"])})
+
+
+EXPLANATIONS = (
+    "number-of-records",
+    "average-of-records",
+    "aggregated-dimensions",
+    "distribution-of-records",
+    "unvisualized-measures",
+    "extreme-values",
+    "null-value",
+    "tvd-single-value",
+    "ad-single-value",
+)
+
+
+def _explain_data(parent: ET.Element) -> None:
+    """Explain Data off for viewers, as Tableau writes it (the XSD requires the element)."""
+    attrs = {"enabled-for-viewer": "false", "extreme-values-enabled-for-all": "false"}
+    types = _el(_el(parent, "explain-data", attrs), "explanation-types")
+    for kind in EXPLANATIONS:
+        _el(types, "explanation-type", {"enabled": "true", "type": kind})
+
+
+def workbook_xml(spec: dict[str, Any], layout: dict[str, Any], site: dict[str, Any]) -> str:
+    """The workbook (`.twb`) on the published data source that `site` names.
+
+    `site` holds the Tableau `server` (its URL), the `site` (its content URL) and the
+    `datasource_url` Tableau gave the published data source. Nothing else is connected.
+    """
+    book = Book(spec, layout, site)
+    attrs = {"original-version": VERSION, "source-build": SOURCE_BUILD, "version": VERSION}
+    root = _el(None, "workbook", {**attrs, "source-platform": "win"})
+    _el(_el(root, "document-format-change-manifest"), "ManifestByVersion")
+    _el(root, "preferences")
+    sources = _el(root, "datasources")
+    params = {"hasconnection": "false", "inline": "true", "name": "Parameters", "version": VERSION}
+    parameters = _el(sources, "datasource", params)
+    _el(parameters, "aliases", {"enabled": "yes"})
+    for name in book.params:
+        book.param_el(parameters, name)
+    _proxy(book, sources)
+    _actions(book, root)
+    sheets = _el(root, "worksheets")
+    for sheet in spec["workbook"]["worksheets"]:
+        _worksheet(book, sheets, sheet)
+    boards = _el(root, "dashboards")
+    for board in spec["workbook"]["dashboards"]:
+        _dashboard(book, boards, board)
+    _windows(book, root)
+    _explain_data(root)
+    return _serialise(root)
+
+
+def _proxy(book: Book, parent: ET.Element) -> None:
+    """The workbook's one data source: a connection to the published data source, no more."""
+    site = book.site
+    host = urlparse(str(site["server"])).netloc or str(site["server"])
+    url, site_url = str(site["datasource_url"]), str(site.get("site") or "")
+    path = f"/t/{site_url}/datasources" if site_url else "/datasources"
+    attrs = {"caption": book.caption, "inline": "true", "name": book.ds, "version": VERSION}
+    item = _el(parent, "datasource", attrs)
+    location = {"id": url, "path": path, "revision": "1.0", "site": site_url or None}
+    _el(item, "repository-location", location)
+    connection = _el(
+        item,
+        "connection",
+        {
+            "channel": "https",
+            "class": PROXY,
+            "dbname": url,
+            "directory": "dataserver",
+            "port": "443",
+            "server": host,
+            "server-ds-friendly-name": book.caption,
+            "username": "",
+        },
+    )
+    collection = _el(connection, "relation", {"type": "collection"})
+    proxy = {"connection": book.ds, "name": PROXY, "table": f"[{PROXY}]", "type": "table"}
+    _el(collection, "relation", proxy)
+    records = _el(connection, "metadata-records")
+    for ordinal, column in enumerate(sorted(book.m.visible, key=lambda c: c.name)):
+        record = _el(records, "metadata-record", {"class": "column"})
+        _text(record, "remote-name", column.name)
+        _text(record, "remote-type", str(REMOTE_TYPES.get(column.datatype, 129)))
+        _text(record, "local-name", f"[{column.name}]")
+        _text(record, "parent-name", f"[{PROXY}]")
+        _text(record, "remote-alias", column.name)
+        _text(record, "ordinal", str(ordinal))
+        _text(record, "layered", "true")
+        _text(record, "local-type", column.datatype)
+        _text(record, "aggregation", AGGREGATIONS.get(column.datatype, "Count"))
+        _text(record, "contains-null", "true")
+    _el(item, "aliases", {"enabled": "yes"})
+    for key in sorted(book.m.calcs, key=lambda c: book.m.calcs[c].name):
+        book.column_el(item, key)
+    for column in sorted(book.m.visible, key=lambda c: c.name):
+        book.column_el(item, column.qualified)
+    order = {"dim-ordering": "alphabetic", "measure-ordering": "alphabetic"}
+    _el(item, "layout", {**order, "show-structure": "true"})
+    rule = _el(_el(item, "style"), "style-rule", {"element": "mark"})
+    for key in book.spec["colours"]:
+        _palette(book, rule, key)
+
+
+# ------------------------------------------------------------------------------- validation
+
+
+_SCHEMA: Any = None
+
+
+def _schema() -> Any:
+    global _SCHEMA
+    if _SCHEMA is None:
+        import xmlschema
+
+        locations = [(USER_NS, str(USER_STUB))]
+        _SCHEMA = xmlschema.XMLSchema(str(XSD), locations=locations, allow="local")
+    return _SCHEMA
+
+
+def validate(workbook_text: str) -> list[str]:
+    """The problems Tableau's XSD finds in a workbook, as element paths and reasons, never values.
+
+    Offline: the vendored XSD and its stub, nothing fetched. An empty list means valid.
+    """
+    problems = []
+    for error in _schema().iter_errors(workbook_text):
+        reason = re.sub(r"'[^']*'", "'…'", str(error.reason or "invalid"))
+        reason = re.sub(r'"[^"]*"', '"…"', reason)
+        problems.append(f"{error.path or '/'}: {reason}")
+    return problems
+
+
+def validate_source(source_text: str) -> list[str]:
+    """The data source checked against the same XSD, as the one data source of a workbook."""
+    source = ET.fromstring(source_text)
+    for manifest in source.findall("document-format-change-manifest"):
+        source.remove(manifest)  # a file-level element: a workbook's data sources don't repeat it
+    root = ET.Element("workbook", {"source-build": SOURCE_BUILD, "version": VERSION})
+    ET.SubElement(root, "datasources").append(source)
+    _explain_data(root)
+    return validate(ET.tostring(root, encoding="unicode"))
+
+
+def offline_checks(spec: dict[str, Any], source_text: str, book_text: str) -> list[tuple]:
+    """T4's 14 checks on the generated files, read by T4's parser, with the REST facts of a
+    published, refreshed extract: what the site will hold if Tableau keeps the files as sent."""
+    from tab import check
+
+    names = [w["name"] for w in spec["workbook"]["worksheets"]]
+    names += [d["name"] for d in spec["workbook"]["dashboards"]]
+    records = {
+        "workbooks": [spec["workbook"]["name"]],
+        "data_sources": [spec["data_source"]["name"]],
+        "source": {
+            "name": spec["data_source"]["name"],
+            "kind": "snowflake",
+            "has_extract": True,
+            "refreshed_at": "2000-01-02T00:00:00+00:00",
+        },
+        "book": {"name": spec["workbook"]["name"]},
+        "views": names,
+        "built_at": "2000-01-01T00:00:00+00:00",
+    }
+    model_ = check.parse(records, ET.fromstring(source_text), ET.fromstring(book_text))
+    glossary = yaml.safe_load((ROOT / "spec" / "glossary.yml").read_text())
+    palette = yaml.safe_load((ROOT / "tableau" / "sketches" / "palette.yml").read_text())
+    return check.check(model_, spec, glossary, palette)
+
+
+# ------------------------------------------------------------------------------------ the guard
+
+
+class Refused(Exception):
+    """An operation on the site that ADR-015 doesn't allow. The message names the operation."""
+
+
+class Guard:
+    """The only way this module changes the Tableau site (ADR-015).
+
+    It allows exactly: creating the project; publishing, with overwrite and into that project, the
+    data source and the workbook named in `workbook.yml`; creating or refreshing that data
+    source's extract; and the REST API's validate-only Validate Workbook. Any other operation,
+    name or project is refused before anything reaches the server.
+    """
+
+    def __init__(self, server: Any, spec: dict[str, Any], post: Callable[..., Any] | None = None):
+        self.server = server
+        self.project = spec["project"]
+        self.source = spec["data_source"]["name"]
+        self.book = spec["workbook"]["name"]
+        self._post = post
+        self.rules = {
+            "create_project": (self.project, None),
+            "publish_datasource": (self.source, self.project),
+            "publish_workbook": (self.book, self.project),
+            "create_extract": (self.source, self.project),
+            "refresh_extract": (self.source, self.project),
+            "validate_workbook": (self.book, self.project),
+        }
+
+    def change(self, operation: str, name: str, project: str | None, call: Callable[[], Any]):
+        """Runs `call` only if (operation, name, project) is one the guard allows."""
+        if self.rules.get(operation) != (name, project):
+            raise Refused(operation)
+        return call()
+
+    # -- reading (no guard needed)
+
+    def find_project(self) -> Any:
+        import tableauserverclient as tsc
+
+        found = [p for p in tsc.Pager(self.server.projects) if p.name == self.project]
+        top = [p for p in found if not p.parent_id]
+        return (top or found or [None])[0]
+
+    def find_source(self) -> Any:
+        import tableauserverclient as tsc
+
+        for item in tsc.Pager(self.server.datasources):
+            if item.name == self.source and item.project_name == self.project:
+                return item
+        return None
+
+    # -- changing
+
+    def ensure_project(self) -> Any:
+        import tableauserverclient as tsc
+
+        project = self.find_project()
+        if project is not None:
+            return project
+        item = tsc.ProjectItem(name=self.project)
+        return self.change(
+            "create_project", self.project, None, lambda: self.server.projects.create(item)
+        )
+
+    def publish_source(self, path: Path) -> Any:
+        import tableauserverclient as tsc
+
+        project = self.ensure_project()
+        item = tsc.DatasourceItem(project.id, name=self.source)
+        mode = tsc.Server.PublishMode.Overwrite
+        return self.change(
+            "publish_datasource",
+            self.source,
+            project.name,
+            lambda: self.server.datasources.publish(item, str(path), mode),
+        )
+
+    def publish_workbook(self, path: Path) -> Any:
+        import tableauserverclient as tsc
+
+        project = self.ensure_project()
+        item = tsc.WorkbookItem(project.id, name=self.book, show_tabs=False)
+        mode = tsc.Server.PublishMode.Overwrite
+        return self.change(
+            "publish_workbook",
+            self.book,
+            project.name,
+            lambda: self.server.workbooks.publish(item, str(path), mode),
+        )
+
+    def extract(self) -> Any:
+        """Creates the data source's extract, or refreshes it if it has one; waits for the job."""
+        source = self.find_source()
+        if source is None:
+            raise LookupError("the data source is not in the project")
+        if source.has_extracts:
+            job = self.change(
+                "refresh_extract",
+                source.name,
+                source.project_name,
+                lambda: self.server.datasources.refresh(source),
+            )
+        else:
+            job = self.change(
+                "create_extract",
+                source.name,
+                source.project_name,
+                lambda: self.server.datasources.create_extract(source, encrypt=False),
+            )
+        return self.server.jobs.wait_for_job(job, timeout=3600)
+
+    def validate_workbook(self, text: str) -> dict[str, Any]:
+        """The REST API's validate-only Validate Workbook (3.29+): nothing is stored on the site."""
+
+        def call() -> dict[str, Any]:
+            post = self._post
+            if post is None:
+                import requests
+
+                post = requests.post
+            response = post(
+                f"{self.server.workbooks.baseurl}/validateWorkbook",
+                headers={"x-tableau-auth": self.server.auth_token, "Accept": "application/json"},
+                files={"tableau_workbook": ("workbook.twb", text.encode(), "application/xml")},
+                timeout=300,
+            )
+            body = response.json() if response.content else {}
+            return {"status": response.status_code, **(body if isinstance(body, dict) else {})}
+
+        return self.change("validate_workbook", self.book, self.project, call)
+
+
+# ------------------------------------------------------------------------------------- the CLI
+
+
+NINE = (
+    "Itay's step (N9): in Tableau Cloud, Data Sources > {name} > Connections > Edit Connection;"
+    " paste the Snowflake token as the password, tick Embed, Save."
+)
+
+
+def read_connection() -> dict[str, str]:
+    """The named Snowflake connection's server, warehouse, role and user, read in memory only."""
+    sys.path.insert(0, str(ROOT / "scripts" / "gates"))
+    from sfconn import connect
+
+    with connect() as conn:
+        cursor = conn.cursor()
+        cursor.execute("select current_user(), current_role(), current_warehouse()")
+        user, role, warehouse = cursor.fetchone()
+        return {"server": conn.host, "warehouse": warehouse, "role": role, "user": user}
+
+
+class Hidden:
+    """Replaces any of the given values in a text: a message from a server may hold them."""
+
+    def __init__(self, values: list[Any]):
+        found: set[str] = set()
+        for value in (str(v) for v in values if v):
+            host = urlparse(value).netloc or value
+            found |= {value, host, *(part for part in re.split(r"[.:/]", host) if len(part) > 3)}
+        self.values = sorted((v for v in found if len(v) > 2), key=len, reverse=True)
+
+    def __call__(self, text: str) -> str:
+        text = re.sub(r"https?://\S+", "<set>", text)
+        text = re.sub(r"\b[\w-]+(\.[\w-]+)+\.[a-z]{2,}\b", "<set>", text)  # any host name
+        for value in self.values:
+            text = re.sub(re.escape(value), "<set>", text, flags=re.IGNORECASE)
+        return text
+
+
+def _write(folder: Path, name: str, text: str) -> Path:
+    path = folder / name
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _site(settings_: Any, datasource_url: str) -> dict[str, str]:
+    return {
+        "server": settings_.server_url,
+        "site": settings_.site,
+        "datasource_url": datasource_url,
+    }
+
+
+def _default_url(spec: dict[str, Any]) -> str:
+    """The content URL Tableau gives a data source it hasn't seen: its name without spaces."""
+    return re.sub(r"[^A-Za-z0-9_-]", "", spec["data_source"]["name"])
+
+
+def _summary(spec: dict[str, Any], source: str, book: str) -> list[str]:
+    m = model(spec)
+    root = ET.fromstring(book)
+    return [
+        f"data source: {spec['data_source']['name']}, {len(m.tables)} tables, "
+        f"{len(m.visible)} visible and {len(m.columns) - len(m.visible)} hidden columns, "
+        f"{len(source.encode()) // 1024} KB",
+        f"workbook: {spec['workbook']['name']}, {len(root.findall('worksheets/worksheet'))} "
+        f"worksheets, {len(root.findall('dashboards/dashboard'))} dashboards, "
+        f"{len(root.findall('actions/action'))} actions, {len(m.calcs)} calculated fields, "
+        f"{len(book.encode()) // 1024} KB",
+    ]
+
+
+def _offline(spec: dict[str, Any], source: str, book: str, out: Callable[[str], None]) -> bool:
+    problems = validate(book)
+    source_problems = validate_source(source)
+    out(f"schema: workbook {len(problems)} problems, data source {len(source_problems)} problems")
+    for problem in (problems + source_problems)[:10]:
+        out(f"  {problem}")
+    results = offline_checks(spec, source, book)
+    passed = sum(1 for _, ok, _ in results if ok)
+    for name, ok, detail in results:
+        if not ok:
+            out(f"  fail {name}: {detail}")
+    out(f"offline checks: {passed} ok of {len(results)}")
+    return not problems and not source_problems and passed == len(results)
+
+
+def _online_validation(guard: Guard, book: str, hide: Hidden, out: Callable[[str], None]) -> None:
+    """Tableau's validate-only Validate Workbook, reported for information only.
+
+    On 5 December 2026 the service, for a workbook declaring 26.3, also rejected Tableau's own
+    sample workbooks once their version was set to 26.3, and reported errors in its own schema
+    (groups without a compositor). Its findings are printed, grouped; they don't block a publish.
+    The offline XSD check, T4's checks and the published views are the gates.
+    """
+    found = guard.validate_workbook(book)
+    errors, warnings = found.get("errors") or [], found.get("warnings") or []
+    out(
+        f"Tableau's Validate Workbook (information only): status {found['status']}, "
+        f"{len(errors)} errors, {len(warnings)} warnings"
+    )
+    counts: dict[str, int] = {}
+    for item in errors + warnings:
+        message = hide(str(item.get("message", "")))[:300]
+        key = f"{item.get('severity')} <{item.get('elementName')}>: {message}"
+        counts[key] = counts.get(key, 0) + 1
+    for key, count in list(counts.items())[:20]:
+        out(f"  {count} x {key}")
+
+
+@dataclass
+class Run:
+    """What one action needs: the spec, the site, the guard, and a temporary folder."""
+
+    spec: dict[str, Any]
+    layout: dict[str, Any]
+    guard: Guard
+    signed: Any
+    connection: dict[str, str]
+    work: Path
+    hide: Hidden
+    out: Callable[[str], None]
+
+    def files(self) -> tuple[str, str]:
+        published = self.guard.find_source()
+        url = published.content_url if published is not None else _default_url(self.spec)
+        source = datasource_xml(self.spec, self.connection) if self.connection else ""
+        return source, workbook_xml(self.spec, self.layout, _site(self.signed, url))
+
+
+def _dry_run(r: Run) -> int:
+    source, book = r.files()
+    for line in _summary(r.spec, source, book):
+        r.out(line)
+    _write(r.work, "source.tds", source)
+    _write(r.work, "workbook.twb", book)
+    ok = _offline(r.spec, source, book, r.out)
+    _online_validation(r.guard, book, r.hide, r.out)
+    r.out("published nothing")
+    return 0 if ok else 1
+
+
+def _publish_source(r: Run) -> int:
+    source, book = r.files()
+    if not _offline(r.spec, source, book, r.out):
+        r.out("not published: the generated files fail offline")
+        return 1
+    item = r.guard.publish_source(_write(r.work, "source.tds", source))
+    r.out(
+        f"published the data source {item.name!r} into {r.spec['project']!r} without a "
+        f"credential; its content URL is {item.content_url!r}"
+    )
+    r.out(NINE.format(name=r.spec["data_source"]["name"]))
+    return 0
+
+
+def _extract(r: Run) -> int:
+    job = r.guard.extract()
+    code = getattr(job, "finish_code", None)
+    r.out(f"extract job finished, finish code {code}")
+    return 0 if str(code) == "0" else 1
+
+
+def _publish_workbook(r: Run) -> int:
+    if r.guard.find_source() is None:
+        r.out("not published: the data source is not on the site yet")
+        return 1
+    _, book = r.files()
+    problems = validate(book)
+    if problems:
+        r.out(f"not published: the workbook has {len(problems)} schema problems")
+        return 1
+    _online_validation(r.guard, book, r.hide, r.out)
+    item = r.guard.publish_workbook(_write(r.work, "workbook.twb", book))
+    r.out(f"published the workbook {item.name!r} into {r.spec['project']!r}")
+    return 0
+
+
+ACTIONS = {
+    "dry-run": _dry_run,
+    "publish-source": _publish_source,
+    "extract": _extract,
+    "publish-workbook": _publish_workbook,
+}
+
+
+def _why(exc: Exception) -> str:
+    """An error as its type, and the REST status code if it has one: never its message."""
+    code = getattr(exc, "code", None)
+    return (
+        f"{type(exc).__name__} {code}"
+        if isinstance(code, int | str) and code
+        else (type(exc).__name__)
+    )
+
+
+def run(
+    action: str,
+    *,
+    tableau: Callable[[], Any],
+    snowflake: Callable[[], dict[str, str]],
+    out: Callable[[str], None] = print,
+    folder: Path | None = None,
+    post: Callable[..., Any] | None = None,
+) -> int:
+    """One `make tableau-build` action. `tableau` opens a signed-in server (a context manager
+    giving (server, settings)); `snowflake` reads the connection's four fields; `post` sends the
+    validate-only request (`requests.post` unless a test gives a fake)."""
+    from tab import settings
+
+    spec = yaml.safe_load(WORKBOOK.read_text())
+    layout = yaml.safe_load(LAYOUT.read_text())
+    with tempfile.TemporaryDirectory(prefix="tab-build-", dir=folder) as tmp:
+        try:
+            # read for the data source, and so that a server's message is printed without them
+            connection = snowflake() if action != "extract" else {}
+            with tableau() as (server, signed):
+                secrets = [signed.server_url, signed.site, signed.token_name, signed.token_secret]
+                hide = Hidden([*connection.values(), *secrets, getattr(server, "auth_token", "")])
+                guard = Guard(server, spec, post)
+                r = Run(spec, layout, guard, signed, connection, Path(tmp), hide, out)
+                return ACTIONS[action](r)
+        except (settings.MissingSetting, settings.SignInFailed) as exc:
+            out(f"cannot run: {exc}")
+        except Refused as exc:
+            out(f"refused by the guard: {exc}")
+        except Exception as exc:  # a message may name a server or an account: the type only
+            out(f"cannot run: {_why(exc)}")
+    return 1
+
+
+@contextmanager
+def _signed_in() -> Iterator[tuple[Any, Any]]:
+    from tab import settings
+
+    values = settings.read_settings()
+    with settings.connect(values) as server:
+        yield server, values
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="make tableau-build ARGS=…", description=__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    for flag in ("--dry-run", "--publish-source", "--extract", "--publish-workbook"):
+        group.add_argument(flag, action="store_true")
+    args = parser.parse_args(argv)
+    action = next(k for k, v in vars(args).items() if v).replace("_", "-")
+    return run(action, tableau=_signed_in, snowflake=read_connection)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

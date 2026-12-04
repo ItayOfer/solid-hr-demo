@@ -1,17 +1,22 @@
-"""P4-T3 unit tests (ADR-015). Step 1 so far: the layout preview, `scripts/tab/preview.py`.
+"""P4-T3 unit tests (ADR-015): the layout preview (`scripts/tab/preview.py`, step 1) and the
+generator (`scripts/tab/build.py`, step 2): its guard against a fake server, values never shown,
+the field names of decision 2, and the dashboards' zones.
 
-The generator's own tests (the guard, never shown, and so on) arrive with step 2.
+Everything here is offline: fake Tableau servers, fake sign-in values and fake Snowflake fields.
 """
 
 from __future__ import annotations
 
+import ast
 import re
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
-from tab import preview
+from tab import build, preview
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYOUT = yaml.safe_load((ROOT / "tableau" / "layout.yml").read_text())
@@ -108,3 +113,316 @@ def test_committed_previews_are_current():
 def test_text_that_cannot_fit_is_an_error():
     with pytest.raises(ValueError):
         preview.fit_lines("a very long label that cannot fit", 30, 12, False, 1)
+
+
+# ------------------------------------------------------------------- the generator (step 2)
+
+PROJECT = SPEC["project"]
+SOURCE = SPEC["data_source"]["name"]
+BOOK = SPEC["workbook"]["name"]
+# Fake values only: each must vanish from everything the build prints.
+SENTINELS = {
+    "server_url": "https://xxtableauhostxx.example",
+    "site": "xxsitecontentxx",
+    "token_name": "xxtokennamexx",
+    "token_secret": "xxtokensecretxx",
+}
+CONNECTION = {
+    "server": "xxsfaccountxx.snowflakecomputing.example",
+    "warehouse": "XXWAREHOUSEXX",
+    "role": "XXROLEXX",
+    "user": "XXUSERXX",
+}
+HIDDEN = [*SENTINELS.values(), *CONNECTION.values(), "xxtableauhostxx"]
+
+
+class FakeEndpoint:
+    """A REST endpoint of the fake server: lists its items, records every change."""
+
+    def __init__(self, server: FakeServer, kind: str, items: list):
+        self.server, self.kind, self.items = server, kind, items
+        self.baseurl = f"https://fake.example/api/3.30/sites/s/{kind}"
+
+    def get(self, req_options=None):
+        page = SimpleNamespace(page_number=1, page_size=1000, total_available=len(self.items))
+        return list(self.items), page
+
+    def _record(self, operation, *args):
+        self.server.calls.append((self.kind, operation, *args))
+
+    def create(self, item, samples=False):
+        self._record("create", item.name)
+        made = SimpleNamespace(id=f"id-{item.name}", name=item.name, parent_id=None)
+        self.items.append(made)
+        return made
+
+    def publish(self, item, file, mode, **kwargs):
+        self._record("publish", item.name, item.project_id, mode, Path(file).suffix)
+        if self.server.fail:
+            raise RuntimeError(" ".join(HIDDEN))  # a server error naming everything
+        return SimpleNamespace(name=item.name, content_url=item.name.replace(" ", ""))
+
+    def create_extract(self, item, encrypt=False):
+        self._record("create_extract", item.name, item.project_name)
+        return SimpleNamespace(id="job")
+
+    def refresh(self, item, incremental=False):
+        self._record("refresh", item.name, item.project_name)
+        return SimpleNamespace(id="job")
+
+    def delete(self, item_id):  # exists on the real server; the build must never reach it
+        self._record("delete", item_id)
+
+    def wait_for_job(self, job, timeout=None):
+        return SimpleNamespace(finish_code=0)
+
+
+class FakeServer:
+    def __init__(self, projects=(), sources=(), fail=False):
+        self.calls: list[tuple] = []
+        self.fail = fail
+        self.auth_token = "xxsessiontokenxx"
+        self.projects = FakeEndpoint(self, "projects", list(projects))
+        self.datasources = FakeEndpoint(self, "datasources", list(sources))
+        self.workbooks = FakeEndpoint(self, "workbooks", [])
+        self.jobs = FakeEndpoint(self, "jobs", [])
+
+
+def _project(name=PROJECT):
+    return SimpleNamespace(id=f"id-{name}", name=name, parent_id=None)
+
+
+def _source(name=SOURCE, project=PROJECT, extract=False):
+    return SimpleNamespace(
+        name=name, project_name=project, has_extracts=extract, content_url="ParceloHRmarts"
+    )
+
+
+def _post(url, **kwargs):
+    assert url.endswith("/workbooks/validateWorkbook"), url  # validate-only, never "and upload"
+    body = {"warnings": [{"severity": "WARNING", "message": " ".join(HIDDEN), "elementName": "x"}]}
+    return SimpleNamespace(status_code=200, content=b"{}", json=lambda: body)
+
+
+@pytest.fixture
+def pager(monkeypatch):
+    """tableauserverclient's Pager over the fake endpoints."""
+    import tableauserverclient as tsc
+
+    monkeypatch.setattr(tsc, "Pager", lambda endpoint: iter(endpoint.get()[0]))
+
+
+def test_guard_allows_exactly_the_adr_operations(pager, tmp_path):
+    server = FakeServer()
+    guard = build.Guard(server, SPEC, post=_post)
+    file = tmp_path / "source.tds"
+    file.write_text("<datasource />")
+    assert guard.publish_source(file).name == SOURCE
+    server.datasources.items.append(_source())
+    guard.publish_workbook(tmp_path / "workbook.twb")
+    assert guard.extract().finish_code == 0
+    server.datasources.items[:] = [_source(extract=True)]
+    guard.extract()
+    assert guard.validate_workbook("<workbook />")["status"] == 200
+    overwrite = "Overwrite"
+    assert server.calls == [
+        ("projects", "create", PROJECT),  # the project was missing: created once
+        ("datasources", "publish", SOURCE, f"id-{PROJECT}", overwrite, ".tds"),
+        ("workbooks", "publish", BOOK, f"id-{PROJECT}", overwrite, ".twb"),
+        ("datasources", "create_extract", SOURCE, PROJECT),
+        ("datasources", "refresh", SOURCE, PROJECT),
+    ]
+
+
+@pytest.mark.parametrize(
+    "operation, name, project",
+    [
+        ("delete_datasource", SOURCE, PROJECT),
+        ("delete_workbook", BOOK, PROJECT),
+        ("update_permissions", BOOK, PROJECT),
+        ("validate_workbook_and_upload", BOOK, PROJECT),
+        ("publish_datasource", "Another source", PROJECT),
+        ("publish_datasource", SOURCE, "default"),
+        ("publish_workbook", "Another workbook", PROJECT),
+        ("publish_workbook", BOOK, "Samples"),
+        ("publish_workbook", SOURCE, PROJECT),
+        ("create_project", "Samples", None),
+        ("create_project", PROJECT, "default"),
+        ("create_extract", "Superstore Datasource", "Samples"),
+        ("refresh_extract", SOURCE, "Samples"),
+        ("refresh_extract", BOOK, PROJECT),
+    ],
+)
+def test_guard_refuses_anything_else(operation, name, project):
+    server = FakeServer()
+    reached = []
+    with pytest.raises(build.Refused) as caught:
+        build.Guard(server, SPEC).change(operation, name, project, lambda: reached.append(1))
+    assert not reached and not server.calls
+    assert str(caught.value) == operation
+
+
+def test_extract_only_on_the_projects_own_data_source(pager):
+    server = FakeServer(sources=[_source(project="Samples"), _source(name="Other")])
+    with pytest.raises(LookupError):
+        build.Guard(server, SPEC).extract()
+    assert not server.calls
+
+
+def test_an_existing_project_is_used_not_created(pager, tmp_path):
+    server = FakeServer(projects=[_project("default"), _project()])
+    build.Guard(server, SPEC).publish_source(tmp_path / "source.tds")
+    assert server.calls == [
+        ("datasources", "publish", SOURCE, f"id-{PROJECT}", "Overwrite", ".tds")
+    ]
+
+
+CHANGING = {"publish", "create", "delete", "update", "refresh", "create_extract", "post", "put"}
+
+
+def test_only_the_guard_changes_the_site():
+    """Every call that could change the site sits inside `Guard` (read as code, not run)."""
+    tree = ast.parse((ROOT / "scripts" / "tab" / "build.py").read_text())
+    guard = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Guard")
+    inside = {id(n) for n in ast.walk(guard)}
+    outside = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            if name in CHANGING and id(node) not in inside:
+                outside.append((name, node.lineno))
+    assert not outside, outside
+
+
+@contextmanager
+def _fake_tableau(server):
+    yield server, SimpleNamespace(**SENTINELS)
+
+
+@pytest.mark.parametrize("action", ["dry-run", "publish-source", "extract", "publish-workbook"])
+def test_build_never_shows_values(pager, tmp_path, action):
+    server = FakeServer(projects=[_project()], sources=[_source()])
+    lines: list[str] = []
+    connection = {**CONNECTION, "token": "xxsftokenxx", "password": "xxsftokenxx"}
+    code = build.run(
+        action,
+        tableau=lambda: _fake_tableau(server),
+        snowflake=lambda: dict(connection),
+        out=lines.append,
+        folder=tmp_path,
+        post=_post,
+    )
+    printed = "\n".join(lines)
+    assert code == 0, printed
+    assert not any(value in printed for value in [*HIDDEN, "xxsftokenxx", "xxsessiontokenxx"])
+    assert not list(tmp_path.iterdir()), "the generated files must be deleted after the run"
+    if action == "publish-source":
+        assert "Edit Connection" in printed and "ParceloHRmarts" in printed
+
+
+@pytest.mark.parametrize("where", ["snowflake", "server"])
+def test_errors_print_their_type_only(pager, tmp_path, where):
+    server = FakeServer(projects=[_project()], sources=[_source()], fail=where == "server")
+
+    def snowflake():
+        if where == "snowflake":
+            raise RuntimeError(" ".join(HIDDEN))
+        return dict(CONNECTION)
+
+    lines: list[str] = []
+    code = build.run(
+        "publish-source",
+        tableau=lambda: _fake_tableau(server),
+        snowflake=snowflake,
+        out=lines.append,
+        folder=tmp_path,
+        post=_post,
+    )
+    assert code == 1
+    assert lines[-1] == "cannot run: RuntimeError", lines
+    assert not any(value in "\n".join(lines) for value in HIDDEN)
+    assert not list(tmp_path.iterdir())
+
+
+def test_data_source_takes_only_four_connection_fields():
+    extra = {
+        **CONNECTION,
+        "token": "xxsftokenxx",
+        "password": "xxsftokenxx",
+        "account": "xxaccountidxx",
+        "authenticator": "xxauthxx",
+        "private_key_file": "xxkeyfilexx",
+    }
+    text = build.datasource_xml(SPEC, extra)
+    assert all(value in text for value in CONNECTION.values())
+    assert not any(v in text for v in ("xxsftokenxx", "xxaccountidxx", "xxauthxx", "xxkeyfilexx"))
+    assert text == build.datasource_xml(SPEC, CONNECTION)
+
+
+def test_field_names_follow_decision_2():
+    model = build.model(SPEC)
+    names = [c.name for c in model.columns]
+    assert len(names) == len(set(names)) == 79 and len(model.visible) == 32
+    assert model.tables == [
+        "mart_dim_department",
+        "mart_fct_employee_month",
+        "mart_fct_employee_day",
+        "mart_fct_department_month",
+        "mart_dim_date",
+    ]
+    named = {c.qualified: c.name for c in model.columns}
+    assert named["mart_dim_department.site_id"] == "site_id"
+    assert named["mart_fct_employee_month.site_id"] == "site_id (mart_fct_employee_month)"
+    assert named["mart_fct_employee_month.month_start_date"] == "month_start_date"
+    assert named["mart_fct_department_month.pay_cost_usd"] == (
+        "pay_cost_usd (mart_fct_department_month)"
+    )
+    assert named["mart_fct_employee_day.employee_id"] == "employee_id (mart_fct_employee_day)"
+    assert not any(c.visible for c in model.columns if c.column.endswith("pay_usd"))
+
+
+def _site():
+    return {"server": SENTINELS["server_url"], "site": SENTINELS["site"], "datasource_url": "d"}
+
+
+def test_dashboard_zones_are_the_layouts():
+    root = ET.fromstring(build.workbook_xml(SPEC, LAYOUT, _site()))
+    for board in SPEC["workbook"]["dashboards"]:
+        layout = LAYOUT["dashboards"][board["sketch"]]
+        width, height = layout["size"]["width"], layout["size"]["height"]
+        element = next(d for d in root.iter("dashboard") if d.get("name") == board["name"])
+        size = element.find("size")
+        assert (size.get("minwidth"), size.get("minheight")) == (str(width), str(height))
+        assert size.get("maxwidth") == size.get("minwidth")
+        zones = element.find("zones/zone").findall("zone")  # every zone, floating at its place
+        assert len(zones) == len(layout["zones"])
+        for zone, want in zip(zones, layout["zones"], strict=True):
+            for attr, total in (("x", width), ("w", width), ("y", height), ("h", height)):
+                assert abs(int(zone.get(attr)) * total / 100000 - want[attr]) < 1, (zone, want)
+
+
+def test_validate_names_paths_never_values():
+    root = ET.fromstring(build.workbook_xml(SPEC, LAYOUT, _site()))
+    next(root.iter("zone")).set("x", "xxnotanumberxx")
+    problems = build.validate(ET.tostring(root, encoding="unicode"))
+    assert problems and all("/workbook" in p for p in problems), problems
+    assert not any("xxnotanumberxx" in p for p in problems)
+
+
+def test_the_data_source_is_valid_as_a_workbooks_data_source():
+    assert build.validate_source(build.datasource_xml(SPEC, CONNECTION)) == []
+
+
+def test_formulas_use_the_parameters_and_the_names_of_decision_2():
+    root = ET.fromstring(build.workbook_xml(SPEC, LAYOUT, _site()))
+    proxy = next(d for d in root.iter("datasource") if d.get("caption") == SOURCE)
+    formulas = {
+        c.get("caption"): c.find("calculation").get("formula")
+        for c in proxy.iter("column")
+        if c.find("calculation") is not None
+    }
+    assert len(formulas) == len(SPEC["workbook"]["calculated_fields"])
+    assert "[Parameters].[date_from]" in formulas["date range (month)"]
+    assert "[site_id (mart_fct_employee_day)]" in formulas["Absence rate (weekly)"]
+    assert re.search(r"(?<!\]\.)\[date_from\]", "".join(formulas.values())) is None
