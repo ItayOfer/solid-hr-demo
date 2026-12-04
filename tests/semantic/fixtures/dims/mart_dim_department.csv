@@ -1,0 +1,5 @@
+department_id,department_name,site_id
+ai_automation,AI and Automation,head_office
+customer_support,Customer support,support
+north_picking,North picking and packing,north
+south_picking,South picking and packing,south
