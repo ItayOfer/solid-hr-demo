@@ -5,7 +5,8 @@
 -- The manager is the one in the "before" assignment, and for a hire the first one.
 -- site_id and department_id are after the event, or for an exit the ones the person left.
 -- pay_change_pct is (new - old) / old on yearly base pay, rounded half away from zero to 4
--- decimals by the cast.
+-- decimals by the cast. tenure_months counts whole months as mart_fct_employee_month does: a
+-- month counts when the event day is on or after the hire day, or is its month's last day.
 with events as (
     select
         l.*,
@@ -60,7 +61,12 @@ select
     cast(
         greatest(
             datediff(month, ev.hire_date, ev.event_date)
-            - iff(day(ev.event_date) < day(ev.hire_date), 1, 0),
+            - iff(
+                day(ev.event_date) < day(ev.hire_date)
+                and ev.event_date <> last_day(ev.event_date, 'month'),
+                1,
+                0
+            ),
             0
         ) as integer
     ) as tenure_months
