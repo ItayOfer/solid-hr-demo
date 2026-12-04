@@ -988,3 +988,29 @@ def test_planner_year_sits_below_the_months_before() -> None:
         average = sum(before) / len(before)
         high = [(m, round(v, 2)) for m, v in year if v >= average]
         assert not high, f"{site}: planner months at or above {average:.2f}: {high}"
+
+
+def test_seniority_mix_holds_steady() -> None:
+    """#63 review: the share of each pay basis above job level 1, on 1 January 2023 to 2026,
+    stays within 4 points of January 2023's (the history before 2023 and the hires after it
+    follow the same rules)."""
+    for basis in ("hourly", "salaried"):
+        shares = [
+            float(
+                value(
+                    f"""
+                    select avg(case when j.job_level > 1 then 1.0 else 0.0 end)
+                    from core_assignments as a
+                    join core_jobs as j using (job_id)
+                    join core_employees as e using (employee_id)
+                    where j.pay_basis = '{basis}'
+                        and date '{year}-01-01' between a.valid_from_date
+                            and coalesce(a.valid_to_date, date '2026-11-30')
+                        and date '{year}-01-01' between e.hire_date
+                            and coalesce(e.exit_date, date '2026-11-30')
+                    """
+                )
+            )
+            for year in range(2023, 2027)
+        ]
+        assert all(abs(s - shares[0]) <= 0.04 for s in shares), (basis, shares)
