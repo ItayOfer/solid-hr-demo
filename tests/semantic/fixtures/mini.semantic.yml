@@ -67,8 +67,8 @@ tables:
       - {name: department_id, type: VARCHAR, description: The department., privacy: none}
       - {name: month_start_date, type: DATE, description: First day of the month., privacy: none}
       - {name: site_id, type: VARCHAR, description: Site the department works at., privacy: none}
-      - {name: budget_usd, type: "NUMBER(12,2)", description: Planned pay budget for the month, in US dollars., privacy: none}
-      - {name: pay_cost_usd, type: "NUMBER(12,2)", description: What the department's people cost in pay this month, in US dollars., privacy: none}
+      - {name: budget_usd, type: "NUMBER(12,2)", description: "Planned pay budget for the month, in US dollars.", privacy: none}
+      - {name: pay_cost_usd, type: "NUMBER(12,2)", description: "What the department's people cost in pay this month, in US dollars.", privacy: none}
 
   - name: mart_fct_employee_day
     layer: mart
@@ -122,8 +122,8 @@ tables:
       - {name: lifecycle_event_id, type: INTEGER, description: The event., privacy: none}
       - {name: employee_id, type: INTEGER, description: Who the event happened to., privacy: none}
       - {name: event_date, type: DATE, description: Date the change took effect., privacy: none}
-      - {name: event_type, type: VARCHAR, description: hire, promotion, transfer, salary_adjustment or exit., privacy: none}
-      - {name: is_voluntary_exit, type: BOOLEAN, description: For an exit, true when the person resigned., privacy: none}
+      - {name: event_type, type: VARCHAR, description: "hire, promotion, transfer, salary_adjustment or exit.", privacy: none}
+      - {name: is_voluntary_exit, type: BOOLEAN, description: "For an exit, true when the person resigned.", privacy: none}
       - {name: site_id, type: VARCHAR, description: The person's site after the event., privacy: none}
       - {name: department_id, type: VARCHAR, description: The person's department after the event., privacy: none}
       - {name: from_department_id, type: VARCHAR, description: Department just before the event., privacy: none}

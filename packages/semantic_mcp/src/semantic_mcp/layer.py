@@ -20,7 +20,7 @@ from typing import Any, Literal
 
 import sqlglot
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlglot import exp
 
 Privacy = Literal["none", "personal", "contact", "pay"]
@@ -41,19 +41,6 @@ class LayerError(ValueError):
 
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True, frozen=True)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _drop_empty_unknown_keys(cls, data: Any) -> Any:
-        """Ignore an unknown key with no value. In a YAML flow mapping, an unquoted comma in a
-        description (`{description: For the month, in dollars., ...}`) makes the rest of the
-        text a key with no value; a misspelt field that has a value is still refused."""
-        if not isinstance(data, dict):
-            return data
-        known = {name for name in cls.model_fields} | {
-            f.alias for f in cls.model_fields.values() if f.alias
-        }
-        return {k: v for k, v in data.items() if k in known or v is not None}
 
 
 class Calendar(_Model):

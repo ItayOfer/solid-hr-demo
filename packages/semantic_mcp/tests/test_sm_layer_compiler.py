@@ -241,6 +241,15 @@ def test_load_errors_name_the_item(tmp_path):
     next(m for m in data["metrics"] if m["id"] == "headcount")["expresion"] = "count(*)"
     with pytest.raises(layer.LayerError, match="expresion"):
         layer.from_data(data)
+    # An unknown key is refused even with no value: an unquoted comma in a flow mapping makes one.
+    data = mini_data()
+    table = next(t for t in data["tables"] if t["name"] == "mart_fct_department_month")
+    table["columns"][3]["in US dollars."] = None
+    with pytest.raises(
+        layer.LayerError,
+        match=r"tables\[mart_fct_department_month\]\.columns\[budget_usd\]\.in US dollars\.",
+    ):
+        layer.from_data(data)
 
 
 def test_dump_is_canonical_whatever_the_input_order():
