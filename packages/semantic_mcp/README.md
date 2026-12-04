@@ -17,10 +17,10 @@ This repository's own use is in `semantic/`, run through `make semantic-inputs`,
 
 The package is installed only inside this repository's workspace, so how you run the command depends on where you are:
 
-- **Inside this repository:** `semantic-mcp …`.
-- **In a folder of your own:** `uvx --from <clone>/packages/semantic_mcp semantic-mcp …`, with `<clone>` the full path of this repository's clone. Or add the package to your own uv project with `uv add <clone>/packages/semantic_mcp`, then use `semantic-mcp …` there.
+- **Inside this repository:** `uv run semantic-mcp …`.
+- **In a folder of your own:** `uvx --from <clone>/packages/semantic_mcp semantic-mcp …`, with `<clone>` the full path of this repository's clone. Or add the package to your own uv project with `uv add <clone>/packages/semantic_mcp`, then use `uv run semantic-mcp …` there.
 
-The commands below are written as `semantic-mcp …`; put the prefix for your case in front. Run them from the folder that holds your settings folder. `semantic-mcp <command> --help` lists each command's options. The steps are introspect, build, correct, certify and serve.
+The commands below are shown without the `uv run` or `uvx --from …` prefix: put the one for your case in front of each. Run them from the folder that holds your settings folder. `semantic-mcp <command> --help` lists each command's options. The steps are introspect, build, correct, certify and serve.
 
 ### 0. Settings
 
