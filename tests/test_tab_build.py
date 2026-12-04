@@ -388,6 +388,58 @@ def test_metadata_records_are_numbered_across_tables():
         assert maps[record.findtext("local-name")] == f"{parent}.[{remote}]"
 
 
+def test_the_connection_lists_tables_in_tableaus_tree_order():
+    """Tableau pairs the connection's tables with the logical tables by position, walking the
+    tree from the root, depth first, children alphabetically (5 December 2026: in the spec's
+    order, three facts' columns landed in the wrong extract tables)."""
+    walk = [
+        "MART_DIM_DEPARTMENT",
+        "MART_FCT_DEPARTMENT_MONTH",
+        "MART_FCT_EMPLOYEE_DAY",
+        "MART_DIM_DATE",
+        "MART_FCT_EMPLOYEE_MONTH",
+    ]
+    assert [t.upper() for t in build.tree_order(SPEC)] == walk
+    root = ET.fromstring(build.datasource_xml(SPEC, CONNECTION))
+    collection = root.find("connection/relation")
+    assert collection.get("type") == "collection"
+    assert [r.get("name") for r in collection.findall("relation")] == walk
+    parents = []
+    for record in root.findall("connection/metadata-records/metadata-record"):
+        parent = record.findtext("parent-name").strip("[]")
+        if parent not in parents:
+            parents.append(parent)
+    assert parents == walk
+    # the field names still follow the spec's data-source order (decision 2)
+    assert build.table_order(SPEC)[1] == "mart_fct_employee_month"
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_publish_source_keeps_an_extracted_source_unless_told(pager, tmp_path, replace):
+    server = FakeServer(projects=[_project()], sources=[_source(extract=True)])
+    lines: list[str] = []
+    code = build.run(
+        "publish-source",
+        tableau=lambda: _fake_tableau(server),
+        snowflake=lambda: dict(CONNECTION),
+        out=lines.append,
+        folder=tmp_path,
+        post=_post,
+        replace=replace,
+    )
+    published = [c for c in server.calls if c[:2] == ("datasources", "publish")]
+    if replace:
+        assert code == 0 and len(published) == 1, lines
+    else:
+        assert code == 1 and not server.calls, lines
+        assert len(lines) == 1 and "N9" in lines[0] and "wipes the embedded credential" in lines[0]
+
+
+def test_replace_source_goes_with_publish_source_only():
+    with pytest.raises(SystemExit):
+        build.main(["--extract", "--replace-source"])
+
+
 def test_field_names_follow_decision_2():
     model = build.model(SPEC)
     names = [c.name for c in model.columns]

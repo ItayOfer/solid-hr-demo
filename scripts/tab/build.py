@@ -206,6 +206,26 @@ def table_order(spec: dict[str, Any]) -> list[str]:
     return order
 
 
+def tree_order(spec: dict[str, Any]) -> list[str]:
+    """The order Tableau walks the relationship tree in: from the root, depth first, each
+    table's children alphabetically. Tableau pairs the tables of the data source's connection
+    with its logical tables in this order, by position, when it makes the extract, so the
+    connection lists them in it (5 December 2026; Tableau's own files do the same)."""
+    children: dict[str, list[str]] = {}
+    for rel in spec["data_source"]["relationships"]:
+        parent, child = rel["parent"].split(".")[0], rel["child"].split(".")[0]
+        children.setdefault(parent, []).append(child)
+    order: list[str] = []
+
+    def walk(table: str) -> None:
+        order.append(table)
+        for child in sorted(children.get(table, []), key=str.upper):
+            walk(child)
+
+    walk(spec["data_source"]["root"])
+    return order
+
+
 def _schema_tables() -> dict[str, dict[str, Any]]:
     schema = yaml.safe_load(SCHEMA.read_text())
     return {t["name"]: t for t in schema["tables"]}
@@ -345,8 +365,9 @@ def datasource_xml(spec: dict[str, Any], connection: dict[str, Any]) -> str:
             "warehouse": str(connection["warehouse"]),
         },
     )
+    walk = tree_order(spec)  # the connection lists the tables in Tableau's own order
     collection = _el(federated, "relation", {"type": "collection"})
-    for table in m.tables:
+    for table in walk:
         _el(collection, "relation", _relation(table, named))
     cols = _el(federated, "cols")
     for column in sorted(m.columns, key=lambda c: c.name):
@@ -359,10 +380,9 @@ def datasource_xml(spec: dict[str, Any], connection: dict[str, Any]) -> str:
             },
         )
     records = _el(federated, "metadata-records")
-    # Ordinals run on across the tables, as in Tableau's own files. Restarting them per table
-    # made Tableau Cloud pair the tables with the wrong logical tables when it made the extract
-    # (5 December 2026): a field of one fact was read from another.
-    for ordinal, column in enumerate(m.columns, start=1):
+    # In the same order, and numbered on across the tables, as in Tableau's own files.
+    in_walk = sorted(m.columns, key=lambda c: (walk.index(c.table), c.ordinal))
+    for ordinal, column in enumerate(in_walk, start=1):
         _metadata(records, column, ordinal, f"[{column.table.upper()}]")
     _el(root, "aliases", {"enabled": "yes"})
     for column in sorted(m.columns, key=lambda c: c.name):
@@ -384,7 +404,7 @@ def datasource_xml(spec: dict[str, Any], connection: dict[str, Any]) -> str:
     )
     graph = _el(root, "object-graph")
     objects = _el(graph, "objects")
-    for table in m.tables:
+    for table in sorted(m.tables, key=_object_id):  # Tableau lists them by id
         obj = _el(objects, "object", {"caption": table.upper(), "id": _object_id(table)})
         props = _el(obj, "properties", {"context": ""})
         _el(props, "relation", _relation(table, named))
@@ -1376,6 +1396,7 @@ class Run:
     work: Path
     hide: Hidden
     out: Callable[[str], None]
+    replace: bool = False
 
     def files(self) -> tuple[str, str]:
         published = self.guard.find_source()
@@ -1396,7 +1417,18 @@ def _dry_run(r: Run) -> int:
     return 0 if ok else 1
 
 
+REPLACING = (
+    "not published: {name!r} is on the site with an extract. Replacing it wipes the embedded"
+    " credential and the extract, and Itay must embed his token again (N9). To replace it"
+    " anyway: make tableau-build ARGS='--publish-source --replace-source'"
+)
+
+
 def _publish_source(r: Run) -> int:
+    published = r.guard.find_source()
+    if published is not None and published.has_extracts and not r.replace:
+        r.out(REPLACING.format(name=r.spec["data_source"]["name"]))
+        return 1
     source, book = r.files()
     if not _offline(r.spec, source, book, r.out):
         r.out("not published: the generated files fail offline")
@@ -1457,10 +1489,12 @@ def run(
     out: Callable[[str], None] = print,
     folder: Path | None = None,
     post: Callable[..., Any] | None = None,
+    replace: bool = False,
 ) -> int:
     """One `make tableau-build` action. `tableau` opens a signed-in server (a context manager
     giving (server, settings)); `snowflake` reads the connection's four fields; `post` sends the
-    validate-only request (`requests.post` unless a test gives a fake)."""
+    validate-only request (`requests.post` unless a test gives a fake); `replace` lets
+    `publish-source` overwrite a data source that already has an extract."""
     from tab import settings
 
     spec = yaml.safe_load(WORKBOOK.read_text())
@@ -1473,7 +1507,7 @@ def run(
                 secrets = [signed.server_url, signed.site, signed.token_name, signed.token_secret]
                 hide = Hidden([*connection.values(), *secrets, getattr(server, "auth_token", "")])
                 guard = Guard(server, spec, post)
-                r = Run(spec, layout, guard, signed, connection, Path(tmp), hide, out)
+                r = Run(spec, layout, guard, signed, connection, Path(tmp), hide, out, replace)
                 return ACTIONS[action](r)
         except (settings.MissingSetting, settings.SignInFailed) as exc:
             out(f"cannot run: {exc}")
@@ -1498,9 +1532,18 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     for flag in ("--dry-run", "--publish-source", "--extract", "--publish-workbook"):
         group.add_argument(flag, action="store_true")
+    parser.add_argument(
+        "--replace-source",
+        action="store_true",
+        help="with --publish-source: overwrite the data source even if it has an extract "
+        "(wipes the embedded credential; Itay must embed it again, N9)",
+    )
     args = parser.parse_args(argv)
-    action = next(k for k, v in vars(args).items() if v).replace("_", "-")
-    return run(action, tableau=_signed_in, snowflake=read_connection)
+    if args.replace_source and not args.publish_source:
+        parser.error("--replace-source goes with --publish-source only")
+    flags = {k: v for k, v in vars(args).items() if k != "replace_source"}
+    action = next(k for k, v in flags.items() if v).replace("_", "-")
+    return run(action, tableau=_signed_in, snowflake=read_connection, replace=args.replace_source)
 
 
 if __name__ == "__main__":
