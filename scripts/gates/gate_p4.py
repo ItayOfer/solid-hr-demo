@@ -2,13 +2,13 @@
 
 The report is docs/phases/P4-gate.md.
 
-The 17 rows other than T1.9 run in task order. T4.3 and T4.4 rewrite the committed parity export and
+The 19 rows other than T1.9 run in task order. T4.3 and T4.4 rewrite the committed parity export and
 screenshots from the live workbook. Each first requires its folder to be clean (so a gate run never
 wipes work in progress) and fails without running if it isn't; T4.3 then checks that the export is
 reproduced exactly; afterwards both folders are restored as committed, untracked files included, so
 the tree is never left dirty. Then the report is written, T1.9 scans everything (that fresh report
 included) for account identifiers, the report is rewritten with T1.9's result, and the gate exits 1
-if any of the 18 rows failed. Hand checks (G8) are listed, not run.
+if any of the 20 rows failed. Hand checks (G8) are listed, not run.
 
 Usage: make gate-p4
 """
@@ -38,6 +38,7 @@ from sfconn import ROOT  # noqa: E402
 
 REPORT = ROOT / "docs" / "phases" / "P4-gate.md"
 ADR014 = "docs/decisions/ADR-014-tableau-data-model.md"
+ADR015 = "docs/decisions/ADR-015-tableau-built-by-script.md"
 EXPORT = "tableau/parity/export"
 SCREENSHOTS = "tableau/screenshots"
 PNGS = [f"{SCREENSHOTS}/attendance_anomalies.png", f"{SCREENSHOTS}/retention_risk.png"]
@@ -116,8 +117,13 @@ def marks_removed() -> tuple[bool, str]:
 def decision_record() -> tuple[bool, str]:
     accepted = sh(f"grep -c '\\*\\*Status:\\*\\* Accepted' {ADR014}").out.strip()
     pending = sh(f"grep -c '_Filled at G8' {ADR014}").out.strip()
-    ok = accepted == "1" and pending == "0"
-    return ok, f"ADR-014 accepted lines: {accepted}; result still to fill: {pending}"
+    accepted15 = sh(f"grep -c '\\*\\*Status:\\*\\* Accepted' {ADR015}").out.strip()
+    pending15 = sh(f"grep -c '_Filled in T3' {ADR015}").out.strip()
+    ok = accepted == "1" and pending == "0" and accepted15 == "1" and pending15 == "0"
+    return ok, (
+        f"ADR-014 accepted lines: {accepted}; result still to fill: {pending}. "
+        f"ADR-015 accepted lines: {accepted15}; result still to fill: {pending15}"
+    )
 
 
 def first_run_shown() -> tuple[bool, str]:
@@ -195,8 +201,8 @@ ROWS = [
     ),
     Row(
         "T1.5",
-        "ADR-014 accepted, its result recorded",
-        f"grep -c '\\*\\*Status:\\*\\* Accepted' {ADR014}; grep -c '_Filled at G8' {ADR014}",
+        "ADR-014 and ADR-015 accepted, their results recorded",
+        f"grep -c '\\*\\*Status:\\*\\* Accepted' {ADR014} {ADR015}; grep -c '_Filled …' (both)",
         decision_record,
     ),
     Row(
@@ -231,6 +237,13 @@ ROWS = [
         12,
     ),
     merged_row("T2.2", "feat/p4-t2-guide"),
+    pytest_row(
+        "T3.4",
+        "ADR-015: the generated workbook is valid and passes the 14 checks before it is published",
+        "tests/tableau/test_p4_build.py",
+        5,
+    ),
+    merged_row("T3.5", "feat/p4-t3-build"),
     pytest_row(
         "T4.1",
         "the 14 checks, the parity comparison and the sign-in settings, on fakes",

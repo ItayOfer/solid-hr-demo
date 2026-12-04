@@ -1,6 +1,6 @@
 # ADR-014 Tableau: one extract, one workbook, filters that keep the glossary exact
 
-- **Status:** Accepted (Itay's go, 4 December 2026; result recorded at G8)
+- **Status:** Accepted (Itay's go, 4 December 2026; result recorded at G8). Amended by [ADR-015](ADR-015-tableau-built-by-script.md): the build is by script, not by hand.
 - **Date:** 2026-12-04
 - **Decided by:** Itay
 - **Serves:** A2.1, A2.2, A2.3; groundwork for A3.2 (the agent and the dashboards give the same number)
