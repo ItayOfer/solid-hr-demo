@@ -5,6 +5,7 @@ The contract, beyond the format:
 - `semantic/inputs/warehouse.json` has `tables: [{name, comment, columns: [{name, comment, …}]}]`
   (with whatever else introspection records); `semantic/inputs/dbt.json` holds the manifest's
   models, descriptions, columns, tests and lineage.
+- A metric that reads a pay column has the built-in filter `<column> is not null` for each one.
 - `semantic_mcp.build.main(argv)` with `--config PATH` (default `semantic/build.yml`), `--check`,
   `--no-corrections`, `--corrections PATH` and `--out DIR` returns 0 on success and 1 on a stale
   correction or, with `--check`, when `hr.semantic.yml` or `review.md` would change.
@@ -216,6 +217,32 @@ def test_layer_privacy():
                 target = tuple(via["attribute"].split("."))
                 assert target not in protected, (d["id"], target)
             assert (table, via["column"]) not in protected, (d["id"], table, via["column"])
+    # A pay metric leaves out rows with no pay value, so its group counts only people whose pay
+    # is in the number (semantic/README.md, "Privacy").
+    import sqlglot
+    from sqlglot import exp
+
+    pay = {
+        (t, c)
+        for t, c in protected
+        if any(
+            col["name"] == c and col["privacy"] == "pay"
+            for table in data["tables"]
+            if table["name"] == t
+            for col in table["columns"]
+        )
+    }
+    for m in data["metrics"]:
+        parts = [m.get(k) for k in ("expression", "numerator", "denominator") if m.get(k)]
+        read = {
+            col.name.lower()
+            for part in parts
+            for col in sqlglot.parse_one(part, read="snowflake").find_all(exp.Column)
+        }
+        filters = {" ".join(f.lower().split()) for f in m.get("filters") or []}
+        for column in sorted(read):
+            if (m["table"], column) in pay:
+                assert f"{column} is not null" in filters, (m["id"], column)
 
 
 def test_draft_flags_every_difference_from_oracle(tmp_path):

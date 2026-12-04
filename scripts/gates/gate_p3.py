@@ -132,7 +132,14 @@ def restore_semantic() -> str:
     return f"untracked files removed from semantic/: {untracked or 'none'}"
 
 
+def semantic_dirty() -> str:
+    """Uncommitted or untracked files in semantic/: a row that rewrites it refuses to run then."""
+    return sh("git status --porcelain -- semantic").out.strip()
+
+
 def inputs_reproduced() -> tuple[bool, str]:
+    if dirty := semantic_dirty():
+        return False, f"semantic/ has uncommitted work; commit or stash it first:\n{dirty}"
     r = sh("make -s semantic-inputs < /dev/null", timeout=LONG)
     status = sh("git status --porcelain -- semantic/inputs").out.strip()
     changed = len(status.splitlines()) if status else 0
@@ -164,6 +171,8 @@ def certified() -> tuple[bool, str]:
 
 
 def tableau_reproduced() -> tuple[bool, str]:
+    if dirty := semantic_dirty():
+        return False, f"semantic/ has uncommitted work; commit or stash it first:\n{dirty}"
     ok, evidence = last_line_n_of_n("semantic-tableau", "fields")()
     status = sh("git status --porcelain -- semantic").out.strip()
     changed = len(status.splitlines()) if status else 0

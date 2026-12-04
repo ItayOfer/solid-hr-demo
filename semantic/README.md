@@ -69,8 +69,9 @@ Each join is `{from: <table>.<column>, to: <table>.<column>}`: many rows to one,
 | `via` | One path per fact table that has the dimension: either `{column: <fact column>}`, or `{column: <fact column>, attribute: <dim table>.<column>}`, reached through the join from that fact column. |
 | `values` | For a category with 50 values or fewer: `[{value, label}]`, the labels from the dimension table (`south` → "South fulfilment centre"). |
 
-A dimension's path never ends at a `personal`, `contact` or `pay` column.
 | `sources` | Optional: `{tableau: [...]}`, the Tableau calculated fields mapped to it (a band, for example). |
+
+A dimension's path never ends at a `personal`, `contact` or `pay` column.
 
 ### `metrics[]`
 
