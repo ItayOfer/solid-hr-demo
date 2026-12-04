@@ -6,21 +6,23 @@ CHART_NOTES = (
     (
         "r1_headcount_hires_exits.png",
         "R1",
-        "Headcount by site, with hires and exits per month. Should show about 830 people in "
-        "January 2023 growing to about 900, a flat-to-growing South and North, and support "
-        "shrinking from 2025. Exits spike in January and February 2025.",
+        "Headcount by site, with hires and exits per month. Should show 830 people in "
+        "January 2023 growing to about 895 by November 2026, North and South creeping up, and "
+        "support shrinking from late 2024. Exits spike in January and February 2025.",
     ),
     (
         "r1_voluntary_turnover.png",
         "R1",
         "Voluntary turnover by site, and for employee 4012's direct reports. Should show South "
-        "at about 8% in January 2025 against about 2.5% elsewhere, and 4012's team far higher.",
+        "at about 8% in January 2025 against 3.7% at North and under 3% elsewhere, and 4012's "
+        "team at about 20%.",
     ),
     (
         "r2_headcount_by_department.png",
         "R2",
         "Headcount of each department. Should show the AI and Automation team appearing in May "
-        "2024 and growing to about 25, and customer support falling from about 110 to about 60.",
+        "2024 (3 people) and growing to 24 by November 2026, and customer support holding at "
+        "about 112 until early 2025, then falling to 60.",
     ),
     (
         "r2_span_of_control.png",
@@ -32,9 +34,11 @@ CHART_NOTES = (
         "r3_overtime_by_site.png",
         "R3",
         "Average weekly overtime per hourly worker at North and South. Should show equal peaks "
-        "of about 8 in November and December 2023; in 2024 North's peak falls to about 4.5 after "
-        "the planner (1 July) while South's rises to about 9.5; South settles after its planner "
-        "(2 June 2025).",
+        "of 7.5 over November and December 2023. North's everyday level drops from about 4.0 "
+        "(January to June 2024) to about 3.5 (July to October) after its planner (1 July 2024), "
+        "and its 2024 peak is 4.5, while South's peak rises to 9.4. South's everyday level "
+        "drops from about 4.2 (January to May 2025) to about 3.6 (June to October) after its "
+        "planner (2 June 2025).",
     ),
     (
         "r3_south_missing_clock_outs.png",
@@ -57,8 +61,8 @@ CHART_NOTES = (
     (
         "r5_raises_by_event_type.png",
         "R5",
-        "Pay change by event type. Should show yearly salary adjustments near 3.8%, "
-        "promotions near 11%, and transfers into the AI team near 12%.",
+        "Pay change by event type. Should show yearly salary adjustments averaging 3.7%, "
+        "promotions 10.8%, and transfers into the AI team 12.3%.",
     ),
 )
 
@@ -77,10 +81,15 @@ invented ones (emails end in `.example`, phone numbers use the 555 range).
 
 Reading notes:
 
+- Chronic overtime: some hourly workers, mostly at South, work overtime every week for a long
+  time. The longest streak is 131 weeks. It is planted (the story's cost beat), not an error.
 - A month's opening headcount need not equal the previous month's closing headcount: exits on
   a month's last day, and hires on the 1st, fall between them by the spec's definitions.
-- Some South hourly workers have chronic overtime: the longest streak is 131 weeks. That is part
-  of the data, not an error.
+- Leave is counted in weekdays. A shift on a weekend inside a sick spell stays off the
+  roster and is not counted as leave, so a long sick spell can sit beside a few weekend shifts
+  that were dropped.
+- In the lifecycle table the manager on a transfer row is the one before the move (the new
+  manager appears from the next event). The department and site are the new ones.
 - `worked_hours` is NULL on a day with a missing clock-out, and 0 on leave days with no punches.
 - `mart_fct_employee_day` has rows only on shift, punch or leave days; head-office staff
   appear only on leave days.

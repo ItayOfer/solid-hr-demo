@@ -133,24 +133,47 @@ limit 1
 """
 
 NORTH_PLANNER_SQL = """
-select employee_id
-from (
-  select employee_id, count(*) as months,
-    sum(case when month_start_date between date '2023-11-01' and date '2023-12-01'
-        then overtime_hours end)
-      / (sum(case when month_start_date between date '2023-11-01' and date '2023-12-01'
-        then employed_days end) / 7.0) as peak_2023,
-    sum(case when month_start_date between date '2024-11-01' and date '2024-12-01'
-        then overtime_hours end)
-      / (sum(case when month_start_date between date '2024-11-01' and date '2024-12-01'
-        then employed_days end) / 7.0) as peak_2024
+with periods(period, from_month, to_month) as (
+  select column1, column2, column3 from values
+    ('peak 2023', date '2023-11-01', date '2023-12-01'),
+    ('before 2024', date '2024-01-01', date '2024-06-01'),
+    ('after 2024', date '2024-08-01', date '2024-10-01'),
+    ('peak 2024', date '2024-11-01', date '2024-12-01')
+),
+north as (
+  select p.period,
+    sum(m.overtime_hours) / (sum(m.employed_days) / 7.0) as north_average
+  from periods as p
+  join mart_fct_employee_month as m
+    on m.month_start_date between p.from_month and p.to_month
+    and m.site_id = 'north' and m.pay_basis = 'hourly'
+  group by p.period
+),
+workers as (
+  select employee_id
   from mart_fct_employee_month
   where site_id = 'north' and pay_basis = 'hourly'
     and month_start_date between date '2023-01-01' and date '2025-12-01'
   group by employee_id
-) as north_workers
-where months = 36
-order by abs(peak_2023 - 7.5) + abs(peak_2024 - 4.5), employee_id
+  having count(*) = 36
+),
+person as (
+  select m.employee_id, p.period,
+    sum(m.overtime_hours) / (sum(m.employed_days) / 7.0) as person_average
+  from workers as w
+  join mart_fct_employee_month as m on m.employee_id = w.employee_id
+  join periods as p on m.month_start_date between p.from_month and p.to_month
+  group by m.employee_id, p.period
+)
+select person.employee_id
+from person
+join north on north.period = person.period
+group by person.employee_id
+having max(case when person.period = 'after 2024' then person.person_average end)
+         < max(case when person.period = 'before 2024' then person.person_average end)
+   and max(case when person.period = 'peak 2024' then person.person_average end)
+         < max(case when person.period = 'peak 2023' then person.person_average end)
+order by sum(abs(person.person_average - north.north_average)), person.employee_id
 limit 1
 """
 
@@ -499,12 +522,15 @@ def histories(cur: Any) -> dict[str, str]:
             "A North hourly worker before and after the AI shift planner",
             worker,
             "An hourly worker at North in every month from January 2023 to December 2025 (36 "
-            "months). Among them, the one whose November-December overtime peaks are closest to "
-            "North's (7.5 hours a week in 2023, 4.5 in 2024), so the person is typical of the "
-            "site; ties go to the lower employee_id.",
-            "This is the split beat: North's peak overtime falls after the planner goes live on "
-            "1 July 2024. For this person the November-December peak should be lower in 2024 "
-            "than in 2023, as it is for North overall.",
+            "months). Among them, the one whose weekly overtime is closest to North's hourly "
+            "average in four periods (the November-December peaks of 2023 and 2024, January to "
+            "June 2024, and August to October 2024), among those whose overtime fell after the "
+            "planner both in ordinary months and in the peak, as North's did; ties go to the "
+            "lower employee_id.",
+            "This is the split beat: after the planner goes live on 1 July 2024 North's overtime "
+            "falls, in ordinary months and most in the November-December peak. For this person "
+            "the table below should show lower overtime after 1 July 2024 than before, as it "
+            "does for North overall.",
             NORTH_PLANNER_SQL,
             north_extras(worker),
             (dt.date(2024, 6, 24), dt.date(2024, 7, 7)),

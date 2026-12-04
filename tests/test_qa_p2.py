@@ -109,7 +109,7 @@ def test_ai_move_and_north_queries_follow_the_criteria() -> None:
     assert "to_department_id = 'ai_automation'" in p2_lib.AI_MOVE_SQL
     assert "pay_change_pct > 0" in p2_lib.AI_MOVE_SQL
     assert "site_id = 'north' and pay_basis = 'hourly'" in p2_lib.NORTH_PLANNER_SQL
-    assert "months = 36" in p2_lib.NORTH_PLANNER_SQL
+    assert "having count(*) = 36" in p2_lib.NORTH_PLANNER_SQL
 
 
 def test_pick_employee_takes_the_first_row_or_stops() -> None:
