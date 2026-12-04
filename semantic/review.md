@@ -1,0 +1,912 @@
+# Review: the semantic layer `parcelo_hr`
+
+Written by `make semantic-build` from `semantic/inputs/`, the glossary and the vocabulary packs; never edited by hand. Correct the draft in `semantic/corrections.yml` (each correction with its reason) and certify with `make certify` (semantic/README.md).
+
+- Metrics: 42 (23 from the glossary, 19 suggested by the warehouse)
+- Metrics with open flags: 24
+- Corrections applied: 0
+- Certified: 0 of 42
+- Dimensions: 27; tables: 27; joins: 42
+- Data through: 2026-11-30
+
+Fixture results compile each worked example with privacy off, on the glossary's hand-made data, as the glossary checks the computation. The server always compiles with privacy on.
+
+## Metrics
+
+### `exits`: Leavers
+
+- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** The number of people who left Parcelo in the period, whether they resigned or were let go.
+- **Computation:** `sum(case when is_exited_this_month then 1 else 0 end)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "exits", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 2.0000 against 2 expected: matches
+
+```sql
+SELECT
+  COALESCE(SUM(CASE WHEN is_exited_this_month THEN 1 ELSE 0 END), 0) AS value
+FROM mart_fct_employee_month
+WHERE
+  month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `exits`; dbt `mart_fct_employee_month`; columns is_exited_this_month, month_start_date
+
+### `headcount`: Headcount
+
+- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** The number of people employed on the last day of the month. For a period of several months, the last month's number.
+- **Computation:** `count(*)`
+- **Snapshot:** the last period of each time bucket
+- **Always-on filters:** `is_active_at_month_end`
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "headcount", "time_from": "2025-02-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 7.0000 against 7 expected: matches
+
+```sql
+SELECT
+  COALESCE(COUNT(*), 0) AS value
+FROM mart_fct_employee_month
+WHERE
+  is_active_at_month_end AND month_start_date = CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `headcount`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, month_start_date
+
+### `hires`: Hires
+
+- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** The number of people who joined Parcelo in the period.
+- **Computation:** `sum(case when is_hired_this_month then 1 else 0 end)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "hires", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 1.0000 against 1 expected: matches
+
+```sql
+SELECT
+  COALESCE(SUM(CASE WHEN is_hired_this_month THEN 1 ELSE 0 END), 0) AS value
+FROM mart_fct_employee_month
+WHERE
+  month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `hires`; dbt `mart_fct_employee_month`; columns is_hired_this_month, month_start_date
+
+### `involuntary_turnover_rate`: Involuntary turnover rate (monthly)
+
+- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Of the people we had in an average month, the share who were let go that month (layoffs and dismissals). Over several months it is one ratio, as for voluntary turnover.
+- **Computation:** `sum(case when is_voluntary_exit = false then 1 else 0 end)` ÷ `(sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "involuntary_turnover_rate", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 0.0690 against 0.069 expected: matches
+
+```sql
+SELECT
+  SUM(CASE WHEN is_voluntary_exit = FALSE THEN 1 ELSE 0 END) / NULLIF(
+    (
+      SUM(CASE WHEN is_active_at_month_start THEN 1 ELSE 0 END) + SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END)
+    ) / 2.0,
+    0
+  ) AS value,
+  SUM(CASE WHEN is_voluntary_exit = FALSE THEN 1 ELSE 0 END) AS numerator,
+  (
+    SUM(CASE WHEN is_active_at_month_start THEN 1 ELSE 0 END) + SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END)
+  ) / 2.0 AS denominator
+FROM mart_fct_employee_month
+WHERE
+  month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `involuntary_turnover_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_active_at_month_start, is_voluntary_exit, month_start_date
+
+### `turnover_rate`: Total turnover rate (monthly)
+
+- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Of the people we had in an average month, the share who left that month for any reason. Over several months it is one ratio, total leavers over total average headcount, as for voluntary turnover.
+- **Computation:** `sum(case when is_exited_this_month then 1 else 0 end)` ÷ `(sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "turnover_rate", "time_from": "2025-02-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 0.1429 against 0.1429 expected: matches
+
+```sql
+SELECT
+  SUM(CASE WHEN is_exited_this_month THEN 1 ELSE 0 END) / NULLIF(
+    (
+      SUM(CASE WHEN is_active_at_month_start THEN 1 ELSE 0 END) + SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END)
+    ) / 2.0,
+    0
+  ) AS value,
+  SUM(CASE WHEN is_exited_this_month THEN 1 ELSE 0 END) AS numerator,
+  (
+    SUM(CASE WHEN is_active_at_month_start THEN 1 ELSE 0 END) + SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END)
+  ) / 2.0 AS denominator
+FROM mart_fct_employee_month
+WHERE
+  month_start_date = CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `turnover_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_active_at_month_start, is_exited_this_month, month_start_date
+
+### `voluntary_turnover_rate`: Voluntary turnover rate (monthly)
+
+- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Of the people we had in an average month, the share who resigned that month. Over several months it is one ratio, total resignations over total average headcount, which weights busier months more; it equals the plain average of the monthly rates only when headcount is flat. Tableau must compute it as that one ratio.
+- **Computation:** `sum(case when is_voluntary_exit then 1 else 0 end)` ÷ `(sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "voluntary_turnover_rate", "time_from": "2025-01-01", "time_to": "2025-01-31", "filters": [{"dimension": "site", "op": "eq", "values": ["south"]}]}`
+- **On the glossary fixture:** 0.2857 against 0.2857 expected: matches
+
+```sql
+SELECT
+  SUM(CASE WHEN is_voluntary_exit THEN 1 ELSE 0 END) / NULLIF(
+    (
+      SUM(CASE WHEN is_active_at_month_start THEN 1 ELSE 0 END) + SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END)
+    ) / 2.0,
+    0
+  ) AS value,
+  SUM(CASE WHEN is_voluntary_exit THEN 1 ELSE 0 END) AS numerator,
+  (
+    SUM(CASE WHEN is_active_at_month_start THEN 1 ELSE 0 END) + SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END)
+  ) / 2.0 AS denominator
+FROM mart_fct_employee_month
+WHERE
+  site_id = 'south' AND month_start_date = CAST('2025-01-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `voluntary_turnover_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_active_at_month_start, is_voluntary_exit, month_start_date, site_id
+
+### `avg_span_of_control`: Average span of control
+
+- **Area** R2 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** How many people the average manager directly manages at the end of the month.
+- **Computation:** `count(*)` ÷ `count(distinct manager_employee_id)`
+- **Snapshot:** the last period of each time bucket
+- **Always-on filters:** `is_active_at_month_end`, `manager_employee_id is not null`
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "avg_span_of_control", "time_from": "2025-02-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 2.5000 against 2.5 expected: matches
+
+```sql
+SELECT
+  COUNT(*) / NULLIF(COUNT(DISTINCT manager_employee_id), 0) AS value,
+  COUNT(*) AS numerator,
+  COUNT(DISTINCT manager_employee_id) AS denominator
+FROM mart_fct_employee_month
+WHERE
+  is_active_at_month_end
+  AND NOT manager_employee_id IS NULL
+  AND month_start_date = CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:**
+  - Its definition counts at the end of the month but doesn't say what a period of several months gives; drafted as a snapshot (the last month's number).
+- **Sources:** glossary `avg_span_of_control`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, manager_employee_id, month_start_date
+
+### `budget_used_rate`: Budget used
+
+- **Area** R2 · **unit** percent · **origin** glossary · **table** `mart_fct_department_month` · **not certified**
+- **Definition:** The share of the planned pay budget that departments actually spent on pay. Above 100% means over budget.
+- **Computation:** `sum(pay_cost_usd)` ÷ `sum(budget_usd)`
+- **Always-on filters:** `budget_usd is not null`
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, department, parent_department_name, site, site_kind
+- **Worked example:** `{"metric": "budget_used_rate", "time_from": "2025-01-01", "time_to": "2025-01-31"}`
+- **On the glossary fixture:** 0.9575 against 0.9575 expected: matches
+
+```sql
+SELECT
+  SUM(pay_cost_usd) / NULLIF(SUM(budget_usd), 0) AS value,
+  SUM(pay_cost_usd) AS numerator,
+  SUM(budget_usd) AS denominator
+FROM mart_fct_department_month
+WHERE
+  NOT budget_usd IS NULL AND month_start_date = CAST('2025-01-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `budget_used_rate`; dbt `mart_fct_department_month`; columns budget_usd, month_start_date, pay_cost_usd
+
+### `pay_cost_usd`: Pay cost
+
+- **Area** R2 · **unit** usd · **origin** glossary · **table** `mart_fct_department_month` · **not certified**
+- **Definition:** What the people in a department cost in pay in the period, in US dollars, including overtime pay.
+- **Computation:** `sum(pay_cost_usd)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, department, parent_department_name, site, site_kind
+- **Worked example:** `{"metric": "pay_cost_usd", "time_from": "2025-01-01", "time_to": "2025-01-31"}`
+- **On the glossary fixture:** 76600.0000 against 76600 expected: matches
+
+```sql
+SELECT
+  SUM(pay_cost_usd) AS value
+FROM mart_fct_department_month
+WHERE
+  month_start_date = CAST('2025-01-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `pay_cost_usd`; dbt `mart_fct_department_month`; columns month_start_date, pay_cost_usd
+
+### `avg_weekly_overtime_hours`: Average weekly overtime per hourly worker
+
+- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** The overtime hours an average hourly worker puts in each week they are employed. Salaried staff log no overtime and are not part of it.
+- **Computation:** `sum(overtime_hours)` ÷ `sum(employed_days) / 7.0`
+- **Always-on filters:** `pay_basis = 'hourly'`
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "avg_weekly_overtime_hours", "time_from": "2025-01-01", "time_to": "2025-01-31", "filters": [{"dimension": "site", "op": "eq", "values": ["north"]}]}`
+- **On the glossary fixture:** 0.9032 against 0.9032 expected: matches
+
+```sql
+SELECT
+  SUM(overtime_hours) / NULLIF(SUM(employed_days) / 7.0, 0) AS value,
+  SUM(overtime_hours) AS numerator,
+  SUM(employed_days) / 7.0 AS denominator
+FROM mart_fct_employee_month
+WHERE
+  pay_basis = 'hourly'
+  AND site_id = 'north'
+  AND month_start_date = CAST('2025-01-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `avg_weekly_overtime_hours`; dbt `mart_fct_employee_month`; columns employed_days, month_start_date, overtime_hours, pay_basis, site_id
+
+### `double_punch_rate`: Double-punch rate
+
+- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** The share of clocked-in days with at least one repeated punch, a sign of a faulty clock or a mistake at the clock.
+- **Computation:** `sum(case when is_double_punch then 1 else 0 end)` ÷ `sum(case when punch_count > 0 then 1 else 0 end)`
+- **Always-on filters:** none
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Worked example:** `{"metric": "double_punch_rate"}`
+- **On the glossary fixture:** 0.0690 against 0.069 expected: matches
+
+```sql
+SELECT
+  SUM(CASE WHEN is_double_punch THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN punch_count > 0 THEN 1 ELSE 0 END), 0) AS value,
+  SUM(CASE WHEN is_double_punch THEN 1 ELSE 0 END) AS numerator,
+  SUM(CASE WHEN punch_count > 0 THEN 1 ELSE 0 END) AS denominator
+FROM mart_fct_employee_day
+```
+
+- **Flags:** none
+- **Sources:** glossary `double_punch_rate`; dbt `mart_fct_employee_day`; columns is_double_punch, punch_count, work_date
+
+### `late_arrival_rate`: Late-arrival rate
+
+- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** The share of scheduled shifts where the person clocked in more than 5 minutes after the shift's start.
+- **Computation:** `sum(case when is_late_arrival then 1 else 0 end)` ÷ `sum(case when is_scheduled and punch_count > 0 then 1 else 0 end)`
+- **Always-on filters:** none
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Worked example:** `{"metric": "late_arrival_rate"}`
+- **On the glossary fixture:** 0.1034 against 0.1034 expected: matches
+
+```sql
+SELECT
+  SUM(CASE WHEN is_late_arrival THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN is_scheduled AND punch_count > 0 THEN 1 ELSE 0 END), 0) AS value,
+  SUM(CASE WHEN is_late_arrival THEN 1 ELSE 0 END) AS numerator,
+  SUM(CASE WHEN is_scheduled AND punch_count > 0 THEN 1 ELSE 0 END) AS denominator
+FROM mart_fct_employee_day
+```
+
+- **Flags:** none
+- **Sources:** glossary `late_arrival_rate`; dbt `mart_fct_employee_day`; columns is_late_arrival, is_scheduled, punch_count, work_date
+
+### `missing_clock_out_rate`: Missing clock-out rate
+
+- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
+- **Computation:** `sum(case when is_missing_clock_out then 1 else 0 end)` ÷ `sum(case when punch_count > 0 then 1 else 0 end)`
+- **Always-on filters:** none
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Worked example:** `{"metric": "missing_clock_out_rate", "filters": [{"dimension": "site", "op": "eq", "values": ["south"]}]}`
+- **On the glossary fixture:** 0.1053 against 0.1053 expected: matches
+
+```sql
+SELECT
+  SUM(CASE WHEN is_missing_clock_out THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN punch_count > 0 THEN 1 ELSE 0 END), 0) AS value,
+  SUM(CASE WHEN is_missing_clock_out THEN 1 ELSE 0 END) AS numerator,
+  SUM(CASE WHEN punch_count > 0 THEN 1 ELSE 0 END) AS denominator
+FROM mart_fct_employee_day
+WHERE
+  site_id = 'south'
+```
+
+- **Flags:** none
+- **Sources:** glossary `missing_clock_out_rate`; dbt `mart_fct_employee_day`; columns is_missing_clock_out, punch_count, site_id, work_date
+
+### `overtime_hours`: Overtime hours
+
+- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Total hours worked beyond the scheduled shifts in the period.
+- **Computation:** `sum(overtime_hours)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "overtime_hours", "time_from": "2025-02-01", "time_to": "2025-02-28", "filters": [{"dimension": "site", "op": "eq", "values": ["south"]}]}`
+- **On the glossary fixture:** 20.0000 against 20 expected: matches
+
+```sql
+SELECT
+  SUM(overtime_hours) AS value
+FROM mart_fct_employee_month
+WHERE
+  site_id = 'south' AND month_start_date = CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `overtime_hours`; dbt `mart_fct_employee_month`; columns month_start_date, overtime_hours, site_id
+
+### `worked_hours`: Worked hours
+
+- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Total paid hours worked in the period, from the time clocks.
+- **Computation:** `sum(worked_hours)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "worked_hours", "time_from": "2025-01-01", "time_to": "2025-01-31", "filters": [{"dimension": "site", "op": "eq", "values": ["north"]}]}`
+- **On the glossary fixture:** 664.0000 against 664 expected: matches
+
+```sql
+SELECT
+  SUM(worked_hours) AS value
+FROM mart_fct_employee_month
+WHERE
+  site_id = 'north' AND month_start_date = CAST('2025-01-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `worked_hours`; dbt `mart_fct_employee_month`; columns month_start_date, site_id, worked_hours
+
+### `absence_rate_weekly`: Absence rate (weekly)
+
+- **Area** R4 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** The share of people on a roster who were absent from work for at least one day in a given week, for illness or other unplanned reasons. Planned vacation does not count. It matches how the US Bureau of Labor Statistics measures absence.
+- **Computation:** `max(case when leave_type_id in ('sick', 'unpaid') then 1.0 else 0.0 end)`
+- **Two-step:** averaged over employee_id by week
+- **Always-on filters:** `(is_scheduled or is_on_leave)`, `site_id <> 'head_office'`
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Worked example:** `{"metric": "absence_rate_weekly"}`
+- **On the glossary fixture:** 0.3333 against 0.3333 expected: matches
+
+```sql
+SELECT
+  AVG(value) AS value
+FROM (
+  SELECT
+    f.employee_id AS per_entity,
+    c.week_start_date AS per_week,
+    MAX(CASE WHEN f.leave_type_id IN ('sick', 'unpaid') THEN 1.0 ELSE 0.0 END) AS value
+  FROM mart_fct_employee_day AS f
+  JOIN mart_dim_date AS c
+    ON c.calendar_date = f.work_date
+  WHERE
+    (
+      f.is_scheduled OR f.is_on_leave
+    ) AND f.site_id <> 'head_office'
+  GROUP BY
+    1,
+    2
+) AS per_entity_week
+```
+
+- **Flags:** none
+- **Sources:** glossary `absence_rate_weekly`; dbt `mart_fct_employee_day`; columns employee_id, is_on_leave, is_scheduled, leave_type_id, site_id, work_date
+
+### `illness_absence_rate_weekly`: Sick-leave absence rate (weekly)
+
+- **Area** R4 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** The share of people on a roster who were off sick for at least one day in a given week.
+- **Computation:** `max(case when leave_type_id = 'sick' then 1.0 else 0.0 end)`
+- **Two-step:** averaged over employee_id by week
+- **Always-on filters:** `(is_scheduled or is_on_leave)`, `site_id <> 'head_office'`
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Worked example:** `{"metric": "illness_absence_rate_weekly"}`
+- **On the glossary fixture:** 0.1667 against 0.1667 expected: matches
+
+```sql
+SELECT
+  AVG(value) AS value
+FROM (
+  SELECT
+    f.employee_id AS per_entity,
+    c.week_start_date AS per_week,
+    MAX(CASE WHEN f.leave_type_id = 'sick' THEN 1.0 ELSE 0.0 END) AS value
+  FROM mart_fct_employee_day AS f
+  JOIN mart_dim_date AS c
+    ON c.calendar_date = f.work_date
+  WHERE
+    (
+      f.is_scheduled OR f.is_on_leave
+    ) AND f.site_id <> 'head_office'
+  GROUP BY
+    1,
+    2
+) AS per_entity_week
+```
+
+- **Flags:** none
+- **Sources:** glossary `illness_absence_rate_weekly`; dbt `mart_fct_employee_day`; columns employee_id, is_on_leave, is_scheduled, leave_type_id, site_id, work_date
+
+### `sick_days_per_employee_month`: Sick days per employee per month
+
+- **Area** R4 · **unit** days · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** The average number of working days of sick leave a person takes in a month.
+- **Computation:** `sum(sick_leave_days)` ÷ `count(*)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "sick_days_per_employee_month", "time_from": "2025-01-01", "time_to": "2025-01-31"}`
+- **On the glossary fixture:** 0.3750 against 0.375 expected: matches
+
+```sql
+SELECT
+  SUM(sick_leave_days) / NULLIF(COUNT(*), 0) AS value,
+  SUM(sick_leave_days) AS numerator,
+  COUNT(*) AS denominator
+FROM mart_fct_employee_month
+WHERE
+  month_start_date = CAST('2025-01-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `sick_days_per_employee_month`; dbt `mart_fct_employee_month`; columns month_start_date, sick_leave_days
+
+### `vacation_days_per_employee_year`: Vacation days per employee per year
+
+- **Area** R4 · **unit** days · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** How many working days of vacation a person who has been with us at least a year takes in a year.
+- **Computation:** `sum(vacation_leave_days)` ÷ `count(*) / 12.0`
+- **Always-on filters:** `tenure_months >= 12`
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "vacation_days_per_employee_year", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 2.7692 against 2.7692 expected: matches
+
+```sql
+SELECT
+  SUM(vacation_leave_days) / NULLIF(COUNT(*) / 12.0, 0) AS value,
+  SUM(vacation_leave_days) AS numerator,
+  COUNT(*) / 12.0 AS denominator
+FROM mart_fct_employee_month
+WHERE
+  tenure_months >= 12
+  AND month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:** none
+- **Sources:** glossary `vacation_days_per_employee_year`; dbt `mart_fct_employee_month`; columns month_start_date, tenure_months, vacation_leave_days
+
+### `avg_pay_change_pct`: Average pay change
+
+- **Area** R5 · **unit** percent · **origin** glossary · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Definition:** The average change in yearly base pay that came with an event, as a fraction of the old pay. Filter on the event type to get raises from promotions, transfers or pay reviews.
+- **Computation:** `avg(pay_change_pct)`
+- **Always-on filters:** `pay_change_pct is not null`
+- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
+- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
+- **Worked example:** `{"metric": "avg_pay_change_pct", "time_from": "2025-01-01", "time_to": "2025-02-28", "filters": [{"dimension": "event_type", "op": "eq", "values": ["transfer"]}, {"dimension": "to_department", "op": "eq", "values": ["ai_automation"]}]}`
+- **On the glossary fixture:** 0.1100 against 0.11 expected: matches
+
+```sql
+SELECT
+  AVG(pay_change_pct) AS value,
+  COUNT(DISTINCT employee_id) AS group_size
+FROM mart_fct_lifecycle_event
+WHERE
+  NOT pay_change_pct IS NULL
+  AND event_type = 'transfer'
+  AND to_department_id = 'ai_automation'
+  AND event_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-28' AS DATE)
+```
+
+- **Flags:**
+  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+- **Sources:** glossary `avg_pay_change_pct`; dbt `mart_fct_lifecycle_event`; columns event_date, event_type, pay_change_pct, to_department_id
+
+### `promotion_rate`: Promotion rate
+
+- **Area** R5 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** The share of people promoted in the period. Over a year it is the yearly promotion rate. It is one ratio, total promotions over average month-end headcount, not an average of monthly rates.
+- **Computation:** `sum(case when is_promoted_this_month then 1 else 0 end)` ÷ `sum(case when is_active_at_month_end then 1 else 0 end) / count(distinct month_start_date)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Worked example:** `{"metric": "promotion_rate", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 0.1429 against 0.1429 expected: matches
+
+```sql
+SELECT
+  SUM(CASE WHEN is_promoted_this_month THEN 1 ELSE 0 END) / NULLIF(
+    SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END) / COUNT(DISTINCT month_start_date),
+    0
+  ) AS value,
+  SUM(CASE WHEN is_promoted_this_month THEN 1 ELSE 0 END) AS numerator,
+  SUM(CASE WHEN is_active_at_month_end THEN 1 ELSE 0 END) / COUNT(DISTINCT month_start_date) AS denominator
+FROM mart_fct_employee_month
+WHERE
+  month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
+```
+
+- **Flags:**
+  - Its denominator counts distinct month_start_date among the rows selected, so a group with no rows in some period divides by fewer periods than the request covers.
+- **Sources:** glossary `promotion_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_promoted_this_month, month_start_date
+
+### `promotions`: Promotions
+
+- **Area** R5 · **unit** count · **origin** glossary · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Definition:** The number of promotions in the period, where a promotion is a move to a higher job level in the same department and job family.
+- **Computation:** `count(*)`
+- **Always-on filters:** `event_type = 'promotion'`
+- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
+- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
+- **Worked example:** `{"metric": "promotions", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
+- **On the glossary fixture:** 1.0000 against 1 expected: matches
+
+```sql
+SELECT
+  COALESCE(COUNT(*), 0) AS value
+FROM mart_fct_lifecycle_event
+WHERE
+  event_type = 'promotion'
+  AND event_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-28' AS DATE)
+```
+
+- **Flags:**
+  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+- **Sources:** glossary `promotions`; dbt `mart_fct_lifecycle_event`; columns event_date, event_type
+
+### `transfers`: Transfers
+
+- **Area** R5 · **unit** count · **origin** glossary · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Definition:** The number of moves from one department to another in the period, whatever happened to job and pay with them.
+- **Computation:** `count(*)`
+- **Always-on filters:** `event_type = 'transfer'`
+- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
+- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
+- **Worked example:** `{"metric": "transfers", "time_from": "2025-01-01", "time_to": "2025-02-28", "filters": [{"dimension": "to_department", "op": "eq", "values": ["ai_automation"]}]}`
+- **On the glossary fixture:** 2.0000 against 2 expected: matches
+
+```sql
+SELECT
+  COALESCE(COUNT(*), 0) AS value
+FROM mart_fct_lifecycle_event
+WHERE
+  event_type = 'transfer'
+  AND to_department_id = 'ai_automation'
+  AND event_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-28' AS DATE)
+```
+
+- **Flags:**
+  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+- **Sources:** glossary `transfers`; dbt `mart_fct_lifecycle_event`; columns event_date, event_type, to_department_id
+
+### `employee_month_count`: Employee month count
+
+- **Area** R1 · **unit** count · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** The number of rows of mart_fct_employee_month. The main analysis table: one row per person per month they were employed, with their placement at month end, whether they joined or left that month, tenure and promotion history, overtime streaks, hours, leave and pay.
+- **Computation:** `count(*)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_month. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date
+
+### `sum_employed_days`: Total employed days
+
+- **Area** R1 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Sum of employed_days in mart_fct_employee_month: Calendar days of the month the person was employed; divide by 7 for worker-weeks.
+- **Computation:** `sum(employed_days)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.employed_days. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_month`; columns employed_days, month_start_date
+
+### `department_month_count`: Department month count
+
+- **Area** R2 · **unit** count · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
+- **Definition:** The number of rows of mart_fct_department_month. Each department's month: budget against actual pay cost, and headcount, hires, exits and overtime.
+- **Computation:** `count(*)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, department, parent_department_name, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_department_month. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_department_month`; columns month_start_date
+
+### `sum_budget_usd`: Total budget in US dollars
+
+- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
+- **Definition:** Sum of budget_usd in mart_fct_department_month: Planned pay cost for the month in US dollars, from core_department_budgets; null when finance set no budget.
+- **Computation:** `sum(budget_usd)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, department, parent_department_name, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_usd. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_department_month`; columns budget_usd, month_start_date
+
+### `sum_budget_variance_usd`: Total budget variance in US dollars
+
+- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
+- **Definition:** Sum of budget_variance_usd in mart_fct_department_month: budget_usd minus pay_cost_usd; negative means over budget. Null when there is no budget.
+- **Computation:** `sum(budget_variance_usd)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, department, parent_department_name, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_variance_usd. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_department_month`; columns budget_variance_usd, month_start_date
+
+### `sum_pay_cost_usd`: Total pay cost in US dollars
+
+- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Sum of pay_cost_usd in mart_fct_employee_month: What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one working day's pay: the yearly base pay in effect that day divided by 260. Paid leave changes nothing. Hourly workers add each day's overtime hours times the hourly rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts.
+- **Computation:** `sum(pay_cost_usd)`
+- **Always-on filters:** `pay_cost_usd is not null`
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.pay_cost_usd. Certify it only if HR uses this number. The glossary's pay_cost_usd sums the same column on another table, so this may repeat it.
+- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, pay_cost_usd
+
+### `employee_day_count`: Employee day count
+
+- **Area** R3 · **unit** count · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** The number of rows of mart_fct_employee_day. Each person's working day: where they were placed, the shift they were scheduled for, when they actually clocked in and out, hours worked and overtime, the day's anomaly flags, and any leave taken.
+- **Computation:** `count(*)`
+- **Always-on filters:** none
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_day. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_day`; columns work_date
+
+### `sum_overtime_hours_department_month`: Total overtime hours (department month)
+
+- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
+- **Definition:** Sum of overtime_hours in mart_fct_department_month: Overtime hours of the people placed in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month, including hours worked earlier in the month in another department.
+- **Computation:** `sum(overtime_hours)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, department, parent_department_name, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.overtime_hours. Certify it only if HR uses this number. The glossary's overtime_hours sums the same column on another table, so this may repeat it.
+- **Sources:** dbt `mart_fct_department_month`; columns month_start_date, overtime_hours
+
+### `sum_overtime_hours_employee_day`: Total overtime hours (employee day)
+
+- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** Sum of overtime_hours in mart_fct_employee_day: Hours worked beyond the scheduled hours that day (all worked hours on an unscheduled day), never below 0. Null when worked_hours is null.
+- **Computation:** `sum(overtime_hours)`
+- **Always-on filters:** none
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.overtime_hours. Certify it only if HR uses this number. The glossary's overtime_hours sums the same column on another table, so this may repeat it.
+- **Sources:** dbt `mart_fct_employee_day`; columns overtime_hours, work_date
+
+### `sum_scheduled_hours_employee_day`: Total scheduled hours (employee day)
+
+- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** Sum of scheduled_hours in mart_fct_employee_day: Paid hours scheduled that day; 0 when not scheduled.
+- **Computation:** `sum(scheduled_hours)`
+- **Always-on filters:** none
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.scheduled_hours. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_day`; columns scheduled_hours, work_date
+
+### `sum_scheduled_hours_employee_month`: Total scheduled hours (employee month)
+
+- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Sum of scheduled_hours in mart_fct_employee_month: Paid hours scheduled in the month.
+- **Computation:** `sum(scheduled_hours)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_hours. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, scheduled_hours
+
+### `sum_scheduled_shift_days`: Total scheduled shift days
+
+- **Area** R3 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Sum of scheduled_shift_days in mart_fct_employee_month: Days in the month with a scheduled shift (at most one shift per day); the base for an absence rate.
+- **Computation:** `sum(scheduled_shift_days)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_shift_days. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, scheduled_shift_days
+
+### `sum_worked_hours`: Total worked hours
+
+- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
+- **Definition:** Sum of worked_hours in mart_fct_employee_day: Paid hours worked: the time between each clock-in and its clock-out, summed over the day's pairs (repeated punches ignored), minus the scheduled break; no break is taken off on an unscheduled day. Null when a clock-out is missing, since the hours are unknown.
+- **Computation:** `sum(worked_hours)`
+- **Always-on filters:** none
+- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.worked_hours. Certify it only if HR uses this number. The glossary's worked_hours sums the same column on another table, so this may repeat it.
+- **Sources:** dbt `mart_fct_employee_day`; columns work_date, worked_hours
+
+### `leave_day_count`: Leave day count
+
+- **Area** R4 · **unit** count · **origin** warehouse · **table** `mart_fct_leave_day` · **not certified**
+- **Definition:** The number of rows of mart_fct_leave_day. Leave actually taken, one row per working day of approved leave, so leave can be counted by day, week or month even when a request spans months.
+- **Computation:** `count(*)`
+- **Always-on filters:** none
+- **Time:** `leave_date` by day, 2023-01-03 to 2026-11-30
+- **Dimensions:** city, department, leave_type, parent_department_name, pay_basis, site, site_kind
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_leave_day. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_leave_day`; columns leave_date
+
+### `sum_sick_leave_days`: Total sick leave days
+
+- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Sum of sick_leave_days in mart_fct_employee_month: Working days of approved sick leave in the month.
+- **Computation:** `sum(sick_leave_days)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.sick_leave_days. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, sick_leave_days
+
+### `sum_unpaid_leave_days`: Total unpaid leave days
+
+- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Sum of unpaid_leave_days in mart_fct_employee_month: Working days of approved unpaid leave in the month.
+- **Computation:** `sum(unpaid_leave_days)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.unpaid_leave_days. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, unpaid_leave_days
+
+### `sum_vacation_leave_days`: Total vacation leave days
+
+- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Definition:** Sum of vacation_leave_days in mart_fct_employee_month: Working days of approved vacation in the month.
+- **Computation:** `sum(vacation_leave_days)`
+- **Always-on filters:** none
+- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
+- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.vacation_leave_days. Certify it only if HR uses this number.
+- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, vacation_leave_days
+
+### `lifecycle_event_count`: Lifecycle event count
+
+- **Area** R5 · **unit** count · **origin** warehouse · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Definition:** The number of rows of mart_fct_lifecycle_event. Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why.
+- **Computation:** `count(*)`
+- **Always-on filters:** none
+- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
+- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_lifecycle_event. Certify it only if HR uses this number.
+  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+- **Sources:** dbt `mart_fct_lifecycle_event`; columns event_date
+
+### `sum_pay_change_usd`: Total pay change in US dollars
+
+- **Area** R5 · **unit** usd · **origin** warehouse · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Definition:** Sum of pay_change_usd in mart_fct_lifecycle_event: New minus old yearly base pay, in US dollars; null for a hire or an exit.
+- **Computation:** `sum(pay_change_usd)`
+- **Always-on filters:** `pay_change_usd is not null`
+- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
+- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
+- **Flags:**
+  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_lifecycle_event.pay_change_usd. Certify it only if HR uses this number.
+  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+- **Sources:** dbt `mart_fct_lifecycle_event`; columns event_date, pay_change_usd
+
+## Privacy
+
+Every column whose privacy isn't `none`. Personal and contact columns are never read; pay columns only through a certified metric, with groups of fewer than 5 people hidden.
+
+| Table | Column | Privacy | Description |
+| --- | --- | --- | --- |
+| core_compensation | hourly_rate_usd | pay | Base hourly rate in US dollars, for hourly jobs; null for salaried jobs. |
+| core_compensation | annual_salary_usd | pay | Base annual salary in US dollars, for salaried jobs; null for hourly jobs. |
+| core_compensation | annualized_pay_usd | pay | Base pay for a full year in US dollars: the annual salary, or the hourly rate times 2,080 hours (40 a week). |
+| core_employees | first_name | personal | Given name. |
+| core_employees | last_name | personal | Family name. |
+| core_employees | birth_date | personal | Date of birth. |
+| core_employees | gender | personal | Gender as self-reported: female, male or undisclosed. |
+| core_employees | email | contact | Work email address. |
+| core_employees | phone_number | contact | Personal phone number. |
+| core_employees | home_address | contact | Home postal address on one line. |
+| core_lifecycle_events | old_annualized_pay_usd | pay | Yearly base pay just before the event, in US dollars; null for a hire. |
+| core_lifecycle_events | new_annualized_pay_usd | pay | Yearly base pay just after the event, in US dollars; null for an exit. |
+| mart_fct_employee_month | annualized_pay_usd | pay | Yearly base pay on the last employed day of the month, in US dollars. |
+| mart_fct_employee_month | pay_cost_usd | pay | What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one working day's pay: the yearly base pay in effect that day divided by 260. Paid leave changes nothing. Hourly workers add each day's overtime hours times the hourly rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts. |
+| mart_fct_lifecycle_event | old_annualized_pay_usd | pay | Yearly base pay just before the event, in US dollars; null for a hire. |
+| mart_fct_lifecycle_event | new_annualized_pay_usd | pay | Yearly base pay just after the event, in US dollars; null for an exit. |
+| mart_fct_lifecycle_event | pay_change_usd | pay | New minus old yearly base pay, in US dollars; null for a hire or an exit. |
+| mart_fct_lifecycle_event | pay_change_pct | pay | Pay change as a fraction of the old pay (0.05 is a 5% raise); null for a hire or an exit. |
+
+## Dimensions
+
+| Dimension | Kind | Synonyms | Paths | Values |
+| --- | --- | --- | --- | --- |
+| city | category | town | mart_fct_department_month: site_id → mart_dim_site.city; mart_fct_employee_day: site_id → mart_dim_site.city; mart_fct_employee_month: site_id → mart_dim_site.city; mart_fct_leave_day: site_id → mart_dim_site.city; mart_fct_lifecycle_event: site_id → mart_dim_site.city | 4 |
+| current_overtime_streak_weeks | number | current consecutive overtime weeks, current overtime run in weeks | mart_fct_employee_month: current_overtime_streak_weeks | none listed |
+| department | category | team, unit | mart_fct_department_month: department_id; mart_fct_employee_day: department_id; mart_fct_employee_month: department_id; mart_fct_leave_day: department_id; mart_fct_lifecycle_event: department_id | 14 |
+| event_reason | category | reason for the change | mart_fct_lifecycle_event: event_reason | 16 |
+| event_type | category | kind of change, change type | mart_fct_lifecycle_event: event_type | 5 |
+| exit_reason | category | reason for leaving, leaving reason | mart_fct_employee_month: exit_reason | 9 |
+| from_department | category | from team, from unit | mart_fct_lifecycle_event: from_department_id | 14 |
+| from_job | category | from role, from position | mart_fct_lifecycle_event: from_job_id | 43 |
+| from_site | category | from location, from facility | mart_fct_lifecycle_event: from_site_id | 4 |
+| job | category | role, position | mart_fct_employee_day: job_id; mart_fct_employee_month: job_id | 43 |
+| job_family | category | job group, function | mart_fct_employee_day: job_id → mart_dim_job.job_family; mart_fct_employee_month: job_id → mart_dim_job.job_family; mart_fct_lifecycle_event: to_job_id → mart_dim_job.job_family | 9 |
+| job_level | number | grade, seniority level | mart_fct_employee_day: job_id → mart_dim_job.job_level; mart_fct_employee_month: job_level; mart_fct_lifecycle_event: to_job_id → mart_dim_job.job_level | none listed |
+| leave_type | category | kind of leave, absence type | mart_fct_employee_day: leave_type_id; mart_fct_leave_day: leave_type_id | 3 |
+| longest_overtime_streak_weeks | number | longest consecutive overtime weeks, longest overtime run in weeks | mart_fct_employee_month: longest_overtime_streak_weeks | none listed |
+| manager | category | line manager, supervisor, boss | mart_fct_employee_day: manager_employee_id; mart_fct_employee_month: manager_employee_id; mart_fct_lifecycle_event: manager_employee_id | none listed |
+| months_since_last_promotion | number | time since promotion, months without promotion | mart_fct_employee_month: months_since_last_promotion | none listed |
+| new_job_level | number | new grade, new seniority level | mart_fct_lifecycle_event: new_job_level | none listed |
+| old_job_level | number | old grade, old seniority level | mart_fct_lifecycle_event: old_job_level | none listed |
+| parent_department_name | category | division name, parent team name | mart_fct_department_month: department_id → mart_dim_department.parent_department_name; mart_fct_employee_day: department_id → mart_dim_department.parent_department_name; mart_fct_employee_month: department_id → mart_dim_department.parent_department_name; mart_fct_leave_day: department_id → mart_dim_department.parent_department_name; mart_fct_lifecycle_event: department_id → mart_dim_department.parent_department_name | 3 |
+| pay_basis | category | hourly or salaried, pay type | mart_fct_employee_day: pay_basis; mart_fct_employee_month: pay_basis; mart_fct_leave_day: pay_basis; mart_fct_lifecycle_event: to_job_id → mart_dim_job.pay_basis | 2 |
+| shift_planning_method | category | roster method, how shifts were planned | mart_fct_employee_day: shift_planning_method | 2 |
+| site | category | location, facility | mart_fct_department_month: site_id; mart_fct_employee_day: site_id; mart_fct_employee_month: site_id; mart_fct_leave_day: site_id; mart_fct_lifecycle_event: site_id | 4 |
+| site_kind | category | site type, kind of site | mart_fct_department_month: site_id → mart_dim_site.site_kind; mart_fct_employee_day: site_id → mart_dim_site.site_kind; mart_fct_employee_month: site_id → mart_dim_site.site_kind; mart_fct_leave_day: site_id → mart_dim_site.site_kind; mart_fct_lifecycle_event: site_id → mart_dim_site.site_kind | 3 |
+| tenure_months | number | months of service, length of service in months | mart_fct_employee_month: tenure_months; mart_fct_lifecycle_event: tenure_months | none listed |
+| to_department | category | to team, to unit | mart_fct_lifecycle_event: to_department_id | 14 |
+| to_job | category | to role, to position | mart_fct_lifecycle_event: to_job_id | 43 |
+| to_site | category | to location, to facility | mart_fct_lifecycle_event: to_site_id | 4 |
+
+Paths a rule had to pick:
+
+- `job_family`: On mart_fct_lifecycle_event it goes through to_job_id, chosen over from_job_id: mart_fct_lifecycle_event has no job_id. Check the path.
+- `job_level`: On mart_fct_lifecycle_event it goes through to_job_id, chosen over from_job_id: mart_fct_lifecycle_event has no job_id. Check the path.
+- `pay_basis`: On mart_fct_lifecycle_event it goes through to_job_id, chosen over from_job_id: mart_fct_lifecycle_event has no job_id. Check the path.
+
+## Table notes
+
+- `mart_dim_company_event`: No fact joins to this table. Read it through the ad hoc SQL fallback, for example to explain a change in a metric.
+
+## Corrections
+
+0 corrections applied to the draft.

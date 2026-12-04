@@ -1,0 +1,4294 @@
+{
+ "tables": [
+  {
+   "columns": [
+    {
+     "comment": "Id of the assignment period.",
+     "name": "assignment_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who held the assignment.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Department during the period; its site is the person's site.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job held during the period.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Direct manager during the period, an employee at the time; null only for the chief executive.",
+     "name": "manager_employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "First day of the period.",
+     "name": "valid_from_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of the period, inclusive; null while it is current.",
+     "name": "valid_to_date",
+     "nullable": true,
+     "type": "DATE"
+    }
+   ],
+   "comment": "Where each person sat in the organization over time: department (and so site), job and direct manager, one row per unchanged period, from the hire date (before 2023 too).",
+   "kind": "table",
+   "name": "core_assignments"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the punch.",
+     "name": "punch_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Whose badge was swiped.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Site of the clock.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Scheduled shift the punch belongs to: the person's shift on the same date; null when they had none.",
+     "name": "shift_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Id of the clock device; South's devices change in March 2025.",
+     "name": "device_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "in (start of work) or out (end of work).",
+     "name": "punch_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date and time of the punch, site local time.",
+     "name": "punch_local_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    },
+    {
+     "comment": "Local date of the punch, the day it counts towards.",
+     "name": "work_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "True when this punch repeats the previous one (same person and type within 2 minutes); it is ignored when hours are counted.",
+     "name": "is_double_punch",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True on a clock-in that has no matching clock-out, so the hours of that shift are unknown. A repeated clock-in (a double punch) never counts as one.",
+     "name": "is_missing_clock_out",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True on the day's first clock-in when it is more than 5 minutes after the scheduled start.",
+     "name": "is_late_arrival",
+     "nullable": true,
+     "type": "BOOLEAN"
+    }
+   ],
+   "comment": "Every clock-in and clock-out on the time clocks, linked to the scheduled shift it belongs to, with the anomaly flags from staging. Nothing is deleted: anomalies stay, flagged.",
+   "kind": "table",
+   "name": "core_clock_punches"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the event.",
+     "name": "company_event_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date the change took effect.",
+     "name": "event_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Site affected; null when the whole company is.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.",
+     "name": "event_kind",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "One-line title, as shown on a dashboard marker.",
+     "name": "event_title",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "A few sentences on what changed and why.",
+     "name": "event_description",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Dated company changes that explain movements in the data: the AI shift planner and support copilot rollouts, the new AI and Automation team, South's time-clock replacement.",
+   "kind": "table",
+   "name": "core_company_events"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the pay period.",
+     "name": "compensation_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Whose pay this is.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Base hourly rate in US dollars, for hourly jobs; null for salaried jobs.",
+     "name": "hourly_rate_usd",
+     "nullable": true,
+     "type": "NUMBER(8,2)"
+    },
+    {
+     "comment": "Base annual salary in US dollars, for salaried jobs; null for hourly jobs.",
+     "name": "annual_salary_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Base pay for a full year in US dollars: the annual salary, or the hourly rate times 2,080 hours (40 a week).",
+     "name": "annualized_pay_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Why the rate was set: hire, promotion, transfer, merit_increase or market_adjustment.",
+     "name": "change_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day the rate applies.",
+     "name": "valid_from_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day the rate applies, inclusive; null while it is current.",
+     "name": "valid_to_date",
+     "nullable": true,
+     "type": "DATE"
+    }
+   ],
+   "comment": "Base pay over time, one row per period of unchanged pay rate, with the rate turned into a yearly figure so hourly and salaried pay compare. Goes back to the hire date (before 2023 too).",
+   "kind": "table",
+   "name": "core_compensation"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Department the budget is for.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of the budget month.",
+     "name": "month_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Planned pay cost for the month in US dollars.",
+     "name": "budget_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Number of people the department planned to employ that month.",
+     "name": "budgeted_headcount",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    }
+   ],
+   "comment": "Monthly people budget per department from finance: planned pay cost and planned headcount.",
+   "kind": "table",
+   "name": "core_department_budgets"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the department, such as ai_automation.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the department.",
+     "name": "department_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Site the department works at.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Department this one reports into; null for a top-level department.",
+     "name": "parent_department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Departments, each at one site, arranged as a tree through parent_department_id.",
+   "kind": "table",
+   "name": "core_departments"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Employee number, unique and never reused.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Given name.",
+     "name": "first_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Family name.",
+     "name": "last_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date of birth.",
+     "name": "birth_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Gender as self-reported: female, male or undisclosed.",
+     "name": "gender",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Work email address.",
+     "name": "email",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Personal phone number.",
+     "name": "phone_number",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Home postal address on one line.",
+     "name": "home_address",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of employment.",
+     "name": "hire_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of employment; null while the person still works here. Never before hire_date.",
+     "name": "exit_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "voluntary (resigned) or involuntary (let go); null while employed.",
+     "name": "exit_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Main reason recorded at exit, such as better_pay, workload, career_growth, relocation, performance or redundancy; null while employed.",
+     "name": "exit_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "One profile per employee: personal and contact details, hire date and, for leavers, exit date, type and reason. The only table with contact details; they never reach a mart.",
+   "kind": "table",
+   "name": "core_employees"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the job, such as fulfilment_associate_1.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job title.",
+     "name": "job_title",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Group of related jobs, such as fulfilment, support, technology or ai_automation.",
+     "name": "job_family",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Seniority level within the family, 1 the most junior. A promotion is a move to a higher level in the same job family and department; a move to another department is a transfer.",
+     "name": "job_level",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "hourly (shift workers who clock in and out and earn overtime) or salaried.",
+     "name": "pay_basis",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "The job catalogue: title, family, level and pay basis of every job. A promotion is a move to a job with a higher level in the same family and department.",
+   "kind": "table",
+   "name": "core_jobs"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the request.",
+     "name": "leave_request_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who asked for the leave.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Kind of leave.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of leave.",
+     "name": "start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of leave, inclusive.",
+     "name": "end_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Working days covered, not counting weekends and public holidays.",
+     "name": "leave_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "approved, rejected or cancelled; only approved leave was taken.",
+     "name": "request_status",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date the request was made.",
+     "name": "requested_date",
+     "nullable": true,
+     "type": "DATE"
+    }
+   ],
+   "comment": "Leave requests, whole days only, with their status. Approved requests of one person never overlap.",
+   "kind": "table",
+   "name": "core_leave_requests"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id: vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the leave type.",
+     "name": "leave_type_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "True when the employee is paid during this leave.",
+     "name": "is_paid",
+     "nullable": true,
+     "type": "BOOLEAN"
+    }
+   ],
+   "comment": "The three kinds of leave: vacation, sick leave and unpaid leave.",
+   "kind": "table",
+   "name": "core_leave_types"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the event.",
+     "name": "lifecycle_event_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who the event happened to.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Date the change took effect.",
+     "name": "event_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move. A promotion always raises job level and pay.",
+     "name": "event_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Reason recorded with the event; for an exit, the exit reason.",
+     "name": "event_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Department just before the event; null for a hire.",
+     "name": "from_department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Department just after the event; null for an exit.",
+     "name": "to_department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job just before the event; null for a hire.",
+     "name": "from_job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job just after the event; null for an exit.",
+     "name": "to_job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Yearly base pay just before the event, in US dollars; null for a hire.",
+     "name": "old_annualized_pay_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Yearly base pay just after the event, in US dollars; null for an exit.",
+     "name": "new_annualized_pay_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    }
+   ],
+   "comment": "Every hire, promotion, salary adjustment, department transfer and exit, with what changed: department and job before and after, and base pay before and after. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.",
+   "kind": "table",
+   "name": "core_lifecycle_events"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Date of the holiday.",
+     "name": "holiday_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Name of the holiday.",
+     "name": "holiday_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Public holidays observed at every site, for every year from 2010 to 2026, so the calendars are right in every year. Nobody is scheduled on them and they don't count as leave days.",
+   "kind": "table",
+   "name": "core_public_holidays"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the scheduled shift.",
+     "name": "shift_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who is scheduled.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Site where the shift is worked.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date of the shift.",
+     "name": "shift_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Scheduled start, site local time.",
+     "name": "shift_start_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Scheduled end, site local time, on the same day.",
+     "name": "shift_end_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Unpaid break within the shift, in minutes.",
+     "name": "break_minutes",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Paid hours scheduled: end minus start minus the break.",
+     "name": "scheduled_hours",
+     "nullable": true,
+     "type": "NUMBER(5,2)"
+    },
+    {
+     "comment": "manual (a shift manager made the roster) or ai_planner (the AI shift planner did).",
+     "name": "planning_method",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "The shift roster: who was scheduled to work, where, from when to when, and whether a manager or the AI shift planner made the roster.",
+   "kind": "table",
+   "name": "core_scheduled_shifts"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the site: head_office, north, south or support.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the site.",
+     "name": "site_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "What the site does: head_office, fulfilment_centre or support_centre.",
+     "name": "site_kind",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Fictional city the site is in.",
+     "name": "city",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Parcelo's four work sites: head office, the North and South fulfilment centres, and the customer support centre.",
+   "kind": "table",
+   "name": "core_sites"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the event.",
+     "name": "company_event_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_team_formed",
+      "north_planner_live",
+      "south_clocks_replaced",
+      "south_planner_live",
+      "support_copilot_live",
+      "support_hiring_freeze",
+      "support_hiring_resumed"
+     ]
+    },
+    {
+     "comment": "Date the change took effect.",
+     "first": "2024-05-06",
+     "last": "2026-01-05",
+     "month_starts_only": false,
+     "name": "event_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Site affected; null when the whole company is.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.",
+     "name": "event_kind",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_shift_planner",
+      "hiring_freeze",
+      "hiring_resumed",
+      "support_copilot",
+      "team_formed",
+      "time_clock_replacement"
+     ]
+    },
+    {
+     "comment": "One-line title, as shown on a dashboard marker.",
+     "name": "event_title",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "AI and Automation team formed",
+      "AI shift planner at North",
+      "AI shift planner at South",
+      "South time clocks replaced",
+      "Support copilot goes live",
+      "Support hiring freeze",
+      "Support hiring resumes"
+     ]
+    },
+    {
+     "comment": "A few sentences on what changed and why.",
+     "name": "event_description",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "A new team at head office, staffed partly by transfers from support and operations.",
+      "An AI assistant drafts replies for customer support agents.",
+      "Customer support hires again, only to replace leavers.",
+      "Customer support stops hiring for 2025; the copilot absorbs growth in contacts.",
+      "New time clocks at South drop some clock-outs for about six weeks.",
+      "North plans shifts with an AI planner instead of by hand.",
+      "South moves to the AI shift planner."
+     ]
+    }
+   ],
+   "comment": "Dated company changes (AI rollouts, the new AI and Automation team, South's clock replacement), so dashboards can mark them and the agent can explain a change.",
+   "kind": "table",
+   "name": "mart_dim_company_event",
+   "row_count": 7,
+   "rows": [
+    {
+     "company_event_id": "ai_team_formed",
+     "event_description": "A new team at head office, staffed partly by transfers from support and operations.",
+     "event_kind": "team_formed",
+     "event_title": "AI and Automation team formed",
+     "site_id": "head_office"
+    },
+    {
+     "company_event_id": "north_planner_live",
+     "event_description": "North plans shifts with an AI planner instead of by hand.",
+     "event_kind": "ai_shift_planner",
+     "event_title": "AI shift planner at North",
+     "site_id": "north"
+    },
+    {
+     "company_event_id": "south_clocks_replaced",
+     "event_description": "New time clocks at South drop some clock-outs for about six weeks.",
+     "event_kind": "time_clock_replacement",
+     "event_title": "South time clocks replaced",
+     "site_id": "south"
+    },
+    {
+     "company_event_id": "south_planner_live",
+     "event_description": "South moves to the AI shift planner.",
+     "event_kind": "ai_shift_planner",
+     "event_title": "AI shift planner at South",
+     "site_id": "south"
+    },
+    {
+     "company_event_id": "support_copilot_live",
+     "event_description": "An AI assistant drafts replies for customer support agents.",
+     "event_kind": "support_copilot",
+     "event_title": "Support copilot goes live",
+     "site_id": "support"
+    },
+    {
+     "company_event_id": "support_hiring_freeze",
+     "event_description": "Customer support stops hiring for 2025; the copilot absorbs growth in contacts.",
+     "event_kind": "hiring_freeze",
+     "event_title": "Support hiring freeze",
+     "site_id": "support"
+    },
+    {
+     "company_event_id": "support_hiring_resumed",
+     "event_description": "Customer support hires again, only to replace leavers.",
+     "event_kind": "hiring_resumed",
+     "event_title": "Support hiring resumes",
+     "site_id": "support"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "comment": "The day.",
+     "first": "2010-01-01",
+     "last": "2026-11-30",
+     "month_starts_only": false,
+     "name": "calendar_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Monday of the day's week; weeks run Monday to Sunday.",
+     "first": "2009-12-28",
+     "last": "2026-11-30",
+     "month_starts_only": false,
+     "name": "week_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "First day of the day's month.",
+     "first": "2010-01-01",
+     "last": "2026-11-01",
+     "month_starts_only": true,
+     "name": "month_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Year, such as 2025.",
+     "name": "calendar_year",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "1 for Monday through 7 for Sunday.",
+     "name": "day_of_week_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Monday to Sunday.",
+     "name": "day_name",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "Friday",
+      "Monday",
+      "Saturday",
+      "Sunday",
+      "Thursday",
+      "Tuesday",
+      "Wednesday"
+     ]
+    },
+    {
+     "comment": "True on Saturday and Sunday.",
+     "name": "is_weekend",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True on a public holiday.",
+     "name": "is_public_holiday",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "Name of the public holiday; null on other days.",
+     "name": "holiday_name",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "Christmas Day",
+      "Christmas Day (observed)",
+      "Independence Day",
+      "Independence Day (observed)",
+      "Juneteenth",
+      "Juneteenth (observed)",
+      "Labor Day",
+      "Martin Luther King Jr. Day",
+      "Memorial Day",
+      "New Year's Day",
+      "New Year's Day (observed)",
+      "Presidents' Day",
+      "Thanksgiving Day",
+      "Veterans Day",
+      "Veterans Day (observed)"
+     ]
+    }
+   ],
+   "comment": "Calendar of every day from 1 January 2010 (Parcelo was founded in 2010, so every hire date is inside it) to 30 November 2026, with its week, month, weekend and public-holiday markers.",
+   "kind": "table",
+   "name": "mart_dim_date",
+   "row_count": 6178
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the department, such as ai_automation.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "Display name of the department.",
+     "name": "department_name",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "AI and Automation",
+      "Customer support",
+      "Executive office",
+      "Finance",
+      "North picking and packing",
+      "North receiving",
+      "North shipping",
+      "Operations management",
+      "People (HR)",
+      "Sales and partnerships",
+      "South picking and packing",
+      "South receiving",
+      "South shipping",
+      "Technology"
+     ]
+    },
+    {
+     "comment": "Site the department works at.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Department this one reports into; null for a top-level department.",
+     "name": "parent_department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "executive",
+      "operations",
+      "technology"
+     ]
+    },
+    {
+     "comment": "Display name of the parent department; null for a top-level department.",
+     "name": "parent_department_name",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "Executive office",
+      "Operations management",
+      "Technology"
+     ]
+    }
+   ],
+   "comment": "Departments with their site and parent department, for filtering and grouping.",
+   "kind": "table",
+   "name": "mart_dim_department",
+   "row_count": 14,
+   "rows": [
+    {
+     "department_id": "ai_automation",
+     "department_name": "AI and Automation",
+     "parent_department_id": "technology",
+     "parent_department_name": "Technology",
+     "site_id": "head_office"
+    },
+    {
+     "department_id": "customer_support",
+     "department_name": "Customer support",
+     "parent_department_id": "executive",
+     "parent_department_name": "Executive office",
+     "site_id": "support"
+    },
+    {
+     "department_id": "executive",
+     "department_name": "Executive office",
+     "parent_department_id": null,
+     "parent_department_name": null,
+     "site_id": "head_office"
+    },
+    {
+     "department_id": "finance",
+     "department_name": "Finance",
+     "parent_department_id": "executive",
+     "parent_department_name": "Executive office",
+     "site_id": "head_office"
+    },
+    {
+     "department_id": "north_picking",
+     "department_name": "North picking and packing",
+     "parent_department_id": "operations",
+     "parent_department_name": "Operations management",
+     "site_id": "north"
+    },
+    {
+     "department_id": "north_receiving",
+     "department_name": "North receiving",
+     "parent_department_id": "operations",
+     "parent_department_name": "Operations management",
+     "site_id": "north"
+    },
+    {
+     "department_id": "north_shipping",
+     "department_name": "North shipping",
+     "parent_department_id": "operations",
+     "parent_department_name": "Operations management",
+     "site_id": "north"
+    },
+    {
+     "department_id": "operations",
+     "department_name": "Operations management",
+     "parent_department_id": "executive",
+     "parent_department_name": "Executive office",
+     "site_id": "head_office"
+    },
+    {
+     "department_id": "people",
+     "department_name": "People (HR)",
+     "parent_department_id": "executive",
+     "parent_department_name": "Executive office",
+     "site_id": "head_office"
+    },
+    {
+     "department_id": "sales",
+     "department_name": "Sales and partnerships",
+     "parent_department_id": "executive",
+     "parent_department_name": "Executive office",
+     "site_id": "head_office"
+    },
+    {
+     "department_id": "south_picking",
+     "department_name": "South picking and packing",
+     "parent_department_id": "operations",
+     "parent_department_name": "Operations management",
+     "site_id": "south"
+    },
+    {
+     "department_id": "south_receiving",
+     "department_name": "South receiving",
+     "parent_department_id": "operations",
+     "parent_department_name": "Operations management",
+     "site_id": "south"
+    },
+    {
+     "department_id": "south_shipping",
+     "department_name": "South shipping",
+     "parent_department_id": "operations",
+     "parent_department_name": "Operations management",
+     "site_id": "south"
+    },
+    {
+     "department_id": "technology",
+     "department_name": "Technology",
+     "parent_department_id": "executive",
+     "parent_department_name": "Executive office",
+     "site_id": "head_office"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "comment": "Employee number.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "First day of employment.",
+     "first": "2010-03-01",
+     "last": "2026-11-27",
+     "month_starts_only": false,
+     "name": "hire_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of employment; null while employed.",
+     "first": "2023-01-03",
+     "last": "2026-11-30",
+     "month_starts_only": false,
+     "name": "exit_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "True when the person was still employed on 30 November 2026, the last day of the data.",
+     "name": "is_active",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True when the person resigned, false when let go; null while employed.",
+     "name": "is_voluntary_exit",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "Main reason recorded at exit; null while employed.",
+     "name": "exit_reason",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "attendance",
+      "better_pay",
+      "career_growth",
+      "end_of_contract",
+      "performance",
+      "personal_reasons",
+      "redundancy",
+      "relocation",
+      "workload"
+     ]
+    },
+    {
+     "comment": "Site of the latest assignment: today's for current staff, the last one for leavers.",
+     "name": "latest_site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Department of the latest assignment.",
+     "name": "latest_department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "Job of the latest assignment.",
+     "name": "latest_job_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "account_executive_1",
+      "account_executive_2",
+      "ai_automation_engineer_2",
+      "ai_operations_specialist_1",
+      "chief_commercial_officer",
+      "chief_executive_officer",
+      "chief_financial_officer",
+      "chief_operating_officer",
+      "chief_people_officer",
+      "chief_technology_officer",
+      "engineering_manager_4",
+      "finance_analyst_1",
+      "finance_analyst_2",
+      "finance_lead_3",
+      "finance_manager_4",
+      "fulfilment_associate_1",
+      "fulfilment_associate_2",
+      "fulfilment_associate_3",
+      "fulfilment_manager_5",
+      "head_of_ai_automation_5",
+      "head_of_finance_5",
+      "head_of_operations_5",
+      "head_of_people_5",
+      "head_of_sales_5",
+      "head_of_support_5",
+      "head_of_technology_5",
+      "key_account_manager_3",
+      "operations_analyst_1",
+      "operations_analyst_2",
+      "people_coordinator_1",
+      "people_partner_2",
+      "sales_manager_4",
+      "senior_ai_engineer_3",
+      "senior_people_partner_3",
+      "shift_manager_4",
+      "software_engineer_1",
+      "software_engineer_2",
+      "software_engineer_3",
+      "support_agent_1",
+      "support_agent_2",
+      "support_agent_3",
+      "support_team_lead_4"
+     ]
+    },
+    {
+     "comment": "Direct manager in the latest assignment.",
+     "name": "latest_manager_employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "True when the person was anyone's direct manager at any time.",
+     "name": "is_people_manager",
+     "nullable": true,
+     "type": "BOOLEAN"
+    }
+   ],
+   "comment": "One row per employee without any personal or contact details: employment dates, how they left, and their latest placement. Use employee_id to join; names and contact details stay in core.",
+   "kind": "table",
+   "name": "mart_dim_employee",
+   "row_count": 2519
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the job.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "account_executive_1",
+      "account_executive_2",
+      "ai_automation_engineer_2",
+      "ai_operations_specialist_1",
+      "chief_commercial_officer",
+      "chief_executive_officer",
+      "chief_financial_officer",
+      "chief_operating_officer",
+      "chief_people_officer",
+      "chief_technology_officer",
+      "engineering_manager_4",
+      "finance_analyst_1",
+      "finance_analyst_2",
+      "finance_lead_3",
+      "finance_manager_4",
+      "fulfilment_associate_1",
+      "fulfilment_associate_2",
+      "fulfilment_associate_3",
+      "fulfilment_manager_5",
+      "head_of_ai_automation_5",
+      "head_of_finance_5",
+      "head_of_operations_5",
+      "head_of_people_5",
+      "head_of_sales_5",
+      "head_of_support_5",
+      "head_of_technology_5",
+      "key_account_manager_3",
+      "operations_analyst_1",
+      "operations_analyst_2",
+      "operations_planning_lead_3",
+      "people_coordinator_1",
+      "people_partner_2",
+      "sales_manager_4",
+      "senior_ai_engineer_3",
+      "senior_people_partner_3",
+      "shift_manager_4",
+      "software_engineer_1",
+      "software_engineer_2",
+      "software_engineer_3",
+      "support_agent_1",
+      "support_agent_2",
+      "support_agent_3",
+      "support_team_lead_4"
+     ]
+    },
+    {
+     "comment": "Job title.",
+     "name": "job_title",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "AI automation engineer",
+      "AI operations specialist",
+      "Account executive",
+      "Chief commercial officer",
+      "Chief executive officer",
+      "Chief financial officer",
+      "Chief operating officer",
+      "Chief people officer",
+      "Chief technology officer",
+      "Customer support agent",
+      "Customer support specialist",
+      "Engineering manager",
+      "Finance analyst",
+      "Finance lead",
+      "Finance manager",
+      "Fulfilment associate",
+      "Fulfilment department manager",
+      "Head of AI and automation",
+      "Head of customer support",
+      "Head of finance",
+      "Head of operations",
+      "Head of people",
+      "Head of sales and partnerships",
+      "Head of technology",
+      "Key account manager",
+      "Lead fulfilment associate",
+      "Operations analyst",
+      "Operations planning lead",
+      "People coordinator",
+      "People partner",
+      "Sales manager",
+      "Senior AI engineer",
+      "Senior account executive",
+      "Senior customer support agent",
+      "Senior finance analyst",
+      "Senior fulfilment associate",
+      "Senior operations analyst",
+      "Senior people partner",
+      "Senior software engineer",
+      "Shift manager",
+      "Software engineer",
+      "Software engineer II",
+      "Support team lead"
+     ]
+    },
+    {
+     "comment": "Group of related jobs, such as fulfilment, support or ai_automation.",
+     "name": "job_family",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "executive",
+      "finance",
+      "fulfilment",
+      "operations",
+      "people",
+      "sales",
+      "support",
+      "technology"
+     ]
+    },
+    {
+     "comment": "Seniority level within the family, 1 the most junior.",
+     "name": "job_level",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "hourly or salaried.",
+     "name": "pay_basis",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "hourly",
+      "salaried"
+     ]
+    }
+   ],
+   "comment": "The job catalogue: title, family, level and pay basis.",
+   "kind": "table",
+   "name": "mart_dim_job",
+   "row_count": 43,
+   "rows": [
+    {
+     "job_family": "sales",
+     "job_id": "account_executive_1",
+     "job_title": "Account executive",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "sales",
+     "job_id": "account_executive_2",
+     "job_title": "Senior account executive",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "ai_automation",
+     "job_id": "ai_automation_engineer_2",
+     "job_title": "AI automation engineer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "ai_automation",
+     "job_id": "ai_operations_specialist_1",
+     "job_title": "AI operations specialist",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "executive",
+     "job_id": "chief_commercial_officer",
+     "job_title": "Chief commercial officer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "executive",
+     "job_id": "chief_executive_officer",
+     "job_title": "Chief executive officer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "executive",
+     "job_id": "chief_financial_officer",
+     "job_title": "Chief financial officer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "executive",
+     "job_id": "chief_operating_officer",
+     "job_title": "Chief operating officer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "executive",
+     "job_id": "chief_people_officer",
+     "job_title": "Chief people officer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "executive",
+     "job_id": "chief_technology_officer",
+     "job_title": "Chief technology officer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "technology",
+     "job_id": "engineering_manager_4",
+     "job_title": "Engineering manager",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "finance",
+     "job_id": "finance_analyst_1",
+     "job_title": "Finance analyst",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "finance",
+     "job_id": "finance_analyst_2",
+     "job_title": "Senior finance analyst",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "finance",
+     "job_id": "finance_lead_3",
+     "job_title": "Finance lead",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "finance",
+     "job_id": "finance_manager_4",
+     "job_title": "Finance manager",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "fulfilment",
+     "job_id": "fulfilment_associate_1",
+     "job_title": "Fulfilment associate",
+     "pay_basis": "hourly"
+    },
+    {
+     "job_family": "fulfilment",
+     "job_id": "fulfilment_associate_2",
+     "job_title": "Senior fulfilment associate",
+     "pay_basis": "hourly"
+    },
+    {
+     "job_family": "fulfilment",
+     "job_id": "fulfilment_associate_3",
+     "job_title": "Lead fulfilment associate",
+     "pay_basis": "hourly"
+    },
+    {
+     "job_family": "fulfilment",
+     "job_id": "fulfilment_manager_5",
+     "job_title": "Fulfilment department manager",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "ai_automation",
+     "job_id": "head_of_ai_automation_5",
+     "job_title": "Head of AI and automation",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "finance",
+     "job_id": "head_of_finance_5",
+     "job_title": "Head of finance",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "operations",
+     "job_id": "head_of_operations_5",
+     "job_title": "Head of operations",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "people",
+     "job_id": "head_of_people_5",
+     "job_title": "Head of people",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "sales",
+     "job_id": "head_of_sales_5",
+     "job_title": "Head of sales and partnerships",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "support",
+     "job_id": "head_of_support_5",
+     "job_title": "Head of customer support",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "technology",
+     "job_id": "head_of_technology_5",
+     "job_title": "Head of technology",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "sales",
+     "job_id": "key_account_manager_3",
+     "job_title": "Key account manager",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "operations",
+     "job_id": "operations_analyst_1",
+     "job_title": "Operations analyst",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "operations",
+     "job_id": "operations_analyst_2",
+     "job_title": "Senior operations analyst",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "operations",
+     "job_id": "operations_planning_lead_3",
+     "job_title": "Operations planning lead",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "people",
+     "job_id": "people_coordinator_1",
+     "job_title": "People coordinator",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "people",
+     "job_id": "people_partner_2",
+     "job_title": "People partner",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "sales",
+     "job_id": "sales_manager_4",
+     "job_title": "Sales manager",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "ai_automation",
+     "job_id": "senior_ai_engineer_3",
+     "job_title": "Senior AI engineer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "people",
+     "job_id": "senior_people_partner_3",
+     "job_title": "Senior people partner",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "fulfilment",
+     "job_id": "shift_manager_4",
+     "job_title": "Shift manager",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "technology",
+     "job_id": "software_engineer_1",
+     "job_title": "Software engineer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "technology",
+     "job_id": "software_engineer_2",
+     "job_title": "Software engineer II",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "technology",
+     "job_id": "software_engineer_3",
+     "job_title": "Senior software engineer",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "support",
+     "job_id": "support_agent_1",
+     "job_title": "Customer support agent",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "support",
+     "job_id": "support_agent_2",
+     "job_title": "Senior customer support agent",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "support",
+     "job_id": "support_agent_3",
+     "job_title": "Customer support specialist",
+     "pay_basis": "salaried"
+    },
+    {
+     "job_family": "support",
+     "job_id": "support_team_lead_4",
+     "job_title": "Support team lead",
+     "pay_basis": "salaried"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "comment": "vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "sick",
+      "unpaid",
+      "vacation"
+     ]
+    },
+    {
+     "comment": "Display name of the leave type.",
+     "name": "leave_type_name",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "Sick leave",
+      "Unpaid leave",
+      "Vacation"
+     ]
+    },
+    {
+     "comment": "True when the employee is paid during this leave.",
+     "name": "is_paid",
+     "nullable": true,
+     "type": "BOOLEAN"
+    }
+   ],
+   "comment": "The three kinds of leave: vacation, sick leave and unpaid leave.",
+   "kind": "table",
+   "name": "mart_dim_leave_type",
+   "row_count": 3,
+   "rows": [
+    {
+     "leave_type_id": "sick",
+     "leave_type_name": "Sick leave"
+    },
+    {
+     "leave_type_id": "unpaid",
+     "leave_type_name": "Unpaid leave"
+    },
+    {
+     "leave_type_id": "vacation",
+     "leave_type_name": "Vacation"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "comment": "First day of the month; identifies the month.",
+     "first": "2010-01-01",
+     "last": "2026-11-01",
+     "month_starts_only": true,
+     "name": "month_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of the month.",
+     "first": "2010-01-31",
+     "last": "2026-11-30",
+     "month_starts_only": false,
+     "name": "month_end_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Year, such as 2025.",
+     "name": "calendar_year",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Quarter of the year, 1 to 4.",
+     "name": "calendar_quarter",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Month of the year, 1 to 12.",
+     "name": "month_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Month name and year, such as January 2025.",
+     "name": "month_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Weekdays in the month that are not public holidays.",
+     "name": "working_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    }
+   ],
+   "comment": "Calendar months from January 2010 to November 2026, the time axis of the monthly facts and of lifecycle events back to the earliest hire.",
+   "kind": "table",
+   "name": "mart_dim_month",
+   "row_count": 203
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the site: head_office, north, south or support.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Display name of the site.",
+     "name": "site_name",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "Customer support centre",
+      "Head office",
+      "North fulfilment centre",
+      "South fulfilment centre"
+     ]
+    },
+    {
+     "comment": "head_office, fulfilment_centre or support_centre.",
+     "name": "site_kind",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "fulfilment_centre",
+      "head_office",
+      "support_centre"
+     ]
+    },
+    {
+     "comment": "Fictional city the site is in.",
+     "name": "city",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "Brenhollow",
+      "Corvella",
+      "Quintford",
+      "Sallowmere"
+     ]
+    }
+   ],
+   "comment": "Parcelo's four work sites, for filtering and colouring every chart.",
+   "kind": "table",
+   "name": "mart_dim_site",
+   "row_count": 4,
+   "rows": [
+    {
+     "city": "Corvella",
+     "site_id": "head_office",
+     "site_kind": "head_office",
+     "site_name": "Head office"
+    },
+    {
+     "city": "Brenhollow",
+     "site_id": "north",
+     "site_kind": "fulfilment_centre",
+     "site_name": "North fulfilment centre"
+    },
+    {
+     "city": "Sallowmere",
+     "site_id": "south",
+     "site_kind": "fulfilment_centre",
+     "site_name": "South fulfilment centre"
+    },
+    {
+     "city": "Quintford",
+     "site_id": "support",
+     "site_kind": "support_centre",
+     "site_name": "Customer support centre"
+    }
+   ]
+  },
+  {
+   "columns": [
+    {
+     "comment": "The department.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "First day of the month.",
+     "first": "2023-01-01",
+     "last": "2026-11-01",
+     "month_starts_only": true,
+     "name": "month_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Site the department works at.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Planned pay cost for the month in US dollars, from core_department_budgets; null when finance set no budget.",
+     "name": "budget_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Headcount the department planned for, from core_department_budgets; null when finance set no budget.",
+     "name": "budgeted_headcount",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Actual pay cost in US dollars: the sum of pay_cost_usd in mart_fct_employee_month over the people placed in this department that month (their department on their last employed day of the month).",
+     "name": "pay_cost_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "budget_usd minus pay_cost_usd; negative means over budget. Null when there is no budget.",
+     "name": "budget_variance_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "People employed on the first day of the month and placed in this department by the month-end rule: the sum of is_active_at_month_start in mart_fct_employee_month for this department_id.",
+     "name": "headcount_at_month_start",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "People employed on the last day of the month in this department: the sum of is_active_at_month_end in mart_fct_employee_month for this department_id.",
+     "name": "headcount_at_month_end",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "People hired this month and placed in this department by the month-end rule: the count of is_hired_this_month in mart_fct_employee_month.",
+     "name": "hire_count",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "People who left Parcelo this month from this department (their department on their last day): the count of is_exited_this_month in mart_fct_employee_month.",
+     "name": "exit_count",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Of those, people who resigned: the count of is_voluntary_exit true in mart_fct_employee_month.",
+     "name": "voluntary_exit_count",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Overtime hours of the people placed in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month, including hours worked earlier in the month in another department.",
+     "name": "overtime_hours",
+     "nullable": true,
+     "type": "NUMBER(9,2)"
+    }
+   ],
+   "comment": "Each department's month: budget against actual pay cost, and headcount, hires, exits and overtime. Budget columns come from finance (core_department_budgets). Every people, hours and pay figure is a sum over mart_fct_employee_month grouped by its department_id, the department on each person's last employed day of the month, so it always agrees with that mart.",
+   "kind": "table",
+   "name": "mart_fct_department_month",
+   "row_count": 642
+  },
+  {
+   "columns": [
+    {
+     "comment": "Who worked.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "The day.",
+     "first": "2023-01-01",
+     "last": "2026-11-30",
+     "month_starts_only": false,
+     "name": "work_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "The person's site that day.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "The person's department that day.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "The person's job that day.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "account_executive_1",
+      "account_executive_2",
+      "ai_automation_engineer_2",
+      "ai_operations_specialist_1",
+      "chief_commercial_officer",
+      "chief_executive_officer",
+      "chief_financial_officer",
+      "chief_operating_officer",
+      "chief_people_officer",
+      "chief_technology_officer",
+      "engineering_manager_4",
+      "finance_analyst_1",
+      "finance_analyst_2",
+      "finance_lead_3",
+      "finance_manager_4",
+      "fulfilment_associate_1",
+      "fulfilment_associate_2",
+      "fulfilment_associate_3",
+      "fulfilment_manager_5",
+      "head_of_ai_automation_5",
+      "head_of_finance_5",
+      "head_of_operations_5",
+      "head_of_people_5",
+      "head_of_sales_5",
+      "head_of_support_5",
+      "head_of_technology_5",
+      "key_account_manager_3",
+      "operations_analyst_1",
+      "operations_analyst_2",
+      "people_coordinator_1",
+      "people_partner_2",
+      "sales_manager_4",
+      "senior_ai_engineer_3",
+      "senior_people_partner_3",
+      "shift_manager_4",
+      "software_engineer_1",
+      "software_engineer_2",
+      "software_engineer_3",
+      "support_agent_1",
+      "support_agent_2",
+      "support_agent_3",
+      "support_team_lead_4"
+     ]
+    },
+    {
+     "comment": "The person's direct manager that day.",
+     "name": "manager_employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "hourly or salaried, from the job held that day.",
+     "name": "pay_basis",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "hourly",
+      "salaried"
+     ]
+    },
+    {
+     "comment": "True when the person had a scheduled shift that day.",
+     "name": "is_scheduled",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "Who made the day's roster: manual or ai_planner; null when not scheduled.",
+     "name": "shift_planning_method",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_planner",
+      "manual"
+     ]
+    },
+    {
+     "comment": "Scheduled start of the shift, site local time; null when not scheduled.",
+     "name": "scheduled_start_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Scheduled end of the shift, site local time; null when not scheduled.",
+     "name": "scheduled_end_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Paid hours scheduled that day; 0 when not scheduled.",
+     "name": "scheduled_hours",
+     "nullable": true,
+     "type": "NUMBER(5,2)"
+    },
+    {
+     "comment": "Time of the day's first clock-in, site local time; null when the person did not clock in.",
+     "name": "first_clock_in_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Time of the day's last clock-out, site local time, repeated punches skipped; null when the person did not clock in or a clock-out is missing.",
+     "name": "last_clock_out_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Clock punches recorded that day, repeats included.",
+     "name": "punch_count",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Paid hours worked: the time between each clock-in and its clock-out, summed over the day's pairs (repeated punches ignored), minus the scheduled break; no break is taken off on an unscheduled day. Null when a clock-out is missing, since the hours are unknown.",
+     "name": "worked_hours",
+     "nullable": true,
+     "type": "NUMBER(5,2)"
+    },
+    {
+     "comment": "Hours worked beyond the scheduled hours that day (all worked hours on an unscheduled day), never below 0. Null when worked_hours is null.",
+     "name": "overtime_hours",
+     "nullable": true,
+     "type": "NUMBER(5,2)"
+    },
+    {
+     "comment": "Minutes between the scheduled start and the first clock-in, 0 when on time or early; null when not scheduled or no clock-in.",
+     "name": "late_minutes",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "True when the first clock-in was more than 5 minutes after the scheduled start.",
+     "name": "is_late_arrival",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True when a clock-in that day has no matching clock-out.",
+     "name": "is_missing_clock_out",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True when the day has at least one repeated punch.",
+     "name": "is_double_punch",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True when the person was on approved leave that day.",
+     "name": "is_on_leave",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "Kind of leave taken that day; null when not on leave.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "sick",
+      "unpaid",
+      "vacation"
+     ]
+    }
+   ],
+   "comment": "Each person's working day: where they were placed, the shift they were scheduled for, when they actually clocked in and out, hours worked and overtime, the day's anomaly flags, and any leave taken. Head-office staff, who don't clock in, appear only on leave days.",
+   "kind": "table",
+   "name": "mart_fct_employee_day",
+   "row_count": 747400
+  },
+  {
+   "columns": [
+    {
+     "comment": "Who.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "First day of the month.",
+     "first": "2023-01-01",
+     "last": "2026-11-01",
+     "month_starts_only": true,
+     "name": "month_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Site on the person's last employed day of the month.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Department on the person's last employed day of the month.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "Job on the person's last employed day of the month.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "account_executive_1",
+      "account_executive_2",
+      "ai_automation_engineer_2",
+      "ai_operations_specialist_1",
+      "chief_commercial_officer",
+      "chief_executive_officer",
+      "chief_financial_officer",
+      "chief_operating_officer",
+      "chief_people_officer",
+      "chief_technology_officer",
+      "engineering_manager_4",
+      "finance_analyst_1",
+      "finance_analyst_2",
+      "finance_lead_3",
+      "finance_manager_4",
+      "fulfilment_associate_1",
+      "fulfilment_associate_2",
+      "fulfilment_associate_3",
+      "fulfilment_manager_5",
+      "head_of_ai_automation_5",
+      "head_of_finance_5",
+      "head_of_operations_5",
+      "head_of_people_5",
+      "head_of_sales_5",
+      "head_of_support_5",
+      "head_of_technology_5",
+      "key_account_manager_3",
+      "operations_analyst_1",
+      "operations_analyst_2",
+      "people_coordinator_1",
+      "people_partner_2",
+      "sales_manager_4",
+      "senior_ai_engineer_3",
+      "senior_people_partner_3",
+      "shift_manager_4",
+      "software_engineer_1",
+      "software_engineer_2",
+      "software_engineer_3",
+      "support_agent_1",
+      "support_agent_2",
+      "support_agent_3",
+      "support_team_lead_4"
+     ]
+    },
+    {
+     "comment": "Level of that job, 1 the most junior.",
+     "name": "job_level",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Direct manager on the person's last employed day of the month.",
+     "name": "manager_employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "hourly or salaried, from that job.",
+     "name": "pay_basis",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "hourly",
+      "salaried"
+     ]
+    },
+    {
+     "comment": "Calendar days of the month the person was employed; divide by 7 for worker-weeks.",
+     "name": "employed_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "True when employed on the first day of the month; counts towards opening headcount.",
+     "name": "is_active_at_month_start",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True when employed on the last day of the month; counts towards month-end headcount.",
+     "name": "is_active_at_month_end",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True when the hire date falls in this month.",
+     "name": "is_hired_this_month",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True when the exit date falls in this month.",
+     "name": "is_exited_this_month",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "In the exit month, true when the person resigned and false when let go; null in every other month.",
+     "name": "is_voluntary_exit",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "In the exit month, the main reason recorded; null in every other month.",
+     "name": "exit_reason",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "attendance",
+      "better_pay",
+      "career_growth",
+      "end_of_contract",
+      "performance",
+      "personal_reasons",
+      "redundancy",
+      "relocation",
+      "workload"
+     ]
+    },
+    {
+     "comment": "True when a promotion took effect this month.",
+     "name": "is_promoted_this_month",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "Whole months from the hire date to the last employed day of the month; exact even for people hired before 2023.",
+     "name": "tenure_months",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Whole months from the latest promotion (or from the hire date, if never promoted) to the last employed day of the month; exact, since promotions are kept back to the hire date.",
+     "name": "months_since_last_promotion",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Consecutive overtime weeks, counting back from the last full Monday-to-Sunday week ending on or before the person's last employed day of the month; 0 when that week was not an overtime week. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts in 2023, so weeks before 2 January 2023 (the first full week) never count.",
+     "name": "current_overtime_streak_weeks",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Longest run of consecutive overtime weeks among the full Monday-to-Sunday weeks from the hire date up to the last full week ending on or before the person's last employed day of the month. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts in 2023, so weeks before 2 January 2023 (the first full week) never count.",
+     "name": "longest_overtime_streak_weeks",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Days in the month with a scheduled shift (at most one shift per day); the base for an absence rate.",
+     "name": "scheduled_shift_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Paid hours scheduled in the month.",
+     "name": "scheduled_hours",
+     "nullable": true,
+     "type": "NUMBER(7,2)"
+    },
+    {
+     "comment": "Paid hours worked in the month, from clock punches; days with a missing clock-out add nothing.",
+     "name": "worked_hours",
+     "nullable": true,
+     "type": "NUMBER(7,2)"
+    },
+    {
+     "comment": "Hours worked beyond the schedule in the month.",
+     "name": "overtime_hours",
+     "nullable": true,
+     "type": "NUMBER(7,2)"
+    },
+    {
+     "comment": "Working days of approved sick leave in the month.",
+     "name": "sick_leave_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Working days of approved vacation in the month.",
+     "name": "vacation_leave_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Working days of approved unpaid leave in the month.",
+     "name": "unpaid_leave_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Yearly base pay on the last employed day of the month, in US dollars.",
+     "name": "annualized_pay_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one working day's pay: the yearly base pay in effect that day divided by 260. Paid leave changes nothing. Hourly workers add each day's overtime hours times the hourly rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts.",
+     "name": "pay_cost_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    }
+   ],
+   "comment": "The main analysis table: one row per person per month they were employed, with their placement at month end, whether they joined or left that month, tenure and promotion history, overtime streaks, hours, leave and pay. Headcount, hires, turnover, overtime and absence are all counted from it.",
+   "kind": "table",
+   "name": "mart_fct_employee_month",
+   "row_count": 42486
+  },
+  {
+   "columns": [
+    {
+     "comment": "The approved request this day belongs to.",
+     "name": "leave_request_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "The day of leave.",
+     "first": "2023-01-03",
+     "last": "2026-11-30",
+     "month_starts_only": false,
+     "name": "leave_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Who was on leave.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "sick",
+      "unpaid",
+      "vacation"
+     ]
+    },
+    {
+     "comment": "The person's site that day.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "The person's department that day.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "hourly or salaried, from the job held that day.",
+     "name": "pay_basis",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "hourly",
+      "salaried"
+     ]
+    }
+   ],
+   "comment": "Leave actually taken, one row per working day of approved leave, so leave can be counted by day, week or month even when a request spans months.",
+   "kind": "table",
+   "name": "mart_fct_leave_day",
+   "row_count": 48251
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the event.",
+     "name": "lifecycle_event_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who the event happened to.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Date the change took effect.",
+     "first": "2010-03-01",
+     "last": "2026-11-30",
+     "month_starts_only": false,
+     "name": "event_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "First day of the event's month, for monthly counts.",
+     "first": "2010-03-01",
+     "last": "2026-11-01",
+     "month_starts_only": true,
+     "name": "event_month_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move.",
+     "name": "event_type",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "exit",
+      "hire",
+      "promotion",
+      "salary_adjustment",
+      "transfer"
+     ]
+    },
+    {
+     "comment": "Reason recorded with the event; for an exit, the exit reason.",
+     "name": "event_reason",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_team_staffing",
+      "attendance",
+      "better_pay",
+      "career_growth",
+      "career_progression",
+      "end_of_contract",
+      "internal_move",
+      "market_adjustment",
+      "merit_increase",
+      "new_position",
+      "performance",
+      "personal_reasons",
+      "redundancy",
+      "relocation",
+      "replacement",
+      "workload"
+     ]
+    },
+    {
+     "comment": "For an exit, true when the person resigned and false when let go; null for other events.",
+     "name": "is_voluntary_exit",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "The person's site after the event, or for an exit the site they left. Use it to count events per site.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "The person's department after the event, or for an exit the department they left.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "The person's direct manager just before the event (for a hire, their first manager).",
+     "name": "manager_employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Site just before the event; null for a hire.",
+     "name": "from_site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Site just after the event; null for an exit.",
+     "name": "to_site_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "head_office",
+      "north",
+      "south",
+      "support"
+     ]
+    },
+    {
+     "comment": "Department just before the event; null for a hire.",
+     "name": "from_department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "Department just after the event; null for an exit.",
+     "name": "to_department_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "ai_automation",
+      "customer_support",
+      "executive",
+      "finance",
+      "north_picking",
+      "north_receiving",
+      "north_shipping",
+      "operations",
+      "people",
+      "sales",
+      "south_picking",
+      "south_receiving",
+      "south_shipping",
+      "technology"
+     ]
+    },
+    {
+     "comment": "Job just before the event; null for a hire.",
+     "name": "from_job_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "account_executive_1",
+      "account_executive_2",
+      "ai_automation_engineer_2",
+      "ai_operations_specialist_1",
+      "chief_commercial_officer",
+      "chief_executive_officer",
+      "chief_financial_officer",
+      "chief_operating_officer",
+      "chief_people_officer",
+      "chief_technology_officer",
+      "engineering_manager_4",
+      "finance_analyst_1",
+      "finance_analyst_2",
+      "finance_lead_3",
+      "finance_manager_4",
+      "fulfilment_associate_1",
+      "fulfilment_associate_2",
+      "fulfilment_associate_3",
+      "fulfilment_manager_5",
+      "head_of_ai_automation_5",
+      "head_of_finance_5",
+      "head_of_operations_5",
+      "head_of_people_5",
+      "head_of_sales_5",
+      "head_of_support_5",
+      "head_of_technology_5",
+      "key_account_manager_3",
+      "operations_analyst_1",
+      "operations_analyst_2",
+      "people_coordinator_1",
+      "people_partner_2",
+      "sales_manager_4",
+      "senior_ai_engineer_3",
+      "senior_people_partner_3",
+      "shift_manager_4",
+      "software_engineer_1",
+      "software_engineer_2",
+      "software_engineer_3",
+      "support_agent_1",
+      "support_agent_2",
+      "support_agent_3",
+      "support_team_lead_4"
+     ]
+    },
+    {
+     "comment": "Job just after the event; null for an exit.",
+     "name": "to_job_id",
+     "nullable": true,
+     "type": "VARCHAR",
+     "values": [
+      "account_executive_1",
+      "account_executive_2",
+      "ai_automation_engineer_2",
+      "ai_operations_specialist_1",
+      "chief_commercial_officer",
+      "chief_executive_officer",
+      "chief_financial_officer",
+      "chief_operating_officer",
+      "chief_people_officer",
+      "chief_technology_officer",
+      "engineering_manager_4",
+      "finance_analyst_1",
+      "finance_analyst_2",
+      "finance_lead_3",
+      "finance_manager_4",
+      "fulfilment_associate_1",
+      "fulfilment_associate_2",
+      "fulfilment_associate_3",
+      "fulfilment_manager_5",
+      "head_of_ai_automation_5",
+      "head_of_finance_5",
+      "head_of_operations_5",
+      "head_of_people_5",
+      "head_of_sales_5",
+      "head_of_support_5",
+      "head_of_technology_5",
+      "key_account_manager_3",
+      "operations_analyst_1",
+      "operations_analyst_2",
+      "people_coordinator_1",
+      "people_partner_2",
+      "sales_manager_4",
+      "senior_ai_engineer_3",
+      "senior_people_partner_3",
+      "shift_manager_4",
+      "software_engineer_1",
+      "software_engineer_2",
+      "software_engineer_3",
+      "support_agent_1",
+      "support_agent_2",
+      "support_agent_3",
+      "support_team_lead_4"
+     ]
+    },
+    {
+     "comment": "Job level just before the event; null for a hire.",
+     "name": "old_job_level",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Job level just after the event; null for an exit.",
+     "name": "new_job_level",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Yearly base pay just before the event, in US dollars; null for a hire.",
+     "name": "old_annualized_pay_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Yearly base pay just after the event, in US dollars; null for an exit.",
+     "name": "new_annualized_pay_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "New minus old yearly base pay, in US dollars; null for a hire or an exit.",
+     "name": "pay_change_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Pay change as a fraction of the old pay (0.05 is a 5% raise); null for a hire or an exit.",
+     "name": "pay_change_pct",
+     "nullable": true,
+     "type": "NUMBER(7,4)"
+    },
+    {
+     "comment": "Whole months from the hire date to the event date; 0 for a hire.",
+     "name": "tenure_months",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    }
+   ],
+   "comment": "Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.",
+   "kind": "table",
+   "name": "mart_fct_lifecycle_event",
+   "row_count": 9890
+  },
+  {
+   "columns": [
+    {
+     "comment": "Department the budget is for.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of the budget month.",
+     "name": "month_start_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Planned pay cost for the month in US dollars: salaries, hourly wages and overtime.",
+     "name": "budget_usd",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Number of people the department planned to employ that month.",
+     "name": "budgeted_headcount",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Monthly people budget per department from the finance system: the pay cost and headcount the department planned for.",
+   "kind": "table",
+   "name": "raw_finance_department_budgets"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the assignment period.",
+     "name": "assignment_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Who held the assignment.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Department during the period; its site is the person's site.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job held during the period.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "The person's direct manager during the period; empty only for the chief executive.",
+     "name": "manager_employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of the period.",
+     "name": "effective_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Last day of the period; empty while it is current.",
+     "name": "end_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Job history from the HR system: each period during which a person held one job in one department under one manager. A new row starts on every hire, promotion, transfer or change of manager. Goes back to each person's hire date, before 2023 too.",
+   "kind": "table",
+   "name": "raw_hr_assignments"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the pay period.",
+     "name": "compensation_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Whose pay this is.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day the pay rate applies.",
+     "name": "effective_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Last day the pay rate applies; empty while it is current.",
+     "name": "end_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Base hourly rate in US dollars, for hourly jobs; empty for salaried jobs.",
+     "name": "hourly_rate_usd",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Base annual salary in US dollars, for salaried jobs; empty for hourly jobs.",
+     "name": "annual_salary_usd",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Why the rate was set: hire, promotion, transfer, merit_increase or market_adjustment.",
+     "name": "change_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Pay history from the HR system: each period during which a person's base pay rate stayed the same. A new row starts at hire and on every raise. Goes back to each person's hire date, before 2023 too. Holds pay data.",
+   "kind": "table",
+   "name": "raw_hr_compensation"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the department, such as ai_automation.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the department.",
+     "name": "department_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Site the department works at.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Department this one reports into; empty for a top-level department.",
+     "name": "parent_department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Departments as set up in the HR system. Each belongs to one site and may sit under a parent department, forming a tree.",
+   "kind": "table",
+   "name": "raw_hr_departments"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Employee number, unique and never reused.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Given name.",
+     "name": "first_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Family name.",
+     "name": "last_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date of birth.",
+     "name": "birth_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Gender as self-reported: female, male or undisclosed.",
+     "name": "gender",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Work email address.",
+     "name": "email",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Personal phone number.",
+     "name": "phone_number",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Home postal address on one line.",
+     "name": "home_address",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of employment.",
+     "name": "hire_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Last day of employment; empty while the person still works here. Never before the hire date.",
+     "name": "exit_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "voluntary (the person resigned) or involuntary (Parcelo ended the employment); empty while employed.",
+     "name": "exit_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Main reason recorded at exit, such as better_pay, workload, career_growth, relocation, performance, redundancy or end_of_contract; empty while employed.",
+     "name": "exit_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Employee profiles from the HR system: personal and contact details, hire date and, for leavers, exit date, type and reason. Holds personal data.",
+   "kind": "table",
+   "name": "raw_hr_employees"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the job, such as fulfilment_associate_1.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job title as it appears on an offer letter.",
+     "name": "job_title",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Group of related jobs, such as fulfilment, support, technology, finance, people, sales or ai_automation.",
+     "name": "job_family",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Seniority level within the family, 1 the most junior. A promotion is a move to a higher level in the same job family and department; a move to another department is a transfer.",
+     "name": "job_level",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "How the job is paid: hourly (shift workers, who clock in and out and earn overtime) or salaried.",
+     "name": "pay_basis",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "The job catalogue: every job title with its family, level and whether it is paid by the hour or by salary. A promotion moves a person to a job with a higher level in the same family and department.",
+   "kind": "table",
+   "name": "raw_hr_jobs"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the HR action.",
+     "name": "lifecycle_event_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Who the action applies to.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date the action takes effect.",
+     "name": "event_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move.",
+     "name": "event_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Reason recorded with the action; for an exit, the exit reason; for a salary adjustment, merit_increase or market_adjustment.",
+     "name": "event_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "The HR system's action log: every hire, promotion, salary adjustment, department transfer and exit, with its date and reason, back to each person's hire date (before 2023 too).",
+   "kind": "table",
+   "name": "raw_hr_lifecycle_events"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Date of the holiday.",
+     "name": "holiday_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Name of the holiday.",
+     "name": "holiday_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Public holidays observed by every Parcelo site, from the HR system's calendar, for every year from 2010 to 2026.",
+   "kind": "table",
+   "name": "raw_hr_public_holidays"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the site: head_office, north, south or support.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the site.",
+     "name": "site_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "What the site does: head_office, fulfilment_centre or support_centre.",
+     "name": "site_kind",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Fictional city the site is in.",
+     "name": "city",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Parcelo's four work sites as listed in the HR system: the head office, two fulfilment centres (North and South) and the customer support centre.",
+   "kind": "table",
+   "name": "raw_hr_sites"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the request.",
+     "name": "leave_request_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Who asked for the leave.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Kind of leave.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of leave.",
+     "name": "start_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Last day of leave, the same as start_date for a single day.",
+     "name": "end_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Working days the request covers, not counting weekends and public holidays.",
+     "name": "leave_days",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "approved, rejected or cancelled.",
+     "name": "request_status",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date the request was made; sick leave is often recorded on or after its first day.",
+     "name": "requested_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Leave requests from the leave system, whole days only, with their status, for leave from 1 January 2023. Only approved requests count as leave taken.",
+   "kind": "table",
+   "name": "raw_leave_requests"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id: vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the leave type.",
+     "name": "leave_type_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "True when the employee is paid during this leave.",
+     "name": "is_paid",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "The kinds of leave the leave system knows: vacation, sick leave and unpaid leave.",
+   "kind": "table",
+   "name": "raw_leave_types"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the event.",
+     "name": "company_event_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date the change took effect.",
+     "name": "event_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Site affected; empty when the whole company is.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.",
+     "name": "event_kind",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "One-line title, as shown on a dashboard marker.",
+     "name": "event_title",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "A few sentences on what changed and why.",
+     "name": "event_description",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Dated company changes that explain movements in the data: the AI rollouts, the new AI and Automation team, and South's time-clock replacement.",
+   "kind": "table",
+   "name": "raw_operations_company_events"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the scheduled shift.",
+     "name": "shift_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Who is scheduled.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Site where the shift is worked.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date of the shift.",
+     "name": "shift_date",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Scheduled start, site local time.",
+     "name": "shift_start_time",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Scheduled end, site local time, on the same day as the start.",
+     "name": "shift_end_time",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Unpaid break planned within the shift, in minutes.",
+     "name": "break_minutes",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Who made the roster: manual (a shift manager) or ai_planner (the AI shift planner, North from mid-2024, South from June 2025).",
+     "name": "planning_method",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "The shift roster from the operations system: who was scheduled to work when, at the fulfilment and support sites, and whether a manager or the AI shift planner made the roster. Starts on 1 January 2023.",
+   "kind": "table",
+   "name": "raw_operations_shifts"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the punch.",
+     "name": "punch_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Whose badge was swiped.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Site of the clock that recorded the punch.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Id of the clock device; South's devices change when its clocks are replaced in March 2025.",
+     "name": "device_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "in (start of work) or out (end of work).",
+     "name": "punch_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date and time of the punch in the site's local time.",
+     "name": "punch_local_at",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "File the row was loaded from.",
+     "name": "source_file_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Row number in that file.",
+     "name": "source_row_number",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "When the row was loaded (UTC).",
+     "name": "loaded_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    }
+   ],
+   "comment": "Every badge swipe on the time clocks at the fulfilment and support sites: a clock-in or a clock-out. Head-office staff do not clock in. Starts on 1 January 2023. Anomalies are flagged in staging, never removed.",
+   "kind": "table",
+   "name": "raw_time_clock_punches"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Department the budget is for.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of the budget month.",
+     "name": "month_start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Planned pay cost for the month in US dollars: salaries, hourly wages and overtime.",
+     "name": "budget_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Number of people the department planned to employ that month.",
+     "name": "budgeted_headcount",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    }
+   ],
+   "comment": "Monthly people budget per department from the finance system: the pay cost and headcount the department planned for.",
+   "kind": "view",
+   "name": "stg_finance_department_budgets"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the assignment period.",
+     "name": "assignment_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who held the assignment.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Department during the period; its site is the person's site.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job held during the period.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "The person's direct manager during the period; empty only for the chief executive.",
+     "name": "manager_employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "First day of the period.",
+     "name": "effective_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of the period; empty while it is current.",
+     "name": "end_date",
+     "nullable": true,
+     "type": "DATE"
+    }
+   ],
+   "comment": "Job history from the HR system: each period during which a person held one job in one department under one manager. A new row starts on every hire, promotion, transfer or change of manager. Goes back to each person's hire date, before 2023 too.",
+   "kind": "view",
+   "name": "stg_hr_assignments"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the pay period.",
+     "name": "compensation_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Whose pay this is.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "First day the pay rate applies.",
+     "name": "effective_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day the pay rate applies; empty while it is current.",
+     "name": "end_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Base hourly rate in US dollars, for hourly jobs; empty for salaried jobs.",
+     "name": "hourly_rate_usd",
+     "nullable": true,
+     "type": "NUMBER(8,2)"
+    },
+    {
+     "comment": "Base annual salary in US dollars, for salaried jobs; empty for hourly jobs.",
+     "name": "annual_salary_usd",
+     "nullable": true,
+     "type": "NUMBER(12,2)"
+    },
+    {
+     "comment": "Why the rate was set: hire, promotion, transfer, merit_increase or market_adjustment.",
+     "name": "change_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Pay history from the HR system: each period during which a person's base pay rate stayed the same. A new row starts at hire and on every raise. Goes back to each person's hire date, before 2023 too. Holds pay data.",
+   "kind": "view",
+   "name": "stg_hr_compensation"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the department, such as ai_automation.",
+     "name": "department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the department.",
+     "name": "department_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Site the department works at.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Department this one reports into; empty for a top-level department.",
+     "name": "parent_department_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Departments as set up in the HR system. Each belongs to one site and may sit under a parent department, forming a tree.",
+   "kind": "view",
+   "name": "stg_hr_departments"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Employee number, unique and never reused.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Given name.",
+     "name": "first_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Family name.",
+     "name": "last_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date of birth.",
+     "name": "birth_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Gender as self-reported: female, male or undisclosed.",
+     "name": "gender",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Work email address.",
+     "name": "email",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Personal phone number.",
+     "name": "phone_number",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Home postal address on one line.",
+     "name": "home_address",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of employment.",
+     "name": "hire_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of employment; empty while the person still works here. Never before the hire date.",
+     "name": "exit_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "voluntary (the person resigned) or involuntary (Parcelo ended the employment); empty while employed.",
+     "name": "exit_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Main reason recorded at exit, such as better_pay, workload, career_growth, relocation, performance, redundancy or end_of_contract; empty while employed.",
+     "name": "exit_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Employee profiles from the HR system: personal and contact details, hire date and, for leavers, exit date, type and reason. Holds personal data.",
+   "kind": "view",
+   "name": "stg_hr_employees"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the job, such as fulfilment_associate_1.",
+     "name": "job_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Job title as it appears on an offer letter.",
+     "name": "job_title",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Group of related jobs, such as fulfilment, support, technology, finance, people, sales or ai_automation.",
+     "name": "job_family",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Seniority level within the family, 1 the most junior. A promotion is a move to a higher level in the same job family and department; a move to another department is a transfer.",
+     "name": "job_level",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "How the job is paid: hourly (shift workers, who clock in and out and earn overtime) or salaried.",
+     "name": "pay_basis",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "The job catalogue: every job title with its family, level and whether it is paid by the hour or by salary. A promotion moves a person to a job with a higher level in the same family and department.",
+   "kind": "view",
+   "name": "stg_hr_jobs"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the HR action.",
+     "name": "lifecycle_event_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who the action applies to.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Date the action takes effect.",
+     "name": "event_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "hire, promotion, salary_adjustment, transfer or exit. A move to another department is always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment is the yearly pay review: one per person per year, 0% raises included, with no job or department change. One row per event, never two for one move.",
+     "name": "event_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Reason recorded with the action; for an exit, the exit reason; for a salary adjustment, merit_increase or market_adjustment.",
+     "name": "event_reason",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "The HR system's action log: every hire, promotion, salary adjustment, department transfer and exit, with its date and reason, back to each person's hire date (before 2023 too).",
+   "kind": "view",
+   "name": "stg_hr_lifecycle_events"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Date of the holiday.",
+     "name": "holiday_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Name of the holiday.",
+     "name": "holiday_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Public holidays observed by every Parcelo site, from the HR system's calendar, for every year from 2010 to 2026.",
+   "kind": "view",
+   "name": "stg_hr_public_holidays"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the site: head_office, north, south or support.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the site.",
+     "name": "site_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "What the site does: head_office, fulfilment_centre or support_centre.",
+     "name": "site_kind",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Fictional city the site is in.",
+     "name": "city",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Parcelo's four work sites as listed in the HR system: the head office, two fulfilment centres (North and South) and the customer support centre.",
+   "kind": "view",
+   "name": "stg_hr_sites"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the request.",
+     "name": "leave_request_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who asked for the leave.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Kind of leave.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "First day of leave.",
+     "name": "start_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Last day of leave, the same as start_date for a single day.",
+     "name": "end_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Working days the request covers, not counting weekends and public holidays.",
+     "name": "leave_days",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "approved, rejected or cancelled.",
+     "name": "request_status",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date the request was made; sick leave is often recorded on or after its first day.",
+     "name": "requested_date",
+     "nullable": true,
+     "type": "DATE"
+    }
+   ],
+   "comment": "Leave requests from the leave system, whole days only, with their status, for leave from 1 January 2023. Only approved requests count as leave taken.",
+   "kind": "view",
+   "name": "stg_leave_requests"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id: vacation, sick or unpaid.",
+     "name": "leave_type_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Display name of the leave type.",
+     "name": "leave_type_name",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "True when the employee is paid during this leave.",
+     "name": "is_paid",
+     "nullable": true,
+     "type": "BOOLEAN"
+    }
+   ],
+   "comment": "The kinds of leave the leave system knows: vacation, sick leave and unpaid leave.",
+   "kind": "view",
+   "name": "stg_leave_types"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Short text id of the event.",
+     "name": "company_event_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date the change took effect.",
+     "name": "event_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Site affected; empty when the whole company is.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze or time_clock_replacement.",
+     "name": "event_kind",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "One-line title, as shown on a dashboard marker.",
+     "name": "event_title",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "A few sentences on what changed and why.",
+     "name": "event_description",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "Dated company changes that explain movements in the data: the AI rollouts, the new AI and Automation team, and South's time-clock replacement.",
+   "kind": "view",
+   "name": "stg_operations_company_events"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the scheduled shift.",
+     "name": "shift_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who is scheduled.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Site where the shift is worked.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date of the shift.",
+     "name": "shift_date",
+     "nullable": true,
+     "type": "DATE"
+    },
+    {
+     "comment": "Scheduled start, site local time.",
+     "name": "shift_start_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Scheduled end, site local time, on the same day as the start.",
+     "name": "shift_end_time",
+     "nullable": true,
+     "type": "TIME"
+    },
+    {
+     "comment": "Unpaid break planned within the shift, in minutes.",
+     "name": "break_minutes",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Who made the roster: manual (a shift manager) or ai_planner (the AI shift planner, North from mid-2024, South from June 2025).",
+     "name": "planning_method",
+     "nullable": true,
+     "type": "VARCHAR"
+    }
+   ],
+   "comment": "The shift roster from the operations system: who was scheduled to work when, at the fulfilment and support sites, and whether a manager or the AI shift planner made the roster. Starts on 1 January 2023.",
+   "kind": "view",
+   "name": "stg_operations_shifts"
+  },
+  {
+   "columns": [
+    {
+     "comment": "Id of the punch.",
+     "name": "punch_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Whose badge was swiped.",
+     "name": "employee_id",
+     "nullable": true,
+     "type": "NUMBER(38,0)"
+    },
+    {
+     "comment": "Site of the clock that recorded the punch.",
+     "name": "site_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Id of the clock device; South's devices change when its clocks are replaced in March 2025.",
+     "name": "device_id",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "in (start of work) or out (end of work).",
+     "name": "punch_type",
+     "nullable": true,
+     "type": "VARCHAR"
+    },
+    {
+     "comment": "Date and time of the punch in the site's local time.",
+     "name": "punch_local_at",
+     "nullable": true,
+     "type": "TIMESTAMP_NTZ"
+    },
+    {
+     "comment": "True when this punch repeats the previous one: same person, same type, within 2 minutes. The repeat is ignored when hours are counted.",
+     "name": "is_double_punch",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True on a clock-in that has no matching clock-out, so the hours of that shift are unknown. A repeated clock-in (a double punch) never counts as one.",
+     "name": "is_missing_clock_out",
+     "nullable": true,
+     "type": "BOOLEAN"
+    },
+    {
+     "comment": "True on the day's first clock-in when it is more than 5 minutes after the start of the person's scheduled shift that day.",
+     "name": "is_late_arrival",
+     "nullable": true,
+     "type": "BOOLEAN"
+    }
+   ],
+   "comment": "Every badge swipe on the time clocks at the fulfilment and support sites: a clock-in or a clock-out. Head-office staff do not clock in. Starts on 1 January 2023. Anomalies are flagged in staging, never removed.",
+   "kind": "view",
+   "name": "stg_time_clock_punches"
+  }
+ ],
+ "version": 1
+}

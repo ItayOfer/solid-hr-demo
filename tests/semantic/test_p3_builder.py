@@ -17,7 +17,6 @@ import json
 import shutil
 from pathlib import Path
 
-import pytest
 import yaml
 from oracle import (
     GLOSSARY_ORACLE,
@@ -33,8 +32,6 @@ from oracle import (
     run,
     value_of,
 )
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 INPUTS = ROOT / "semantic" / "inputs"
 CONFIG = ROOT / "semantic" / "build.yml"

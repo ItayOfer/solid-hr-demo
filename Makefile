@@ -81,13 +81,15 @@ qa-p2: ## Write the G5 evidence in docs/phases/P2-qa from the warehouse
 	uv run python scripts/qa/p2_qa.py
 
 semantic-inputs: ## Introspect the warehouse and the dbt manifest into semantic/inputs (P3-T5)
-	$(call pending,P3-T5)
+	$(MAKE) -s dbt ARGS=parse
+	uv run semantic-mcp introspect dbt
+	uv run semantic-mcp introspect warehouse
 
 semantic-build: ## Draft the semantic layer, apply corrections and certifications (P3-T5)
-	$(call pending,P3-T5)
+	uv run semantic-mcp build
 
 semantic-live: ## Compile and run every metric of the layer on Snowflake (P3-T5)
-	$(call pending,P3-T5)
+	uv run semantic-mcp validate --live
 
 certify: ## Itay only, in his own terminal: certify metrics of the layer (P3-T6)
 	$(call pending,P3-T6)
@@ -112,6 +114,8 @@ verify: ## All local checks, including Snowflake
 	$(MAKE) -s row-counts
 	$(MAKE) -s truth
 	$(MAKE) -s eval-questions
+	$(MAKE) -s semantic-live
+	$(MAKE) -s layer-facts
 
 gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
 	uv run python scripts/gates/gate_p0.py

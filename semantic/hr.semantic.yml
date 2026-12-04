@@ -1,0 +1,4296 @@
+version: 1
+name: parcelo_hr
+description: 'Parcelo''s HR numbers: headcount, hires, leavers and turnover; managers, departments and
+  pay budgets; hours, overtime and clock-in behaviour; absence and leave; promotions, pay changes and
+  transfers. Every metric reads one mart in TEST_SANDBOX.ASSIGNMENT_ITAY.'
+warehouse:
+  database: TEST_SANDBOX
+  schema: ASSIGNMENT_ITAY
+  queryable_prefix: mart_
+  calendar:
+    table: mart_dim_date
+    date: calendar_date
+    week_start: week_start_date
+  data_through: 2026-11-30
+privacy:
+  person_column: employee_id
+  min_group_size: 5
+tables:
+  - name: core_assignments
+    layer: core
+    description: 'Where each person sat in the organization over time: department (and so site), job and
+      direct manager, one row per unchanged period, from the hire date (before 2023 too).'
+    primary_key:
+      - assignment_id
+    feeds:
+      - mart_dim_employee
+      - mart_fct_employee_day
+      - mart_fct_employee_month
+      - mart_fct_leave_day
+      - mart_fct_lifecycle_event
+    columns:
+      - name: assignment_id
+        type: NUMBER(38,0)
+        description: Id of the assignment period.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who held the assignment.
+        privacy: none
+      - name: department_id
+        type: VARCHAR
+        description: Department during the period; its site is the person's site.
+        privacy: none
+      - name: job_id
+        type: VARCHAR
+        description: Job held during the period.
+        privacy: none
+      - name: manager_employee_id
+        type: NUMBER(38,0)
+        description: Direct manager during the period, an employee at the time; null only for the chief
+          executive.
+        privacy: none
+      - name: valid_from_date
+        type: DATE
+        description: First day of the period.
+        privacy: none
+      - name: valid_to_date
+        type: DATE
+        description: Last day of the period, inclusive; null while it is current.
+        privacy: none
+  - name: core_clock_punches
+    layer: core
+    description: 'Every clock-in and clock-out on the time clocks, linked to the scheduled shift it belongs
+      to, with the anomaly flags from staging. Nothing is deleted: anomalies stay, flagged.'
+    primary_key:
+      - punch_id
+    feeds:
+      - mart_fct_employee_day
+    columns:
+      - name: punch_id
+        type: NUMBER(38,0)
+        description: Id of the punch.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Whose badge was swiped.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site of the clock.
+        privacy: none
+      - name: shift_id
+        type: NUMBER(38,0)
+        description: 'Scheduled shift the punch belongs to: the person''s shift on the same date; null
+          when they had none.'
+        privacy: none
+      - name: device_id
+        type: VARCHAR
+        description: Id of the clock device; South's devices change in March 2025.
+        privacy: none
+      - name: punch_type
+        type: VARCHAR
+        description: in (start of work) or out (end of work).
+        privacy: none
+      - name: punch_local_at
+        type: TIMESTAMP_NTZ
+        description: Date and time of the punch, site local time.
+        privacy: none
+      - name: work_date
+        type: DATE
+        description: Local date of the punch, the day it counts towards.
+        privacy: none
+      - name: is_double_punch
+        type: BOOLEAN
+        description: True when this punch repeats the previous one (same person and type within 2 minutes);
+          it is ignored when hours are counted.
+        privacy: none
+      - name: is_missing_clock_out
+        type: BOOLEAN
+        description: True on a clock-in that has no matching clock-out, so the hours of that shift are
+          unknown. A repeated clock-in (a double punch) never counts as one.
+        privacy: none
+      - name: is_late_arrival
+        type: BOOLEAN
+        description: True on the day's first clock-in when it is more than 5 minutes after the scheduled
+          start.
+        privacy: none
+  - name: core_company_events
+    layer: core
+    description: 'Dated company changes that explain movements in the data: the AI shift planner and support
+      copilot rollouts, the new AI and Automation team, South''s time-clock replacement.'
+    primary_key:
+      - company_event_id
+    feeds:
+      - mart_dim_company_event
+    columns:
+      - name: company_event_id
+        type: VARCHAR
+        description: Short text id of the event.
+        privacy: none
+      - name: event_date
+        type: DATE
+        description: Date the change took effect.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site affected; null when the whole company is.
+        privacy: none
+      - name: event_kind
+        type: VARCHAR
+        description: Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze
+          or time_clock_replacement.
+        privacy: none
+      - name: event_title
+        type: VARCHAR
+        description: One-line title, as shown on a dashboard marker.
+        privacy: none
+      - name: event_description
+        type: VARCHAR
+        description: A few sentences on what changed and why.
+        privacy: none
+  - name: core_compensation
+    layer: core
+    description: Base pay over time, one row per period of unchanged pay rate, with the rate turned into
+      a yearly figure so hourly and salaried pay compare. Goes back to the hire date (before 2023 too).
+    primary_key:
+      - compensation_id
+    feeds:
+      - mart_fct_employee_month
+    columns:
+      - name: compensation_id
+        type: NUMBER(38,0)
+        description: Id of the pay period.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Whose pay this is.
+        privacy: none
+      - name: hourly_rate_usd
+        type: NUMBER(8,2)
+        description: Base hourly rate in US dollars, for hourly jobs; null for salaried jobs.
+        privacy: pay
+      - name: annual_salary_usd
+        type: NUMBER(12,2)
+        description: Base annual salary in US dollars, for salaried jobs; null for hourly jobs.
+        privacy: pay
+      - name: annualized_pay_usd
+        type: NUMBER(12,2)
+        description: 'Base pay for a full year in US dollars: the annual salary, or the hourly rate times
+          2,080 hours (40 a week).'
+        privacy: pay
+      - name: change_reason
+        type: VARCHAR
+        description: 'Why the rate was set: hire, promotion, transfer, merit_increase or market_adjustment.'
+        privacy: none
+      - name: valid_from_date
+        type: DATE
+        description: First day the rate applies.
+        privacy: none
+      - name: valid_to_date
+        type: DATE
+        description: Last day the rate applies, inclusive; null while it is current.
+        privacy: none
+  - name: core_department_budgets
+    layer: core
+    description: 'Monthly people budget per department from finance: planned pay cost and planned headcount.'
+    primary_key:
+      - department_id
+      - month_start_date
+    feeds:
+      - mart_fct_department_month
+    columns:
+      - name: department_id
+        type: VARCHAR
+        description: Department the budget is for.
+        privacy: none
+      - name: month_start_date
+        type: DATE
+        description: First day of the budget month.
+        privacy: none
+      - name: budget_usd
+        type: NUMBER(12,2)
+        description: Planned pay cost for the month in US dollars.
+        privacy: none
+      - name: budgeted_headcount
+        type: NUMBER(38,0)
+        description: Number of people the department planned to employ that month.
+        privacy: none
+  - name: core_departments
+    layer: core
+    description: Departments, each at one site, arranged as a tree through parent_department_id.
+    primary_key:
+      - department_id
+    feeds:
+      - mart_dim_department
+      - mart_dim_employee
+      - mart_fct_department_month
+      - mart_fct_employee_day
+      - mart_fct_employee_month
+      - mart_fct_leave_day
+      - mart_fct_lifecycle_event
+    columns:
+      - name: department_id
+        type: VARCHAR
+        description: Short text id of the department, such as ai_automation.
+        privacy: none
+      - name: department_name
+        type: VARCHAR
+        description: Display name of the department.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site the department works at.
+        privacy: none
+      - name: parent_department_id
+        type: VARCHAR
+        description: Department this one reports into; null for a top-level department.
+        privacy: none
+  - name: core_employees
+    layer: core
+    description: 'One profile per employee: personal and contact details, hire date and, for leavers,
+      exit date, type and reason. The only table with contact details; they never reach a mart.'
+    primary_key:
+      - employee_id
+    feeds:
+      - mart_dim_employee
+      - mart_fct_employee_month
+      - mart_fct_lifecycle_event
+    columns:
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Employee number, unique and never reused.
+        privacy: none
+      - name: first_name
+        type: VARCHAR
+        description: Given name.
+        privacy: personal
+      - name: last_name
+        type: VARCHAR
+        description: Family name.
+        privacy: personal
+      - name: birth_date
+        type: DATE
+        description: Date of birth.
+        privacy: personal
+      - name: gender
+        type: VARCHAR
+        description: 'Gender as self-reported: female, male or undisclosed.'
+        privacy: personal
+      - name: email
+        type: VARCHAR
+        description: Work email address.
+        privacy: contact
+      - name: phone_number
+        type: VARCHAR
+        description: Personal phone number.
+        privacy: contact
+      - name: home_address
+        type: VARCHAR
+        description: Home postal address on one line.
+        privacy: contact
+      - name: hire_date
+        type: DATE
+        description: First day of employment.
+        privacy: none
+      - name: exit_date
+        type: DATE
+        description: Last day of employment; null while the person still works here. Never before hire_date.
+        privacy: none
+      - name: exit_type
+        type: VARCHAR
+        description: voluntary (resigned) or involuntary (let go); null while employed.
+        privacy: none
+      - name: exit_reason
+        type: VARCHAR
+        description: Main reason recorded at exit, such as better_pay, workload, career_growth, relocation,
+          performance or redundancy; null while employed.
+        privacy: none
+  - name: core_jobs
+    layer: core
+    description: 'The job catalogue: title, family, level and pay basis of every job. A promotion is a
+      move to a job with a higher level in the same family and department.'
+    primary_key:
+      - job_id
+    feeds:
+      - mart_dim_job
+      - mart_fct_employee_day
+      - mart_fct_employee_month
+      - mart_fct_leave_day
+      - mart_fct_lifecycle_event
+    columns:
+      - name: job_id
+        type: VARCHAR
+        description: Short text id of the job, such as fulfilment_associate_1.
+        privacy: none
+      - name: job_title
+        type: VARCHAR
+        description: Job title.
+        privacy: none
+      - name: job_family
+        type: VARCHAR
+        description: Group of related jobs, such as fulfilment, support, technology or ai_automation.
+        privacy: none
+      - name: job_level
+        type: NUMBER(38,0)
+        description: Seniority level within the family, 1 the most junior. A promotion is a move to a
+          higher level in the same job family and department; a move to another department is a transfer.
+        privacy: none
+      - name: pay_basis
+        type: VARCHAR
+        description: hourly (shift workers who clock in and out and earn overtime) or salaried.
+        privacy: none
+  - name: core_leave_requests
+    layer: core
+    description: Leave requests, whole days only, with their status. Approved requests of one person never
+      overlap.
+    primary_key:
+      - leave_request_id
+    feeds:
+      - mart_fct_leave_day
+    columns:
+      - name: leave_request_id
+        type: NUMBER(38,0)
+        description: Id of the request.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who asked for the leave.
+        privacy: none
+      - name: leave_type_id
+        type: VARCHAR
+        description: Kind of leave.
+        privacy: none
+      - name: start_date
+        type: DATE
+        description: First day of leave.
+        privacy: none
+      - name: end_date
+        type: DATE
+        description: Last day of leave, inclusive.
+        privacy: none
+      - name: leave_days
+        type: NUMBER(38,0)
+        description: Working days covered, not counting weekends and public holidays.
+        privacy: none
+      - name: request_status
+        type: VARCHAR
+        description: approved, rejected or cancelled; only approved leave was taken.
+        privacy: none
+      - name: requested_date
+        type: DATE
+        description: Date the request was made.
+        privacy: none
+  - name: core_leave_types
+    layer: core
+    description: 'The three kinds of leave: vacation, sick leave and unpaid leave.'
+    primary_key:
+      - leave_type_id
+    feeds:
+      - mart_dim_leave_type
+    columns:
+      - name: leave_type_id
+        type: VARCHAR
+        description: 'Short text id: vacation, sick or unpaid.'
+        privacy: none
+      - name: leave_type_name
+        type: VARCHAR
+        description: Display name of the leave type.
+        privacy: none
+      - name: is_paid
+        type: BOOLEAN
+        description: True when the employee is paid during this leave.
+        privacy: none
+  - name: core_lifecycle_events
+    layer: core
+    description: 'Every hire, promotion, salary adjustment, department transfer and exit, with what changed:
+      department and job before and after, and base pay before and after. Goes back to each person''s
+      hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
+      employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
+    primary_key:
+      - lifecycle_event_id
+    feeds:
+      - mart_fct_employee_month
+      - mart_fct_lifecycle_event
+    columns:
+      - name: lifecycle_event_id
+        type: NUMBER(38,0)
+        description: Id of the event.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who the event happened to.
+        privacy: none
+      - name: event_date
+        type: DATE
+        description: Date the change took effect.
+        privacy: none
+      - name: event_type
+        type: VARCHAR
+        description: 'hire, promotion, salary_adjustment, transfer or exit. A move to another department
+          is always a transfer, whatever happens to job, level and pay, and any pay change is on that
+          row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment
+          is the yearly pay review: one per person per year, 0% raises included, with no job or department
+          change. One row per event, never two for one move. A promotion always raises job level and pay.'
+        privacy: none
+      - name: event_reason
+        type: VARCHAR
+        description: Reason recorded with the event; for an exit, the exit reason.
+        privacy: none
+      - name: from_department_id
+        type: VARCHAR
+        description: Department just before the event; null for a hire.
+        privacy: none
+      - name: to_department_id
+        type: VARCHAR
+        description: Department just after the event; null for an exit.
+        privacy: none
+      - name: from_job_id
+        type: VARCHAR
+        description: Job just before the event; null for a hire.
+        privacy: none
+      - name: to_job_id
+        type: VARCHAR
+        description: Job just after the event; null for an exit.
+        privacy: none
+      - name: old_annualized_pay_usd
+        type: NUMBER(12,2)
+        description: Yearly base pay just before the event, in US dollars; null for a hire.
+        privacy: pay
+      - name: new_annualized_pay_usd
+        type: NUMBER(12,2)
+        description: Yearly base pay just after the event, in US dollars; null for an exit.
+        privacy: pay
+  - name: core_public_holidays
+    layer: core
+    description: Public holidays observed at every site, for every year from 2010 to 2026, so the calendars
+      are right in every year. Nobody is scheduled on them and they don't count as leave days.
+    primary_key:
+      - holiday_date
+    feeds:
+      - mart_dim_date
+    columns:
+      - name: holiday_date
+        type: DATE
+        description: Date of the holiday.
+        privacy: none
+      - name: holiday_name
+        type: VARCHAR
+        description: Name of the holiday.
+        privacy: none
+  - name: core_scheduled_shifts
+    layer: core
+    description: 'The shift roster: who was scheduled to work, where, from when to when, and whether a
+      manager or the AI shift planner made the roster.'
+    primary_key:
+      - shift_id
+    feeds:
+      - mart_fct_employee_day
+    columns:
+      - name: shift_id
+        type: NUMBER(38,0)
+        description: Id of the scheduled shift.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who is scheduled.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site where the shift is worked.
+        privacy: none
+      - name: shift_date
+        type: DATE
+        description: Date of the shift.
+        privacy: none
+      - name: shift_start_time
+        type: TIME
+        description: Scheduled start, site local time.
+        privacy: none
+      - name: shift_end_time
+        type: TIME
+        description: Scheduled end, site local time, on the same day.
+        privacy: none
+      - name: break_minutes
+        type: NUMBER(38,0)
+        description: Unpaid break within the shift, in minutes.
+        privacy: none
+      - name: scheduled_hours
+        type: NUMBER(5,2)
+        description: 'Paid hours scheduled: end minus start minus the break.'
+        privacy: none
+      - name: planning_method
+        type: VARCHAR
+        description: manual (a shift manager made the roster) or ai_planner (the AI shift planner did).
+        privacy: none
+  - name: core_sites
+    layer: core
+    description: 'Parcelo''s four work sites: head office, the North and South fulfilment centres, and
+      the customer support centre.'
+    primary_key:
+      - site_id
+    feeds:
+      - mart_dim_site
+    columns:
+      - name: site_id
+        type: VARCHAR
+        description: 'Short text id of the site: head_office, north, south or support.'
+        privacy: none
+      - name: site_name
+        type: VARCHAR
+        description: Display name of the site.
+        privacy: none
+      - name: site_kind
+        type: VARCHAR
+        description: 'What the site does: head_office, fulfilment_centre or support_centre.'
+        privacy: none
+      - name: city
+        type: VARCHAR
+        description: Fictional city the site is in.
+        privacy: none
+  - name: mart_dim_company_event
+    layer: mart
+    description: Dated company changes (AI rollouts, the new AI and Automation team, South's clock replacement),
+      so dashboards can mark them and the agent can explain a change.
+    primary_key:
+      - company_event_id
+    built_from:
+      - core_company_events
+    columns:
+      - name: company_event_id
+        type: VARCHAR
+        description: Short text id of the event.
+        privacy: none
+      - name: event_date
+        type: DATE
+        description: Date the change took effect.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site affected; null when the whole company is.
+        privacy: none
+      - name: event_kind
+        type: VARCHAR
+        description: Kind of change, such as ai_shift_planner, support_copilot, team_formed, hiring_freeze
+          or time_clock_replacement.
+        privacy: none
+      - name: event_title
+        type: VARCHAR
+        description: One-line title, as shown on a dashboard marker.
+        privacy: none
+      - name: event_description
+        type: VARCHAR
+        description: A few sentences on what changed and why.
+        privacy: none
+    notes: No fact joins to this table. Read it through the ad hoc SQL fallback, for example to explain
+      a change in a metric.
+  - name: mart_dim_date
+    layer: mart
+    description: Calendar of every day from 1 January 2010 (Parcelo was founded in 2010, so every hire
+      date is inside it) to 30 November 2026, with its week, month, weekend and public-holiday markers.
+    primary_key:
+      - calendar_date
+    built_from:
+      - core_public_holidays
+    columns:
+      - name: calendar_date
+        type: DATE
+        description: The day.
+        privacy: none
+      - name: week_start_date
+        type: DATE
+        description: Monday of the day's week; weeks run Monday to Sunday.
+        privacy: none
+      - name: month_start_date
+        type: DATE
+        description: First day of the day's month.
+        privacy: none
+      - name: calendar_year
+        type: NUMBER(38,0)
+        description: Year, such as 2025.
+        privacy: none
+      - name: day_of_week_number
+        type: NUMBER(38,0)
+        description: 1 for Monday through 7 for Sunday.
+        privacy: none
+      - name: day_name
+        type: VARCHAR
+        description: Monday to Sunday.
+        privacy: none
+      - name: is_weekend
+        type: BOOLEAN
+        description: True on Saturday and Sunday.
+        privacy: none
+      - name: is_public_holiday
+        type: BOOLEAN
+        description: True on a public holiday.
+        privacy: none
+      - name: holiday_name
+        type: VARCHAR
+        description: Name of the public holiday; null on other days.
+        privacy: none
+  - name: mart_dim_department
+    layer: mart
+    description: Departments with their site and parent department, for filtering and grouping.
+    primary_key:
+      - department_id
+    built_from:
+      - core_departments
+    columns:
+      - name: department_id
+        type: VARCHAR
+        description: Short text id of the department, such as ai_automation.
+        privacy: none
+      - name: department_name
+        type: VARCHAR
+        description: Display name of the department.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site the department works at.
+        privacy: none
+      - name: parent_department_id
+        type: VARCHAR
+        description: Department this one reports into; null for a top-level department.
+        privacy: none
+      - name: parent_department_name
+        type: VARCHAR
+        description: Display name of the parent department; null for a top-level department.
+        privacy: none
+  - name: mart_dim_employee
+    layer: mart
+    description: 'One row per employee without any personal or contact details: employment dates, how
+      they left, and their latest placement. Use employee_id to join; names and contact details stay in
+      core.'
+    primary_key:
+      - employee_id
+    built_from:
+      - core_assignments
+      - core_departments
+      - core_employees
+    columns:
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Employee number.
+        privacy: none
+      - name: hire_date
+        type: DATE
+        description: First day of employment.
+        privacy: none
+      - name: exit_date
+        type: DATE
+        description: Last day of employment; null while employed.
+        privacy: none
+      - name: is_active
+        type: BOOLEAN
+        description: True when the person was still employed on 30 November 2026, the last day of the
+          data.
+        privacy: none
+      - name: is_voluntary_exit
+        type: BOOLEAN
+        description: True when the person resigned, false when let go; null while employed.
+        privacy: none
+      - name: exit_reason
+        type: VARCHAR
+        description: Main reason recorded at exit; null while employed.
+        privacy: none
+      - name: latest_site_id
+        type: VARCHAR
+        description: 'Site of the latest assignment: today''s for current staff, the last one for leavers.'
+        privacy: none
+      - name: latest_department_id
+        type: VARCHAR
+        description: Department of the latest assignment.
+        privacy: none
+      - name: latest_job_id
+        type: VARCHAR
+        description: Job of the latest assignment.
+        privacy: none
+      - name: latest_manager_employee_id
+        type: NUMBER(38,0)
+        description: Direct manager in the latest assignment.
+        privacy: none
+      - name: is_people_manager
+        type: BOOLEAN
+        description: True when the person was anyone's direct manager at any time.
+        privacy: none
+  - name: mart_dim_job
+    layer: mart
+    description: 'The job catalogue: title, family, level and pay basis.'
+    primary_key:
+      - job_id
+    built_from:
+      - core_jobs
+    columns:
+      - name: job_id
+        type: VARCHAR
+        description: Short text id of the job.
+        privacy: none
+      - name: job_title
+        type: VARCHAR
+        description: Job title.
+        privacy: none
+      - name: job_family
+        type: VARCHAR
+        description: Group of related jobs, such as fulfilment, support or ai_automation.
+        privacy: none
+      - name: job_level
+        type: NUMBER(38,0)
+        description: Seniority level within the family, 1 the most junior.
+        privacy: none
+      - name: pay_basis
+        type: VARCHAR
+        description: hourly or salaried.
+        privacy: none
+  - name: mart_dim_leave_type
+    layer: mart
+    description: 'The three kinds of leave: vacation, sick leave and unpaid leave.'
+    primary_key:
+      - leave_type_id
+    built_from:
+      - core_leave_types
+    columns:
+      - name: leave_type_id
+        type: VARCHAR
+        description: vacation, sick or unpaid.
+        privacy: none
+      - name: leave_type_name
+        type: VARCHAR
+        description: Display name of the leave type.
+        privacy: none
+      - name: is_paid
+        type: BOOLEAN
+        description: True when the employee is paid during this leave.
+        privacy: none
+  - name: mart_dim_month
+    layer: mart
+    description: Calendar months from January 2010 to November 2026, the time axis of the monthly facts
+      and of lifecycle events back to the earliest hire.
+    primary_key:
+      - month_start_date
+    built_from:
+      - mart_dim_date
+    columns:
+      - name: month_start_date
+        type: DATE
+        description: First day of the month; identifies the month.
+        privacy: none
+      - name: month_end_date
+        type: DATE
+        description: Last day of the month.
+        privacy: none
+      - name: calendar_year
+        type: NUMBER(38,0)
+        description: Year, such as 2025.
+        privacy: none
+      - name: calendar_quarter
+        type: NUMBER(38,0)
+        description: Quarter of the year, 1 to 4.
+        privacy: none
+      - name: month_number
+        type: NUMBER(38,0)
+        description: Month of the year, 1 to 12.
+        privacy: none
+      - name: month_name
+        type: VARCHAR
+        description: Month name and year, such as January 2025.
+        privacy: none
+      - name: working_days
+        type: NUMBER(38,0)
+        description: Weekdays in the month that are not public holidays.
+        privacy: none
+  - name: mart_dim_site
+    layer: mart
+    description: Parcelo's four work sites, for filtering and colouring every chart.
+    primary_key:
+      - site_id
+    built_from:
+      - core_sites
+    columns:
+      - name: site_id
+        type: VARCHAR
+        description: 'Short text id of the site: head_office, north, south or support.'
+        privacy: none
+      - name: site_name
+        type: VARCHAR
+        description: Display name of the site.
+        privacy: none
+      - name: site_kind
+        type: VARCHAR
+        description: head_office, fulfilment_centre or support_centre.
+        privacy: none
+      - name: city
+        type: VARCHAR
+        description: Fictional city the site is in.
+        privacy: none
+  - name: mart_fct_department_month
+    layer: mart
+    description: 'Each department''s month: budget against actual pay cost, and headcount, hires, exits
+      and overtime. Budget columns come from finance (core_department_budgets). Every people, hours and
+      pay figure is a sum over mart_fct_employee_month grouped by its department_id, the department on
+      each person''s last employed day of the month, so it always agrees with that mart.'
+    primary_key:
+      - department_id
+      - month_start_date
+    built_from:
+      - core_department_budgets
+      - core_departments
+      - mart_fct_employee_month
+    columns:
+      - name: department_id
+        type: VARCHAR
+        description: The department.
+        privacy: none
+      - name: month_start_date
+        type: DATE
+        description: First day of the month.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site the department works at.
+        privacy: none
+      - name: budget_usd
+        type: NUMBER(12,2)
+        description: Planned pay cost for the month in US dollars, from core_department_budgets; null
+          when finance set no budget.
+        privacy: none
+      - name: budgeted_headcount
+        type: NUMBER(38,0)
+        description: Headcount the department planned for, from core_department_budgets; null when finance
+          set no budget.
+        privacy: none
+      - name: pay_cost_usd
+        type: NUMBER(12,2)
+        description: 'Actual pay cost in US dollars: the sum of pay_cost_usd in mart_fct_employee_month
+          over the people placed in this department that month (their department on their last employed
+          day of the month).'
+        privacy: none
+      - name: budget_variance_usd
+        type: NUMBER(12,2)
+        description: budget_usd minus pay_cost_usd; negative means over budget. Null when there is no
+          budget.
+        privacy: none
+      - name: headcount_at_month_start
+        type: NUMBER(38,0)
+        description: 'People employed on the first day of the month and placed in this department by the
+          month-end rule: the sum of is_active_at_month_start in mart_fct_employee_month for this department_id.'
+        privacy: none
+      - name: headcount_at_month_end
+        type: NUMBER(38,0)
+        description: 'People employed on the last day of the month in this department: the sum of is_active_at_month_end
+          in mart_fct_employee_month for this department_id.'
+        privacy: none
+      - name: hire_count
+        type: NUMBER(38,0)
+        description: 'People hired this month and placed in this department by the month-end rule: the
+          count of is_hired_this_month in mart_fct_employee_month.'
+        privacy: none
+      - name: exit_count
+        type: NUMBER(38,0)
+        description: 'People who left Parcelo this month from this department (their department on their
+          last day): the count of is_exited_this_month in mart_fct_employee_month.'
+        privacy: none
+      - name: voluntary_exit_count
+        type: NUMBER(38,0)
+        description: 'Of those, people who resigned: the count of is_voluntary_exit true in mart_fct_employee_month.'
+        privacy: none
+      - name: overtime_hours
+        type: NUMBER(9,2)
+        description: 'Overtime hours of the people placed in this department by the month-end rule: the
+          sum of overtime_hours in mart_fct_employee_month, including hours worked earlier in the month
+          in another department.'
+        privacy: none
+  - name: mart_fct_employee_day
+    layer: mart
+    description: 'Each person''s working day: where they were placed, the shift they were scheduled for,
+      when they actually clocked in and out, hours worked and overtime, the day''s anomaly flags, and
+      any leave taken. Head-office staff, who don''t clock in, appear only on leave days.'
+    primary_key:
+      - employee_id
+      - work_date
+    built_from:
+      - core_assignments
+      - core_clock_punches
+      - core_departments
+      - core_jobs
+      - core_scheduled_shifts
+      - mart_fct_leave_day
+    columns:
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who worked.
+        privacy: none
+      - name: work_date
+        type: DATE
+        description: The day.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: The person's site that day.
+        privacy: none
+      - name: department_id
+        type: VARCHAR
+        description: The person's department that day.
+        privacy: none
+      - name: job_id
+        type: VARCHAR
+        description: The person's job that day.
+        privacy: none
+      - name: manager_employee_id
+        type: NUMBER(38,0)
+        description: The person's direct manager that day.
+        privacy: none
+      - name: pay_basis
+        type: VARCHAR
+        description: hourly or salaried, from the job held that day.
+        privacy: none
+      - name: is_scheduled
+        type: BOOLEAN
+        description: True when the person had a scheduled shift that day.
+        privacy: none
+      - name: shift_planning_method
+        type: VARCHAR
+        description: 'Who made the day''s roster: manual or ai_planner; null when not scheduled.'
+        privacy: none
+      - name: scheduled_start_time
+        type: TIME
+        description: Scheduled start of the shift, site local time; null when not scheduled.
+        privacy: none
+      - name: scheduled_end_time
+        type: TIME
+        description: Scheduled end of the shift, site local time; null when not scheduled.
+        privacy: none
+      - name: scheduled_hours
+        type: NUMBER(5,2)
+        description: Paid hours scheduled that day; 0 when not scheduled.
+        privacy: none
+      - name: first_clock_in_time
+        type: TIME
+        description: Time of the day's first clock-in, site local time; null when the person did not clock
+          in.
+        privacy: none
+      - name: last_clock_out_time
+        type: TIME
+        description: Time of the day's last clock-out, site local time, repeated punches skipped; null
+          when the person did not clock in or a clock-out is missing.
+        privacy: none
+      - name: punch_count
+        type: NUMBER(38,0)
+        description: Clock punches recorded that day, repeats included.
+        privacy: none
+      - name: worked_hours
+        type: NUMBER(5,2)
+        description: 'Paid hours worked: the time between each clock-in and its clock-out, summed over
+          the day''s pairs (repeated punches ignored), minus the scheduled break; no break is taken off
+          on an unscheduled day. Null when a clock-out is missing, since the hours are unknown.'
+        privacy: none
+      - name: overtime_hours
+        type: NUMBER(5,2)
+        description: Hours worked beyond the scheduled hours that day (all worked hours on an unscheduled
+          day), never below 0. Null when worked_hours is null.
+        privacy: none
+      - name: late_minutes
+        type: NUMBER(38,0)
+        description: Minutes between the scheduled start and the first clock-in, 0 when on time or early;
+          null when not scheduled or no clock-in.
+        privacy: none
+      - name: is_late_arrival
+        type: BOOLEAN
+        description: True when the first clock-in was more than 5 minutes after the scheduled start.
+        privacy: none
+      - name: is_missing_clock_out
+        type: BOOLEAN
+        description: True when a clock-in that day has no matching clock-out.
+        privacy: none
+      - name: is_double_punch
+        type: BOOLEAN
+        description: True when the day has at least one repeated punch.
+        privacy: none
+      - name: is_on_leave
+        type: BOOLEAN
+        description: True when the person was on approved leave that day.
+        privacy: none
+      - name: leave_type_id
+        type: VARCHAR
+        description: Kind of leave taken that day; null when not on leave.
+        privacy: none
+  - name: mart_fct_employee_month
+    layer: mart
+    description: 'The main analysis table: one row per person per month they were employed, with their
+      placement at month end, whether they joined or left that month, tenure and promotion history, overtime
+      streaks, hours, leave and pay. Headcount, hires, turnover, overtime and absence are all counted
+      from it.'
+    primary_key:
+      - employee_id
+      - month_start_date
+    built_from:
+      - core_assignments
+      - core_compensation
+      - core_departments
+      - core_employees
+      - core_jobs
+      - core_lifecycle_events
+      - mart_dim_month
+      - mart_fct_employee_day
+      - mart_fct_leave_day
+    columns:
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who.
+        privacy: none
+      - name: month_start_date
+        type: DATE
+        description: First day of the month.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: Site on the person's last employed day of the month.
+        privacy: none
+      - name: department_id
+        type: VARCHAR
+        description: Department on the person's last employed day of the month.
+        privacy: none
+      - name: job_id
+        type: VARCHAR
+        description: Job on the person's last employed day of the month.
+        privacy: none
+      - name: job_level
+        type: NUMBER(38,0)
+        description: Level of that job, 1 the most junior.
+        privacy: none
+      - name: manager_employee_id
+        type: NUMBER(38,0)
+        description: Direct manager on the person's last employed day of the month.
+        privacy: none
+      - name: pay_basis
+        type: VARCHAR
+        description: hourly or salaried, from that job.
+        privacy: none
+      - name: employed_days
+        type: NUMBER(38,0)
+        description: Calendar days of the month the person was employed; divide by 7 for worker-weeks.
+        privacy: none
+      - name: is_active_at_month_start
+        type: BOOLEAN
+        description: True when employed on the first day of the month; counts towards opening headcount.
+        privacy: none
+      - name: is_active_at_month_end
+        type: BOOLEAN
+        description: True when employed on the last day of the month; counts towards month-end headcount.
+        privacy: none
+      - name: is_hired_this_month
+        type: BOOLEAN
+        description: True when the hire date falls in this month.
+        privacy: none
+      - name: is_exited_this_month
+        type: BOOLEAN
+        description: True when the exit date falls in this month.
+        privacy: none
+      - name: is_voluntary_exit
+        type: BOOLEAN
+        description: In the exit month, true when the person resigned and false when let go; null in every
+          other month.
+        privacy: none
+      - name: exit_reason
+        type: VARCHAR
+        description: In the exit month, the main reason recorded; null in every other month.
+        privacy: none
+      - name: is_promoted_this_month
+        type: BOOLEAN
+        description: True when a promotion took effect this month.
+        privacy: none
+      - name: tenure_months
+        type: NUMBER(38,0)
+        description: Whole months from the hire date to the last employed day of the month; exact even
+          for people hired before 2023.
+        privacy: none
+      - name: months_since_last_promotion
+        type: NUMBER(38,0)
+        description: Whole months from the latest promotion (or from the hire date, if never promoted)
+          to the last employed day of the month; exact, since promotions are kept back to the hire date.
+        privacy: none
+      - name: current_overtime_streak_weeks
+        type: NUMBER(38,0)
+        description: Consecutive overtime weeks, counting back from the last full Monday-to-Sunday week
+          ending on or before the person's last employed day of the month; 0 when that week was not an
+          overtime week. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour.
+          Hours data starts in 2023, so weeks before 2 January 2023 (the first full week) never count.
+        privacy: none
+      - name: longest_overtime_streak_weeks
+        type: NUMBER(38,0)
+        description: Longest run of consecutive overtime weeks among the full Monday-to-Sunday weeks from
+          the hire date up to the last full week ending on or before the person's last employed day of
+          the month. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours
+          data starts in 2023, so weeks before 2 January 2023 (the first full week) never count.
+        privacy: none
+      - name: scheduled_shift_days
+        type: NUMBER(38,0)
+        description: Days in the month with a scheduled shift (at most one shift per day); the base for
+          an absence rate.
+        privacy: none
+      - name: scheduled_hours
+        type: NUMBER(7,2)
+        description: Paid hours scheduled in the month.
+        privacy: none
+      - name: worked_hours
+        type: NUMBER(7,2)
+        description: Paid hours worked in the month, from clock punches; days with a missing clock-out
+          add nothing.
+        privacy: none
+      - name: overtime_hours
+        type: NUMBER(7,2)
+        description: Hours worked beyond the schedule in the month.
+        privacy: none
+      - name: sick_leave_days
+        type: NUMBER(38,0)
+        description: Working days of approved sick leave in the month.
+        privacy: none
+      - name: vacation_leave_days
+        type: NUMBER(38,0)
+        description: Working days of approved vacation in the month.
+        privacy: none
+      - name: unpaid_leave_days
+        type: NUMBER(38,0)
+        description: Working days of approved unpaid leave in the month.
+        privacy: none
+      - name: annualized_pay_usd
+        type: NUMBER(12,2)
+        description: Yearly base pay on the last employed day of the month, in US dollars.
+        privacy: pay
+      - name: pay_cost_usd
+        type: NUMBER(12,2)
+        description: 'What the person cost in pay this month, in US dollars. For each employed day of
+          the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080)
+          divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one
+          working day''s pay: the yearly base pay in effect that day divided by 260. Paid leave changes
+          nothing. Hourly workers add each day''s overtime hours times the hourly rate in effect that
+          day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts.'
+        privacy: pay
+  - name: mart_fct_leave_day
+    layer: mart
+    description: Leave actually taken, one row per working day of approved leave, so leave can be counted
+      by day, week or month even when a request spans months.
+    primary_key:
+      - leave_request_id
+      - leave_date
+    built_from:
+      - core_assignments
+      - core_departments
+      - core_jobs
+      - core_leave_requests
+      - mart_dim_date
+    columns:
+      - name: leave_request_id
+        type: NUMBER(38,0)
+        description: The approved request this day belongs to.
+        privacy: none
+      - name: leave_date
+        type: DATE
+        description: The day of leave.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who was on leave.
+        privacy: none
+      - name: leave_type_id
+        type: VARCHAR
+        description: vacation, sick or unpaid.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: The person's site that day.
+        privacy: none
+      - name: department_id
+        type: VARCHAR
+        description: The person's department that day.
+        privacy: none
+      - name: pay_basis
+        type: VARCHAR
+        description: hourly or salaried, from the job held that day.
+        privacy: none
+  - name: mart_fct_lifecycle_event
+    layer: mart
+    description: Every hire, promotion, salary adjustment, transfer and exit, with the site, department,
+      job level and pay before and after, and for exits whether the person resigned and why. Goes back
+      to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career
+      history of people employed on that day; nobody who left earlier is included, so counts before 2023
+      are incomplete.
+    primary_key:
+      - lifecycle_event_id
+    built_from:
+      - core_assignments
+      - core_departments
+      - core_employees
+      - core_jobs
+      - core_lifecycle_events
+    columns:
+      - name: lifecycle_event_id
+        type: NUMBER(38,0)
+        description: Id of the event.
+        privacy: none
+      - name: employee_id
+        type: NUMBER(38,0)
+        description: Who the event happened to.
+        privacy: none
+      - name: event_date
+        type: DATE
+        description: Date the change took effect.
+        privacy: none
+      - name: event_month_start_date
+        type: DATE
+        description: First day of the event's month, for monthly counts.
+        privacy: none
+      - name: event_type
+        type: VARCHAR
+        description: 'hire, promotion, salary_adjustment, transfer or exit. A move to another department
+          is always a transfer, whatever happens to job, level and pay, and any pay change is on that
+          row. A promotion is a move to a higher job_level in the same department and job family. A salary_adjustment
+          is the yearly pay review: one per person per year, 0% raises included, with no job or department
+          change. One row per event, never two for one move.'
+        privacy: none
+      - name: event_reason
+        type: VARCHAR
+        description: Reason recorded with the event; for an exit, the exit reason.
+        privacy: none
+      - name: is_voluntary_exit
+        type: BOOLEAN
+        description: For an exit, true when the person resigned and false when let go; null for other
+          events.
+        privacy: none
+      - name: site_id
+        type: VARCHAR
+        description: The person's site after the event, or for an exit the site they left. Use it to count
+          events per site.
+        privacy: none
+      - name: department_id
+        type: VARCHAR
+        description: The person's department after the event, or for an exit the department they left.
+        privacy: none
+      - name: manager_employee_id
+        type: NUMBER(38,0)
+        description: The person's direct manager just before the event (for a hire, their first manager).
+        privacy: none
+      - name: from_site_id
+        type: VARCHAR
+        description: Site just before the event; null for a hire.
+        privacy: none
+      - name: to_site_id
+        type: VARCHAR
+        description: Site just after the event; null for an exit.
+        privacy: none
+      - name: from_department_id
+        type: VARCHAR
+        description: Department just before the event; null for a hire.
+        privacy: none
+      - name: to_department_id
+        type: VARCHAR
+        description: Department just after the event; null for an exit.
+        privacy: none
+      - name: from_job_id
+        type: VARCHAR
+        description: Job just before the event; null for a hire.
+        privacy: none
+      - name: to_job_id
+        type: VARCHAR
+        description: Job just after the event; null for an exit.
+        privacy: none
+      - name: old_job_level
+        type: NUMBER(38,0)
+        description: Job level just before the event; null for a hire.
+        privacy: none
+      - name: new_job_level
+        type: NUMBER(38,0)
+        description: Job level just after the event; null for an exit.
+        privacy: none
+      - name: old_annualized_pay_usd
+        type: NUMBER(12,2)
+        description: Yearly base pay just before the event, in US dollars; null for a hire.
+        privacy: pay
+      - name: new_annualized_pay_usd
+        type: NUMBER(12,2)
+        description: Yearly base pay just after the event, in US dollars; null for an exit.
+        privacy: pay
+      - name: pay_change_usd
+        type: NUMBER(12,2)
+        description: New minus old yearly base pay, in US dollars; null for a hire or an exit.
+        privacy: pay
+      - name: pay_change_pct
+        type: NUMBER(7,4)
+        description: Pay change as a fraction of the old pay (0.05 is a 5% raise); null for a hire or
+          an exit.
+        privacy: pay
+      - name: tenure_months
+        type: NUMBER(38,0)
+        description: Whole months from the hire date to the event date; 0 for a hire.
+        privacy: none
+joins:
+  - from: mart_dim_company_event.event_date
+    to: mart_dim_date.calendar_date
+  - from: mart_dim_company_event.site_id
+    to: mart_dim_site.site_id
+  - from: mart_dim_date.month_start_date
+    to: mart_dim_month.month_start_date
+  - from: mart_dim_department.parent_department_id
+    to: mart_dim_department.department_id
+  - from: mart_dim_department.site_id
+    to: mart_dim_site.site_id
+  - from: mart_dim_employee.latest_department_id
+    to: mart_dim_department.department_id
+  - from: mart_dim_employee.latest_job_id
+    to: mart_dim_job.job_id
+  - from: mart_dim_employee.latest_manager_employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_dim_employee.latest_site_id
+    to: mart_dim_site.site_id
+  - from: mart_fct_department_month.department_id
+    to: mart_dim_department.department_id
+  - from: mart_fct_department_month.month_start_date
+    to: mart_dim_month.month_start_date
+  - from: mart_fct_department_month.site_id
+    to: mart_dim_site.site_id
+  - from: mart_fct_employee_day.department_id
+    to: mart_dim_department.department_id
+  - from: mart_fct_employee_day.employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_fct_employee_day.job_id
+    to: mart_dim_job.job_id
+  - from: mart_fct_employee_day.leave_type_id
+    to: mart_dim_leave_type.leave_type_id
+  - from: mart_fct_employee_day.manager_employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_fct_employee_day.site_id
+    to: mart_dim_site.site_id
+  - from: mart_fct_employee_day.work_date
+    to: mart_dim_date.calendar_date
+  - from: mart_fct_employee_month.department_id
+    to: mart_dim_department.department_id
+  - from: mart_fct_employee_month.employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_fct_employee_month.job_id
+    to: mart_dim_job.job_id
+  - from: mart_fct_employee_month.manager_employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_fct_employee_month.month_start_date
+    to: mart_dim_month.month_start_date
+  - from: mart_fct_employee_month.site_id
+    to: mart_dim_site.site_id
+  - from: mart_fct_leave_day.department_id
+    to: mart_dim_department.department_id
+  - from: mart_fct_leave_day.employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_fct_leave_day.leave_date
+    to: mart_dim_date.calendar_date
+  - from: mart_fct_leave_day.leave_type_id
+    to: mart_dim_leave_type.leave_type_id
+  - from: mart_fct_leave_day.site_id
+    to: mart_dim_site.site_id
+  - from: mart_fct_lifecycle_event.department_id
+    to: mart_dim_department.department_id
+  - from: mart_fct_lifecycle_event.employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_fct_lifecycle_event.event_date
+    to: mart_dim_date.calendar_date
+  - from: mart_fct_lifecycle_event.event_month_start_date
+    to: mart_dim_month.month_start_date
+  - from: mart_fct_lifecycle_event.from_department_id
+    to: mart_dim_department.department_id
+  - from: mart_fct_lifecycle_event.from_job_id
+    to: mart_dim_job.job_id
+  - from: mart_fct_lifecycle_event.from_site_id
+    to: mart_dim_site.site_id
+  - from: mart_fct_lifecycle_event.manager_employee_id
+    to: mart_dim_employee.employee_id
+  - from: mart_fct_lifecycle_event.site_id
+    to: mart_dim_site.site_id
+  - from: mart_fct_lifecycle_event.to_department_id
+    to: mart_dim_department.department_id
+  - from: mart_fct_lifecycle_event.to_job_id
+    to: mart_dim_job.job_id
+  - from: mart_fct_lifecycle_event.to_site_id
+    to: mart_dim_site.site_id
+dimensions:
+  - id: city
+    name: City
+    description: Fictional city the site is in.
+    synonyms:
+      - town
+    kind: category
+    via:
+      mart_fct_department_month:
+        column: site_id
+        attribute: mart_dim_site.city
+      mart_fct_employee_day:
+        column: site_id
+        attribute: mart_dim_site.city
+      mart_fct_employee_month:
+        column: site_id
+        attribute: mart_dim_site.city
+      mart_fct_leave_day:
+        column: site_id
+        attribute: mart_dim_site.city
+      mart_fct_lifecycle_event:
+        column: site_id
+        attribute: mart_dim_site.city
+    values:
+      - value: Brenhollow
+        label: Brenhollow
+      - value: Corvella
+        label: Corvella
+      - value: Quintford
+        label: Quintford
+      - value: Sallowmere
+        label: Sallowmere
+  - id: current_overtime_streak_weeks
+    name: Current overtime streak weeks
+    description: Consecutive overtime weeks, counting back from the last full Monday-to-Sunday week ending
+      on or before the person's last employed day of the month; 0 when that week was not an overtime week.
+      An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts in
+      2023, so weeks before 2 January 2023 (the first full week) never count.
+    synonyms:
+      - current consecutive overtime weeks
+      - current overtime run in weeks
+    kind: number
+    via:
+      mart_fct_employee_month:
+        column: current_overtime_streak_weeks
+  - id: department
+    name: Department
+    description: The person's department that day.
+    synonyms:
+      - team
+      - unit
+    kind: category
+    via:
+      mart_fct_department_month:
+        column: department_id
+      mart_fct_employee_day:
+        column: department_id
+      mart_fct_employee_month:
+        column: department_id
+      mart_fct_leave_day:
+        column: department_id
+      mart_fct_lifecycle_event:
+        column: department_id
+    values:
+      - value: ai_automation
+        label: AI and Automation
+      - value: customer_support
+        label: Customer support
+      - value: executive
+        label: Executive office
+      - value: finance
+        label: Finance
+      - value: north_picking
+        label: North picking and packing
+      - value: north_receiving
+        label: North receiving
+      - value: north_shipping
+        label: North shipping
+      - value: operations
+        label: Operations management
+      - value: people
+        label: People (HR)
+      - value: sales
+        label: Sales and partnerships
+      - value: south_picking
+        label: South picking and packing
+      - value: south_receiving
+        label: South receiving
+      - value: south_shipping
+        label: South shipping
+      - value: technology
+        label: Technology
+  - id: event_reason
+    name: Event reason
+    description: Reason recorded with the event; for an exit, the exit reason.
+    synonyms:
+      - reason for the change
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: event_reason
+    values:
+      - value: ai_team_staffing
+        label: ai_team_staffing
+      - value: attendance
+        label: attendance
+      - value: better_pay
+        label: better_pay
+      - value: career_growth
+        label: career_growth
+      - value: career_progression
+        label: career_progression
+      - value: end_of_contract
+        label: end_of_contract
+      - value: internal_move
+        label: internal_move
+      - value: market_adjustment
+        label: market_adjustment
+      - value: merit_increase
+        label: merit_increase
+      - value: new_position
+        label: new_position
+      - value: performance
+        label: performance
+      - value: personal_reasons
+        label: personal_reasons
+      - value: redundancy
+        label: redundancy
+      - value: relocation
+        label: relocation
+      - value: replacement
+        label: replacement
+      - value: workload
+        label: workload
+  - id: event_type
+    name: Event type
+    description: 'hire, promotion, salary_adjustment, transfer or exit. A move to another department is
+      always a transfer, whatever happens to job, level and pay, and any pay change is on that row. A
+      promotion is a move to a higher job_level in the same department and job family. A salary_adjustment
+      is the yearly pay review: one per person per year, 0% raises included, with no job or department
+      change. One row per event, never two for one move.'
+    synonyms:
+      - kind of change
+      - change type
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: event_type
+    values:
+      - value: exit
+        label: exit
+      - value: hire
+        label: hire
+      - value: promotion
+        label: promotion
+      - value: salary_adjustment
+        label: salary_adjustment
+      - value: transfer
+        label: transfer
+  - id: exit_reason
+    name: Exit reason
+    description: In the exit month, the main reason recorded; null in every other month.
+    synonyms:
+      - reason for leaving
+      - leaving reason
+    kind: category
+    via:
+      mart_fct_employee_month:
+        column: exit_reason
+    values:
+      - value: attendance
+        label: attendance
+      - value: better_pay
+        label: better_pay
+      - value: career_growth
+        label: career_growth
+      - value: end_of_contract
+        label: end_of_contract
+      - value: performance
+        label: performance
+      - value: personal_reasons
+        label: personal_reasons
+      - value: redundancy
+        label: redundancy
+      - value: relocation
+        label: relocation
+      - value: workload
+        label: workload
+  - id: from_department
+    name: From department
+    description: Department just before the event; null for a hire.
+    synonyms:
+      - from team
+      - from unit
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: from_department_id
+    values:
+      - value: ai_automation
+        label: AI and Automation
+      - value: customer_support
+        label: Customer support
+      - value: executive
+        label: Executive office
+      - value: finance
+        label: Finance
+      - value: north_picking
+        label: North picking and packing
+      - value: north_receiving
+        label: North receiving
+      - value: north_shipping
+        label: North shipping
+      - value: operations
+        label: Operations management
+      - value: people
+        label: People (HR)
+      - value: sales
+        label: Sales and partnerships
+      - value: south_picking
+        label: South picking and packing
+      - value: south_receiving
+        label: South receiving
+      - value: south_shipping
+        label: South shipping
+      - value: technology
+        label: Technology
+  - id: from_job
+    name: From job
+    description: Job just before the event; null for a hire.
+    synonyms:
+      - from role
+      - from position
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: from_job_id
+    values:
+      - value: account_executive_1
+        label: Account executive
+      - value: account_executive_2
+        label: Senior account executive
+      - value: ai_automation_engineer_2
+        label: AI automation engineer
+      - value: ai_operations_specialist_1
+        label: AI operations specialist
+      - value: chief_commercial_officer
+        label: Chief commercial officer
+      - value: chief_executive_officer
+        label: Chief executive officer
+      - value: chief_financial_officer
+        label: Chief financial officer
+      - value: chief_operating_officer
+        label: Chief operating officer
+      - value: chief_people_officer
+        label: Chief people officer
+      - value: chief_technology_officer
+        label: Chief technology officer
+      - value: engineering_manager_4
+        label: Engineering manager
+      - value: finance_analyst_1
+        label: Finance analyst
+      - value: finance_analyst_2
+        label: Senior finance analyst
+      - value: finance_lead_3
+        label: Finance lead
+      - value: finance_manager_4
+        label: Finance manager
+      - value: fulfilment_associate_1
+        label: Fulfilment associate
+      - value: fulfilment_associate_2
+        label: Senior fulfilment associate
+      - value: fulfilment_associate_3
+        label: Lead fulfilment associate
+      - value: fulfilment_manager_5
+        label: Fulfilment department manager
+      - value: head_of_ai_automation_5
+        label: Head of AI and automation
+      - value: head_of_finance_5
+        label: Head of finance
+      - value: head_of_operations_5
+        label: Head of operations
+      - value: head_of_people_5
+        label: Head of people
+      - value: head_of_sales_5
+        label: Head of sales and partnerships
+      - value: head_of_support_5
+        label: Head of customer support
+      - value: head_of_technology_5
+        label: Head of technology
+      - value: key_account_manager_3
+        label: Key account manager
+      - value: operations_analyst_1
+        label: Operations analyst
+      - value: operations_analyst_2
+        label: Senior operations analyst
+      - value: operations_planning_lead_3
+        label: Operations planning lead
+      - value: people_coordinator_1
+        label: People coordinator
+      - value: people_partner_2
+        label: People partner
+      - value: sales_manager_4
+        label: Sales manager
+      - value: senior_ai_engineer_3
+        label: Senior AI engineer
+      - value: senior_people_partner_3
+        label: Senior people partner
+      - value: shift_manager_4
+        label: Shift manager
+      - value: software_engineer_1
+        label: Software engineer
+      - value: software_engineer_2
+        label: Software engineer II
+      - value: software_engineer_3
+        label: Senior software engineer
+      - value: support_agent_1
+        label: Customer support agent
+      - value: support_agent_2
+        label: Senior customer support agent
+      - value: support_agent_3
+        label: Customer support specialist
+      - value: support_team_lead_4
+        label: Support team lead
+  - id: from_site
+    name: From site
+    description: Site just before the event; null for a hire.
+    synonyms:
+      - from location
+      - from facility
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: from_site_id
+    values:
+      - value: head_office
+        label: Head office
+      - value: north
+        label: North fulfilment centre
+      - value: south
+        label: South fulfilment centre
+      - value: support
+        label: Customer support centre
+  - id: job
+    name: Job
+    description: The person's job that day.
+    synonyms:
+      - role
+      - position
+    kind: category
+    via:
+      mart_fct_employee_day:
+        column: job_id
+      mart_fct_employee_month:
+        column: job_id
+    values:
+      - value: account_executive_1
+        label: Account executive
+      - value: account_executive_2
+        label: Senior account executive
+      - value: ai_automation_engineer_2
+        label: AI automation engineer
+      - value: ai_operations_specialist_1
+        label: AI operations specialist
+      - value: chief_commercial_officer
+        label: Chief commercial officer
+      - value: chief_executive_officer
+        label: Chief executive officer
+      - value: chief_financial_officer
+        label: Chief financial officer
+      - value: chief_operating_officer
+        label: Chief operating officer
+      - value: chief_people_officer
+        label: Chief people officer
+      - value: chief_technology_officer
+        label: Chief technology officer
+      - value: engineering_manager_4
+        label: Engineering manager
+      - value: finance_analyst_1
+        label: Finance analyst
+      - value: finance_analyst_2
+        label: Senior finance analyst
+      - value: finance_lead_3
+        label: Finance lead
+      - value: finance_manager_4
+        label: Finance manager
+      - value: fulfilment_associate_1
+        label: Fulfilment associate
+      - value: fulfilment_associate_2
+        label: Senior fulfilment associate
+      - value: fulfilment_associate_3
+        label: Lead fulfilment associate
+      - value: fulfilment_manager_5
+        label: Fulfilment department manager
+      - value: head_of_ai_automation_5
+        label: Head of AI and automation
+      - value: head_of_finance_5
+        label: Head of finance
+      - value: head_of_operations_5
+        label: Head of operations
+      - value: head_of_people_5
+        label: Head of people
+      - value: head_of_sales_5
+        label: Head of sales and partnerships
+      - value: head_of_support_5
+        label: Head of customer support
+      - value: head_of_technology_5
+        label: Head of technology
+      - value: key_account_manager_3
+        label: Key account manager
+      - value: operations_analyst_1
+        label: Operations analyst
+      - value: operations_analyst_2
+        label: Senior operations analyst
+      - value: operations_planning_lead_3
+        label: Operations planning lead
+      - value: people_coordinator_1
+        label: People coordinator
+      - value: people_partner_2
+        label: People partner
+      - value: sales_manager_4
+        label: Sales manager
+      - value: senior_ai_engineer_3
+        label: Senior AI engineer
+      - value: senior_people_partner_3
+        label: Senior people partner
+      - value: shift_manager_4
+        label: Shift manager
+      - value: software_engineer_1
+        label: Software engineer
+      - value: software_engineer_2
+        label: Software engineer II
+      - value: software_engineer_3
+        label: Senior software engineer
+      - value: support_agent_1
+        label: Customer support agent
+      - value: support_agent_2
+        label: Senior customer support agent
+      - value: support_agent_3
+        label: Customer support specialist
+      - value: support_team_lead_4
+        label: Support team lead
+  - id: job_family
+    name: Job family
+    description: Group of related jobs, such as fulfilment, support or ai_automation.
+    synonyms:
+      - job group
+      - function
+    kind: category
+    via:
+      mart_fct_employee_day:
+        column: job_id
+        attribute: mart_dim_job.job_family
+      mart_fct_employee_month:
+        column: job_id
+        attribute: mart_dim_job.job_family
+      mart_fct_lifecycle_event:
+        column: to_job_id
+        attribute: mart_dim_job.job_family
+    values:
+      - value: ai_automation
+        label: ai_automation
+      - value: executive
+        label: executive
+      - value: finance
+        label: finance
+      - value: fulfilment
+        label: fulfilment
+      - value: operations
+        label: operations
+      - value: people
+        label: people
+      - value: sales
+        label: sales
+      - value: support
+        label: support
+      - value: technology
+        label: technology
+  - id: job_level
+    name: Job level
+    description: Level of that job, 1 the most junior.
+    synonyms:
+      - grade
+      - seniority level
+    kind: number
+    via:
+      mart_fct_employee_day:
+        column: job_id
+        attribute: mart_dim_job.job_level
+      mart_fct_employee_month:
+        column: job_level
+      mart_fct_lifecycle_event:
+        column: to_job_id
+        attribute: mart_dim_job.job_level
+  - id: leave_type
+    name: Leave type
+    description: Kind of leave taken that day; null when not on leave.
+    synonyms:
+      - kind of leave
+      - absence type
+    kind: category
+    via:
+      mart_fct_employee_day:
+        column: leave_type_id
+      mart_fct_leave_day:
+        column: leave_type_id
+    values:
+      - value: sick
+        label: Sick leave
+      - value: unpaid
+        label: Unpaid leave
+      - value: vacation
+        label: Vacation
+  - id: longest_overtime_streak_weeks
+    name: Longest overtime streak weeks
+    description: Longest run of consecutive overtime weeks among the full Monday-to-Sunday weeks from
+      the hire date up to the last full week ending on or before the person's last employed day of the
+      month. An overtime week is a Monday-to-Sunday week with at least 1.0 overtime hour. Hours data starts
+      in 2023, so weeks before 2 January 2023 (the first full week) never count.
+    synonyms:
+      - longest consecutive overtime weeks
+      - longest overtime run in weeks
+    kind: number
+    via:
+      mart_fct_employee_month:
+        column: longest_overtime_streak_weeks
+  - id: manager
+    name: Manager
+    description: The person's direct manager that day.
+    synonyms:
+      - line manager
+      - supervisor
+      - boss
+    kind: category
+    via:
+      mart_fct_employee_day:
+        column: manager_employee_id
+      mart_fct_employee_month:
+        column: manager_employee_id
+      mart_fct_lifecycle_event:
+        column: manager_employee_id
+  - id: months_since_last_promotion
+    name: Months since last promotion
+    description: Whole months from the latest promotion (or from the hire date, if never promoted) to
+      the last employed day of the month; exact, since promotions are kept back to the hire date.
+    synonyms:
+      - time since promotion
+      - months without promotion
+    kind: number
+    via:
+      mart_fct_employee_month:
+        column: months_since_last_promotion
+  - id: new_job_level
+    name: New job level
+    description: Job level just after the event; null for an exit.
+    synonyms:
+      - new grade
+      - new seniority level
+    kind: number
+    via:
+      mart_fct_lifecycle_event:
+        column: new_job_level
+  - id: old_job_level
+    name: Old job level
+    description: Job level just before the event; null for a hire.
+    synonyms:
+      - old grade
+      - old seniority level
+    kind: number
+    via:
+      mart_fct_lifecycle_event:
+        column: old_job_level
+  - id: parent_department_name
+    name: Parent department name
+    description: Display name of the parent department; null for a top-level department.
+    synonyms:
+      - division name
+      - parent team name
+    kind: category
+    via:
+      mart_fct_department_month:
+        column: department_id
+        attribute: mart_dim_department.parent_department_name
+      mart_fct_employee_day:
+        column: department_id
+        attribute: mart_dim_department.parent_department_name
+      mart_fct_employee_month:
+        column: department_id
+        attribute: mart_dim_department.parent_department_name
+      mart_fct_leave_day:
+        column: department_id
+        attribute: mart_dim_department.parent_department_name
+      mart_fct_lifecycle_event:
+        column: department_id
+        attribute: mart_dim_department.parent_department_name
+    values:
+      - value: Executive office
+        label: Executive office
+      - value: Operations management
+        label: Operations management
+      - value: Technology
+        label: Technology
+  - id: pay_basis
+    name: Pay basis
+    description: hourly or salaried, from the job held that day.
+    synonyms:
+      - hourly or salaried
+      - pay type
+    kind: category
+    via:
+      mart_fct_employee_day:
+        column: pay_basis
+      mart_fct_employee_month:
+        column: pay_basis
+      mart_fct_leave_day:
+        column: pay_basis
+      mart_fct_lifecycle_event:
+        column: to_job_id
+        attribute: mart_dim_job.pay_basis
+    values:
+      - value: hourly
+        label: hourly
+      - value: salaried
+        label: salaried
+  - id: shift_planning_method
+    name: Shift planning method
+    description: 'Who made the day''s roster: manual or ai_planner; null when not scheduled.'
+    synonyms:
+      - roster method
+      - how shifts were planned
+    kind: category
+    via:
+      mart_fct_employee_day:
+        column: shift_planning_method
+    values:
+      - value: ai_planner
+        label: ai_planner
+      - value: manual
+        label: manual
+  - id: site
+    name: Site
+    description: The person's site that day.
+    synonyms:
+      - location
+      - facility
+    kind: category
+    via:
+      mart_fct_department_month:
+        column: site_id
+      mart_fct_employee_day:
+        column: site_id
+      mart_fct_employee_month:
+        column: site_id
+      mart_fct_leave_day:
+        column: site_id
+      mart_fct_lifecycle_event:
+        column: site_id
+    values:
+      - value: head_office
+        label: Head office
+      - value: north
+        label: North fulfilment centre
+      - value: south
+        label: South fulfilment centre
+      - value: support
+        label: Customer support centre
+  - id: site_kind
+    name: Site kind
+    description: head_office, fulfilment_centre or support_centre.
+    synonyms:
+      - site type
+      - kind of site
+    kind: category
+    via:
+      mart_fct_department_month:
+        column: site_id
+        attribute: mart_dim_site.site_kind
+      mart_fct_employee_day:
+        column: site_id
+        attribute: mart_dim_site.site_kind
+      mart_fct_employee_month:
+        column: site_id
+        attribute: mart_dim_site.site_kind
+      mart_fct_leave_day:
+        column: site_id
+        attribute: mart_dim_site.site_kind
+      mart_fct_lifecycle_event:
+        column: site_id
+        attribute: mart_dim_site.site_kind
+    values:
+      - value: fulfilment_centre
+        label: fulfilment_centre
+      - value: head_office
+        label: head_office
+      - value: support_centre
+        label: support_centre
+  - id: tenure_months
+    name: Tenure months
+    description: Whole months from the hire date to the last employed day of the month; exact even for
+      people hired before 2023.
+    synonyms:
+      - months of service
+      - length of service in months
+    kind: number
+    via:
+      mart_fct_employee_month:
+        column: tenure_months
+      mart_fct_lifecycle_event:
+        column: tenure_months
+  - id: to_department
+    name: To department
+    description: Department just after the event; null for an exit.
+    synonyms:
+      - to team
+      - to unit
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: to_department_id
+    values:
+      - value: ai_automation
+        label: AI and Automation
+      - value: customer_support
+        label: Customer support
+      - value: executive
+        label: Executive office
+      - value: finance
+        label: Finance
+      - value: north_picking
+        label: North picking and packing
+      - value: north_receiving
+        label: North receiving
+      - value: north_shipping
+        label: North shipping
+      - value: operations
+        label: Operations management
+      - value: people
+        label: People (HR)
+      - value: sales
+        label: Sales and partnerships
+      - value: south_picking
+        label: South picking and packing
+      - value: south_receiving
+        label: South receiving
+      - value: south_shipping
+        label: South shipping
+      - value: technology
+        label: Technology
+  - id: to_job
+    name: To job
+    description: Job just after the event; null for an exit.
+    synonyms:
+      - to role
+      - to position
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: to_job_id
+    values:
+      - value: account_executive_1
+        label: Account executive
+      - value: account_executive_2
+        label: Senior account executive
+      - value: ai_automation_engineer_2
+        label: AI automation engineer
+      - value: ai_operations_specialist_1
+        label: AI operations specialist
+      - value: chief_commercial_officer
+        label: Chief commercial officer
+      - value: chief_executive_officer
+        label: Chief executive officer
+      - value: chief_financial_officer
+        label: Chief financial officer
+      - value: chief_operating_officer
+        label: Chief operating officer
+      - value: chief_people_officer
+        label: Chief people officer
+      - value: chief_technology_officer
+        label: Chief technology officer
+      - value: engineering_manager_4
+        label: Engineering manager
+      - value: finance_analyst_1
+        label: Finance analyst
+      - value: finance_analyst_2
+        label: Senior finance analyst
+      - value: finance_lead_3
+        label: Finance lead
+      - value: finance_manager_4
+        label: Finance manager
+      - value: fulfilment_associate_1
+        label: Fulfilment associate
+      - value: fulfilment_associate_2
+        label: Senior fulfilment associate
+      - value: fulfilment_associate_3
+        label: Lead fulfilment associate
+      - value: fulfilment_manager_5
+        label: Fulfilment department manager
+      - value: head_of_ai_automation_5
+        label: Head of AI and automation
+      - value: head_of_finance_5
+        label: Head of finance
+      - value: head_of_operations_5
+        label: Head of operations
+      - value: head_of_people_5
+        label: Head of people
+      - value: head_of_sales_5
+        label: Head of sales and partnerships
+      - value: head_of_support_5
+        label: Head of customer support
+      - value: head_of_technology_5
+        label: Head of technology
+      - value: key_account_manager_3
+        label: Key account manager
+      - value: operations_analyst_1
+        label: Operations analyst
+      - value: operations_analyst_2
+        label: Senior operations analyst
+      - value: operations_planning_lead_3
+        label: Operations planning lead
+      - value: people_coordinator_1
+        label: People coordinator
+      - value: people_partner_2
+        label: People partner
+      - value: sales_manager_4
+        label: Sales manager
+      - value: senior_ai_engineer_3
+        label: Senior AI engineer
+      - value: senior_people_partner_3
+        label: Senior people partner
+      - value: shift_manager_4
+        label: Shift manager
+      - value: software_engineer_1
+        label: Software engineer
+      - value: software_engineer_2
+        label: Software engineer II
+      - value: software_engineer_3
+        label: Senior software engineer
+      - value: support_agent_1
+        label: Customer support agent
+      - value: support_agent_2
+        label: Senior customer support agent
+      - value: support_agent_3
+        label: Customer support specialist
+      - value: support_team_lead_4
+        label: Support team lead
+  - id: to_site
+    name: To site
+    description: Site just after the event; null for an exit.
+    synonyms:
+      - to location
+      - to facility
+    kind: category
+    via:
+      mart_fct_lifecycle_event:
+        column: to_site_id
+    values:
+      - value: head_office
+        label: Head office
+      - value: north
+        label: North fulfilment centre
+      - value: south
+        label: South fulfilment centre
+      - value: support
+        label: Customer support centre
+metrics:
+  - id: absence_rate_weekly
+    name: Absence rate (weekly)
+    description: The share of people on a roster who were absent from work for at least one day in a given
+      week, for illness or other unplanned reasons. Planned vacation does not count. It matches how the
+      US Bureau of Labor Statistics measures absence.
+    area: R4
+    unit: percent
+    synonyms:
+      - absenteeism
+      - absence
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    expression: max(case when leave_type_id in ('sick', 'unpaid') then 1.0 else 0.0 end)
+    per:
+      entity: employee_id
+      period: week
+    filters:
+      - (is_scheduled or is_on_leave)
+      - site_id <> 'head_office'
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    example:
+      request:
+        metric: absence_rate_weekly
+      expected: 0.3333
+    origin: glossary
+    sources:
+      glossary: absence_rate_weekly
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - employee_id
+        - is_on_leave
+        - is_scheduled
+        - leave_type_id
+        - site_id
+        - work_date
+    flags: []
+    certified: null
+  - id: avg_pay_change_pct
+    name: Average pay change
+    description: The average change in yearly base pay that came with an event, as a fraction of the old
+      pay. Filter on the event type to get raises from promotions, transfers or pay reviews.
+    area: R5
+    unit: percent
+    synonyms:
+      - average raise
+      - average pay rise
+      - average salary increase
+    table: mart_fct_lifecycle_event
+    time:
+      column: event_date
+      grain: day
+      first: 2010-03-01
+      last: 2026-11-30
+    expression: avg(pay_change_pct)
+    filters:
+      - pay_change_pct is not null
+    dimensions:
+      - city
+      - department
+      - event_reason
+      - event_type
+      - from_department
+      - from_job
+      - from_site
+      - job_family
+      - job_level
+      - manager
+      - new_job_level
+      - old_job_level
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+      - to_department
+      - to_job
+      - to_site
+    example:
+      request:
+        metric: avg_pay_change_pct
+        filters:
+          - dimension: event_type
+            op: eq
+            values:
+              - transfer
+          - dimension: to_department
+            op: eq
+            values:
+              - ai_automation
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 0.11
+    origin: glossary
+    sources:
+      glossary: avg_pay_change_pct
+      dbt: mart_fct_lifecycle_event
+      tableau: []
+      columns:
+        - event_date
+        - event_type
+        - pay_change_pct
+        - to_department_id
+    flags:
+      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
+        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+    certified: null
+  - id: avg_span_of_control
+    name: Average span of control
+    description: How many people the average manager directly manages at the end of the month.
+    area: R2
+    unit: count
+    synonyms:
+      - average direct reports per manager
+      - average team size per manager
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: count(*)
+    denominator: count(distinct manager_employee_id)
+    snapshot: last_period
+    filters:
+      - is_active_at_month_end
+      - manager_employee_id is not null
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: avg_span_of_control
+        time_from: 2025-02-01
+        time_to: 2025-02-28
+      expected: 2.5
+    origin: glossary
+    sources:
+      glossary: avg_span_of_control
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_active_at_month_end
+        - manager_employee_id
+        - month_start_date
+    flags:
+      - Its definition counts at the end of the month but doesn't say what a period of several months
+        gives; drafted as a snapshot (the last month's number).
+    certified: null
+  - id: avg_weekly_overtime_hours
+    name: Average weekly overtime per hourly worker
+    description: The overtime hours an average hourly worker puts in each week they are employed. Salaried
+      staff log no overtime and are not part of it.
+    area: R3
+    unit: hours
+    synonyms:
+      - average weekly OT per hourly worker
+      - average weekly extra time per hourly worker
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(overtime_hours)
+    denominator: sum(employed_days) / 7.0
+    filters:
+      - pay_basis = 'hourly'
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: avg_weekly_overtime_hours
+        filters:
+          - dimension: site
+            op: eq
+            values:
+              - north
+        time_from: 2025-01-01
+        time_to: 2025-01-31
+      expected: 0.9032
+    origin: glossary
+    sources:
+      glossary: avg_weekly_overtime_hours
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - employed_days
+        - month_start_date
+        - overtime_hours
+        - pay_basis
+        - site_id
+    flags: []
+    certified: null
+  - id: budget_used_rate
+    name: Budget used
+    description: The share of the planned pay budget that departments actually spent on pay. Above 100%
+      means over budget.
+    area: R2
+    unit: percent
+    synonyms:
+      - budget utilisation
+      - share of budget spent
+    table: mart_fct_department_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(pay_cost_usd)
+    denominator: sum(budget_usd)
+    filters:
+      - budget_usd is not null
+    dimensions:
+      - city
+      - department
+      - parent_department_name
+      - site
+      - site_kind
+    example:
+      request:
+        metric: budget_used_rate
+        time_from: 2025-01-01
+        time_to: 2025-01-31
+      expected: 0.9575
+    origin: glossary
+    sources:
+      glossary: budget_used_rate
+      dbt: mart_fct_department_month
+      tableau: []
+      columns:
+        - budget_usd
+        - month_start_date
+        - pay_cost_usd
+    flags: []
+    certified: null
+  - id: department_month_count
+    name: Department month count
+    description: 'The number of rows of mart_fct_department_month. Each department''s month: budget against
+      actual pay cost, and headcount, hires, exits and overtime.'
+    area: R2
+    unit: count
+    synonyms:
+      - department by month count
+    table: mart_fct_department_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: count(*)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - parent_department_name
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_department_month
+      tableau: []
+      columns:
+        - month_start_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_department_month.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: double_punch_rate
+    name: Double-punch rate
+    description: The share of clocked-in days with at least one repeated punch, a sign of a faulty clock
+      or a mistake at the clock.
+    area: R3
+    unit: percent
+    synonyms:
+      - duplicate punch rate
+      - repeated swipe rate
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    numerator: sum(case when is_double_punch then 1 else 0 end)
+    denominator: sum(case when punch_count > 0 then 1 else 0 end)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    example:
+      request:
+        metric: double_punch_rate
+      expected: 0.069
+    origin: glossary
+    sources:
+      glossary: double_punch_rate
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - is_double_punch
+        - punch_count
+        - work_date
+    flags: []
+    certified: null
+  - id: employee_day_count
+    name: Employee day count
+    description: 'The number of rows of mart_fct_employee_day. Each person''s working day: where they
+      were placed, the shift they were scheduled for, when they actually clocked in and out, hours worked
+      and overtime, the day''s anomaly flags, and any leave taken.'
+    area: R3
+    unit: count
+    synonyms:
+      - person day count
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    expression: count(*)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - work_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_day. Certify
+        it only if HR uses this number.'
+    certified: null
+  - id: employee_month_count
+    name: Employee month count
+    description: 'The number of rows of mart_fct_employee_month. The main analysis table: one row per
+      person per month they were employed, with their placement at month end, whether they joined or left
+      that month, tenure and promotion history, overtime streaks, hours, leave and pay.'
+    area: R1
+    unit: count
+    synonyms:
+      - person month count
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: count(*)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_month. Certify
+        it only if HR uses this number.'
+    certified: null
+  - id: exits
+    name: Leavers
+    description: The number of people who left Parcelo in the period, whether they resigned or were let
+      go.
+    area: R1
+    unit: count
+    synonyms:
+      - exits
+      - departures
+      - people who left
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(case when is_exited_this_month then 1 else 0 end)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: exits
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 2
+    origin: glossary
+    sources:
+      glossary: exits
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_exited_this_month
+        - month_start_date
+    flags: []
+    certified: null
+  - id: headcount
+    name: Headcount
+    description: The number of people employed on the last day of the month. For a period of several months,
+      the last month's number.
+    area: R1
+    unit: count
+    synonyms:
+      - staff count
+      - number of employees
+      - people employed
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: count(*)
+    snapshot: last_period
+    filters:
+      - is_active_at_month_end
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: headcount
+        time_from: 2025-02-01
+        time_to: 2025-02-28
+      expected: 7
+    origin: glossary
+    sources:
+      glossary: headcount
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_active_at_month_end
+        - month_start_date
+    flags: []
+    certified: null
+  - id: hires
+    name: Hires
+    description: The number of people who joined Parcelo in the period.
+    area: R1
+    unit: count
+    synonyms:
+      - new hires
+      - joiners
+      - people hired
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(case when is_hired_this_month then 1 else 0 end)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: hires
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 1
+    origin: glossary
+    sources:
+      glossary: hires
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_hired_this_month
+        - month_start_date
+    flags: []
+    certified: null
+  - id: illness_absence_rate_weekly
+    name: Sick-leave absence rate (weekly)
+    description: The share of people on a roster who were off sick for at least one day in a given week.
+    area: R4
+    unit: percent
+    synonyms:
+      - illness absence rate
+      - sickness absenteeism
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    expression: max(case when leave_type_id = 'sick' then 1.0 else 0.0 end)
+    per:
+      entity: employee_id
+      period: week
+    filters:
+      - (is_scheduled or is_on_leave)
+      - site_id <> 'head_office'
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    example:
+      request:
+        metric: illness_absence_rate_weekly
+      expected: 0.1667
+    origin: glossary
+    sources:
+      glossary: illness_absence_rate_weekly
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - employee_id
+        - is_on_leave
+        - is_scheduled
+        - leave_type_id
+        - site_id
+        - work_date
+    flags: []
+    certified: null
+  - id: involuntary_turnover_rate
+    name: Involuntary turnover rate (monthly)
+    description: Of the people we had in an average month, the share who were let go that month (layoffs
+      and dismissals). Over several months it is one ratio, as for voluntary turnover.
+    area: R1
+    unit: percent
+    synonyms:
+      - dismissal rate
+      - layoff rate
+      - involuntary attrition
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(case when is_voluntary_exit = false then 1 else 0 end)
+    denominator: (sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end
+      then 1 else 0 end)) / 2.0
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: involuntary_turnover_rate
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 0.069
+    origin: glossary
+    sources:
+      glossary: involuntary_turnover_rate
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_active_at_month_end
+        - is_active_at_month_start
+        - is_voluntary_exit
+        - month_start_date
+    flags: []
+    certified: null
+  - id: late_arrival_rate
+    name: Late-arrival rate
+    description: The share of scheduled shifts where the person clocked in more than 5 minutes after the
+      shift's start.
+    area: R3
+    unit: percent
+    synonyms:
+      - lateness rate
+      - tardiness rate
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    numerator: sum(case when is_late_arrival then 1 else 0 end)
+    denominator: sum(case when is_scheduled and punch_count > 0 then 1 else 0 end)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    example:
+      request:
+        metric: late_arrival_rate
+      expected: 0.1034
+    origin: glossary
+    sources:
+      glossary: late_arrival_rate
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - is_late_arrival
+        - is_scheduled
+        - punch_count
+        - work_date
+    flags: []
+    certified: null
+  - id: leave_day_count
+    name: Leave day count
+    description: The number of rows of mart_fct_leave_day. Leave actually taken, one row per working day
+      of approved leave, so leave can be counted by day, week or month even when a request spans months.
+    area: R4
+    unit: count
+    synonyms:
+      - day of leave count
+      - absence day count
+    table: mart_fct_leave_day
+    time:
+      column: leave_date
+      grain: day
+      first: 2023-01-03
+      last: 2026-11-30
+    expression: count(*)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - leave_type
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_leave_day
+      tableau: []
+      columns:
+        - leave_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_leave_day. Certify
+        it only if HR uses this number.'
+    certified: null
+  - id: lifecycle_event_count
+    name: Lifecycle event count
+    description: The number of rows of mart_fct_lifecycle_event. Every hire, promotion, salary adjustment,
+      transfer and exit, with the site, department, job level and pay before and after, and for exits
+      whether the person resigned and why.
+    area: R5
+    unit: count
+    synonyms:
+      - HR event count
+      - employee event count
+    table: mart_fct_lifecycle_event
+    time:
+      column: event_date
+      grain: day
+      first: 2010-03-01
+      last: 2026-11-30
+    expression: count(*)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - event_reason
+      - event_type
+      - from_department
+      - from_job
+      - from_site
+      - job_family
+      - job_level
+      - manager
+      - new_job_level
+      - old_job_level
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+      - to_department
+      - to_job
+      - to_site
+    origin: warehouse
+    sources:
+      dbt: mart_fct_lifecycle_event
+      tableau: []
+      columns:
+        - event_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_lifecycle_event. Certify
+        it only if HR uses this number.'
+      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
+        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+    certified: null
+  - id: missing_clock_out_rate
+    name: Missing clock-out rate
+    description: The share of clocked-in days where a clock-in has no matching clock-out, so the hours
+      worked are unknown.
+    area: R3
+    unit: percent
+    synonyms:
+      - missed clock out rate
+      - forgotten clock out rate
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    numerator: sum(case when is_missing_clock_out then 1 else 0 end)
+    denominator: sum(case when punch_count > 0 then 1 else 0 end)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    example:
+      request:
+        metric: missing_clock_out_rate
+        filters:
+          - dimension: site
+            op: eq
+            values:
+              - south
+      expected: 0.1053
+    origin: glossary
+    sources:
+      glossary: missing_clock_out_rate
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - is_missing_clock_out
+        - punch_count
+        - site_id
+        - work_date
+    flags: []
+    certified: null
+  - id: overtime_hours
+    name: Overtime hours
+    description: Total hours worked beyond the scheduled shifts in the period.
+    area: R3
+    unit: hours
+    synonyms:
+      - extra hours
+      - OT hours
+      - hours of overtime
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(overtime_hours)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: overtime_hours
+        filters:
+          - dimension: site
+            op: eq
+            values:
+              - south
+        time_from: 2025-02-01
+        time_to: 2025-02-28
+      expected: 20
+    origin: glossary
+    sources:
+      glossary: overtime_hours
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - overtime_hours
+        - site_id
+    flags: []
+    certified: null
+  - id: pay_cost_usd
+    name: Pay cost
+    description: What the people in a department cost in pay in the period, in US dollars, including overtime
+      pay.
+    area: R2
+    unit: usd
+    synonyms:
+      - payroll cost
+      - labour cost
+      - salary cost
+    table: mart_fct_department_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(pay_cost_usd)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - parent_department_name
+      - site
+      - site_kind
+    example:
+      request:
+        metric: pay_cost_usd
+        time_from: 2025-01-01
+        time_to: 2025-01-31
+      expected: 76600
+    origin: glossary
+    sources:
+      glossary: pay_cost_usd
+      dbt: mart_fct_department_month
+      tableau: []
+      columns:
+        - month_start_date
+        - pay_cost_usd
+    flags: []
+    certified: null
+  - id: promotion_rate
+    name: Promotion rate
+    description: The share of people promoted in the period. Over a year it is the yearly promotion rate.
+      It is one ratio, total promotions over average month-end headcount, not an average of monthly rates.
+    area: R5
+    unit: percent
+    synonyms:
+      - share promoted
+      - promotion share
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(case when is_promoted_this_month then 1 else 0 end)
+    denominator: sum(case when is_active_at_month_end then 1 else 0 end) / count(distinct month_start_date)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: promotion_rate
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 0.1429
+    origin: glossary
+    sources:
+      glossary: promotion_rate
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_active_at_month_end
+        - is_promoted_this_month
+        - month_start_date
+    flags:
+      - Its denominator counts distinct month_start_date among the rows selected, so a group with no rows
+        in some period divides by fewer periods than the request covers.
+    certified: null
+  - id: promotions
+    name: Promotions
+    description: The number of promotions in the period, where a promotion is a move to a higher job level
+      in the same department and job family.
+    area: R5
+    unit: count
+    synonyms:
+      - people promoted
+      - step ups
+    table: mart_fct_lifecycle_event
+    time:
+      column: event_date
+      grain: day
+      first: 2010-03-01
+      last: 2026-11-30
+    expression: count(*)
+    filters:
+      - event_type = 'promotion'
+    dimensions:
+      - city
+      - department
+      - event_reason
+      - event_type
+      - from_department
+      - from_job
+      - from_site
+      - job_family
+      - job_level
+      - manager
+      - new_job_level
+      - old_job_level
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+      - to_department
+      - to_job
+      - to_site
+    example:
+      request:
+        metric: promotions
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 1
+    origin: glossary
+    sources:
+      glossary: promotions
+      dbt: mart_fct_lifecycle_event
+      tableau: []
+      columns:
+        - event_date
+        - event_type
+    flags:
+      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
+        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+    certified: null
+  - id: sick_days_per_employee_month
+    name: Sick days per employee per month
+    description: The average number of working days of sick leave a person takes in a month.
+    area: R4
+    unit: days
+    synonyms:
+      - sick leave days per employee per month
+      - days off sick per employee per month
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(sick_leave_days)
+    denominator: count(*)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: sick_days_per_employee_month
+        time_from: 2025-01-01
+        time_to: 2025-01-31
+      expected: 0.375
+    origin: glossary
+    sources:
+      glossary: sick_days_per_employee_month
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - sick_leave_days
+    flags: []
+    certified: null
+  - id: sum_budget_usd
+    name: Total budget in US dollars
+    description: 'Sum of budget_usd in mart_fct_department_month: Planned pay cost for the month in US
+      dollars, from core_department_budgets; null when finance set no budget.'
+    area: R2
+    unit: usd
+    synonyms:
+      - total pay budget in us dollars
+    table: mart_fct_department_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(budget_usd)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - parent_department_name
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_department_month
+      tableau: []
+      columns:
+        - budget_usd
+        - month_start_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_usd.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_budget_variance_usd
+    name: Total budget variance in US dollars
+    description: 'Sum of budget_variance_usd in mart_fct_department_month: budget_usd minus pay_cost_usd;
+      negative means over budget. Null when there is no budget.'
+    area: R2
+    unit: usd
+    synonyms:
+      - total budget gap in us dollars
+      - total over or under budget in us dollars
+    table: mart_fct_department_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(budget_variance_usd)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - parent_department_name
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_department_month
+      tableau: []
+      columns:
+        - budget_variance_usd
+        - month_start_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_variance_usd.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_employed_days
+    name: Total employed days
+    description: 'Sum of employed_days in mart_fct_employee_month: Calendar days of the month the person
+      was employed; divide by 7 for worker-weeks.'
+    area: R1
+    unit: days
+    synonyms:
+      - total days employed
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(employed_days)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - employed_days
+        - month_start_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.employed_days.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_overtime_hours_department_month
+    name: Total overtime hours (department month)
+    description: 'Sum of overtime_hours in mart_fct_department_month: Overtime hours of the people placed
+      in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month,
+      including hours worked earlier in the month in another department.'
+    area: R3
+    unit: hours
+    synonyms:
+      - total extra hours
+      - total OT hours
+      - total hours of overtime
+    table: mart_fct_department_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(overtime_hours)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - parent_department_name
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_department_month
+      tableau: []
+      columns:
+        - month_start_date
+        - overtime_hours
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.overtime_hours.
+        Certify it only if HR uses this number. The glossary''s overtime_hours sums the same column on
+        another table, so this may repeat it.'
+    certified: null
+  - id: sum_overtime_hours_employee_day
+    name: Total overtime hours (employee day)
+    description: 'Sum of overtime_hours in mart_fct_employee_day: Hours worked beyond the scheduled hours
+      that day (all worked hours on an unscheduled day), never below 0. Null when worked_hours is null.'
+    area: R3
+    unit: hours
+    synonyms:
+      - total extra hours
+      - total OT hours
+      - total hours of overtime
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    expression: sum(overtime_hours)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - overtime_hours
+        - work_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.overtime_hours.
+        Certify it only if HR uses this number. The glossary''s overtime_hours sums the same column on
+        another table, so this may repeat it.'
+    certified: null
+  - id: sum_pay_change_usd
+    name: Total pay change in US dollars
+    description: 'Sum of pay_change_usd in mart_fct_lifecycle_event: New minus old yearly base pay, in
+      US dollars; null for a hire or an exit.'
+    area: R5
+    unit: usd
+    synonyms:
+      - total raise in us dollars
+      - total pay rise in us dollars
+      - total salary increase in us dollars
+    table: mart_fct_lifecycle_event
+    time:
+      column: event_date
+      grain: day
+      first: 2010-03-01
+      last: 2026-11-30
+    expression: sum(pay_change_usd)
+    filters:
+      - pay_change_usd is not null
+    dimensions:
+      - city
+      - department
+      - event_reason
+      - event_type
+      - from_department
+      - from_job
+      - from_site
+      - job_family
+      - job_level
+      - manager
+      - new_job_level
+      - old_job_level
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+      - to_department
+      - to_job
+      - to_site
+    origin: warehouse
+    sources:
+      dbt: mart_fct_lifecycle_event
+      tableau: []
+      columns:
+        - event_date
+        - pay_change_usd
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_lifecycle_event.pay_change_usd.
+        Certify it only if HR uses this number.'
+      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
+        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+    certified: null
+  - id: sum_pay_cost_usd
+    name: Total pay cost in US dollars
+    description: 'Sum of pay_cost_usd in mart_fct_employee_month: What the person cost in pay this month,
+      in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly
+      workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An
+      unpaid leave day subtracts one working day''s pay: the yearly base pay in effect that day divided
+      by 260. Paid leave changes nothing. Hourly workers add each day''s overtime hours times the hourly
+      rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base
+      pay still counts.'
+    area: R2
+    unit: usd
+    synonyms:
+      - total payroll cost in us dollars
+      - total labour cost in us dollars
+      - total salary cost in us dollars
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(pay_cost_usd)
+    filters:
+      - pay_cost_usd is not null
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - pay_cost_usd
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.pay_cost_usd.
+        Certify it only if HR uses this number. The glossary''s pay_cost_usd sums the same column on another
+        table, so this may repeat it.'
+    certified: null
+  - id: sum_scheduled_hours_employee_day
+    name: Total scheduled hours (employee day)
+    description: 'Sum of scheduled_hours in mart_fct_employee_day: Paid hours scheduled that day; 0 when
+      not scheduled.'
+    area: R3
+    unit: hours
+    synonyms:
+      - total rostered hours
+      - total planned hours
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    expression: sum(scheduled_hours)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - scheduled_hours
+        - work_date
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.scheduled_hours.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_scheduled_hours_employee_month
+    name: Total scheduled hours (employee month)
+    description: 'Sum of scheduled_hours in mart_fct_employee_month: Paid hours scheduled in the month.'
+    area: R3
+    unit: hours
+    synonyms:
+      - total rostered hours
+      - total planned hours
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(scheduled_hours)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - scheduled_hours
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_hours.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_scheduled_shift_days
+    name: Total scheduled shift days
+    description: 'Sum of scheduled_shift_days in mart_fct_employee_month: Days in the month with a scheduled
+      shift (at most one shift per day); the base for an absence rate.'
+    area: R3
+    unit: days
+    synonyms:
+      - total rostered days
+      - total shift days
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(scheduled_shift_days)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - scheduled_shift_days
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_shift_days.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_sick_leave_days
+    name: Total sick leave days
+    description: 'Sum of sick_leave_days in mart_fct_employee_month: Working days of approved sick leave
+      in the month.'
+    area: R4
+    unit: days
+    synonyms:
+      - total sick days
+      - total days off sick
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(sick_leave_days)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - sick_leave_days
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.sick_leave_days.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_unpaid_leave_days
+    name: Total unpaid leave days
+    description: 'Sum of unpaid_leave_days in mart_fct_employee_month: Working days of approved unpaid
+      leave in the month.'
+    area: R4
+    unit: days
+    synonyms:
+      - total unpaid days off
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(unpaid_leave_days)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - unpaid_leave_days
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.unpaid_leave_days.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_vacation_leave_days
+    name: Total vacation leave days
+    description: 'Sum of vacation_leave_days in mart_fct_employee_month: Working days of approved vacation
+      in the month.'
+    area: R4
+    unit: days
+    synonyms:
+      - total vacation days
+      - total holiday days
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(vacation_leave_days)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - vacation_leave_days
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.vacation_leave_days.
+        Certify it only if HR uses this number.'
+    certified: null
+  - id: sum_worked_hours
+    name: Total worked hours
+    description: 'Sum of worked_hours in mart_fct_employee_day: Paid hours worked: the time between each
+      clock-in and its clock-out, summed over the day''s pairs (repeated punches ignored), minus the scheduled
+      break; no break is taken off on an unscheduled day. Null when a clock-out is missing, since the
+      hours are unknown.'
+    area: R3
+    unit: hours
+    synonyms:
+      - total hours worked
+      - total labour hours
+    table: mart_fct_employee_day
+    time:
+      column: work_date
+      grain: day
+      first: 2023-01-01
+      last: 2026-11-30
+    expression: sum(worked_hours)
+    filters: []
+    dimensions:
+      - city
+      - department
+      - job
+      - job_family
+      - job_level
+      - leave_type
+      - manager
+      - parent_department_name
+      - pay_basis
+      - shift_planning_method
+      - site
+      - site_kind
+    origin: warehouse
+    sources:
+      dbt: mart_fct_employee_day
+      tableau: []
+      columns:
+        - work_date
+        - worked_hours
+    flags:
+      - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.worked_hours.
+        Certify it only if HR uses this number. The glossary''s worked_hours sums the same column on another
+        table, so this may repeat it.'
+    certified: null
+  - id: transfers
+    name: Transfers
+    description: The number of moves from one department to another in the period, whatever happened to
+      job and pay with them.
+    area: R5
+    unit: count
+    synonyms:
+      - department moves
+      - internal moves
+    table: mart_fct_lifecycle_event
+    time:
+      column: event_date
+      grain: day
+      first: 2010-03-01
+      last: 2026-11-30
+    expression: count(*)
+    filters:
+      - event_type = 'transfer'
+    dimensions:
+      - city
+      - department
+      - event_reason
+      - event_type
+      - from_department
+      - from_job
+      - from_site
+      - job_family
+      - job_level
+      - manager
+      - new_job_level
+      - old_job_level
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+      - to_department
+      - to_job
+      - to_site
+    example:
+      request:
+        metric: transfers
+        filters:
+          - dimension: to_department
+            op: eq
+            values:
+              - ai_automation
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 2
+    origin: glossary
+    sources:
+      glossary: transfers
+      dbt: mart_fct_lifecycle_event
+      tableau: []
+      columns:
+        - event_date
+        - event_type
+        - to_department_id
+    flags:
+      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
+        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+    certified: null
+  - id: turnover_rate
+    name: Total turnover rate (monthly)
+    description: Of the people we had in an average month, the share who left that month for any reason.
+      Over several months it is one ratio, total leavers over total average headcount, as for voluntary
+      turnover.
+    area: R1
+    unit: percent
+    synonyms:
+      - attrition rate
+      - overall turnover
+      - churn rate
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(case when is_exited_this_month then 1 else 0 end)
+    denominator: (sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end
+      then 1 else 0 end)) / 2.0
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: turnover_rate
+        time_from: 2025-02-01
+        time_to: 2025-02-28
+      expected: 0.1429
+    origin: glossary
+    sources:
+      glossary: turnover_rate
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_active_at_month_end
+        - is_active_at_month_start
+        - is_exited_this_month
+        - month_start_date
+    flags: []
+    certified: null
+  - id: vacation_days_per_employee_year
+    name: Vacation days per employee per year
+    description: How many working days of vacation a person who has been with us at least a year takes
+      in a year.
+    area: R4
+    unit: days
+    synonyms:
+      - holiday days per employee per year
+      - annual leave days per employee per year
+      - PTO days per employee per year
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(vacation_leave_days)
+    denominator: count(*) / 12.0
+    filters:
+      - tenure_months >= 12
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: vacation_days_per_employee_year
+        time_from: 2025-01-01
+        time_to: 2025-02-28
+      expected: 2.7692
+    origin: glossary
+    sources:
+      glossary: vacation_days_per_employee_year
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - tenure_months
+        - vacation_leave_days
+    flags: []
+    certified: null
+  - id: voluntary_turnover_rate
+    name: Voluntary turnover rate (monthly)
+    description: Of the people we had in an average month, the share who resigned that month. Over several
+      months it is one ratio, total resignations over total average headcount, which weights busier months
+      more; it equals the plain average of the monthly rates only when headcount is flat. Tableau must
+      compute it as that one ratio.
+    area: R1
+    unit: percent
+    synonyms:
+      - resignation rate
+      - quit rate
+      - voluntary attrition
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    numerator: sum(case when is_voluntary_exit then 1 else 0 end)
+    denominator: (sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end
+      then 1 else 0 end)) / 2.0
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: voluntary_turnover_rate
+        filters:
+          - dimension: site
+            op: eq
+            values:
+              - south
+        time_from: 2025-01-01
+        time_to: 2025-01-31
+      expected: 0.2857
+    origin: glossary
+    sources:
+      glossary: voluntary_turnover_rate
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - is_active_at_month_end
+        - is_active_at_month_start
+        - is_voluntary_exit
+        - month_start_date
+        - site_id
+    flags: []
+    certified: null
+  - id: worked_hours
+    name: Worked hours
+    description: Total paid hours worked in the period, from the time clocks.
+    area: R3
+    unit: hours
+    synonyms:
+      - hours worked
+      - labour hours
+    table: mart_fct_employee_month
+    time:
+      column: month_start_date
+      grain: month
+      first: 2023-01-01
+      last: 2026-11-01
+    expression: sum(worked_hours)
+    filters: []
+    dimensions:
+      - city
+      - current_overtime_streak_weeks
+      - department
+      - exit_reason
+      - job
+      - job_family
+      - job_level
+      - longest_overtime_streak_weeks
+      - manager
+      - months_since_last_promotion
+      - parent_department_name
+      - pay_basis
+      - site
+      - site_kind
+      - tenure_months
+    example:
+      request:
+        metric: worked_hours
+        filters:
+          - dimension: site
+            op: eq
+            values:
+              - north
+        time_from: 2025-01-01
+        time_to: 2025-01-31
+      expected: 664
+    origin: glossary
+    sources:
+      glossary: worked_hours
+      dbt: mart_fct_employee_month
+      tableau: []
+      columns:
+        - month_start_date
+        - site_id
+        - worked_hours
+    flags: []
+    certified: null
