@@ -189,6 +189,7 @@ GLOSSARY = {
             "definition": "Hours an hourly person works in a month.",
             "table": "mart_fct_person_month",
             "filters": ["Hourly people only (pay_basis = 'hourly'), always."],
+            "grain": "month, by unit or pay basis (month-end placement)",
             "unit": "hours",
             "worked_example": {
                 "question": "How many hours did hourly people work in January?",
@@ -354,6 +355,59 @@ def test_draft_glossary_rules(config):
     ]
     assert pay["filters"] == ["tenure_months >= 12", "pay_usd is not null"]
     assert any("tenure_months" in flag for flag in pay["flags"])
+
+
+def test_draft_flags_dimensions_outside_the_grain(config):
+    result = drafted(config)
+    hourly = metric(result.data, "hourly_hours")
+    # Every reachable dimension stays allowed; the ones the grain doesn't name are flagged.
+    assert {"unit", "pay_basis", "region", "tenure_months"} <= set(hourly["dimensions"])
+    assert result.outside_grain["hourly_hours"] == ["floor_level", "region", "tenure_months"]
+    assert any(
+        f.startswith("Dimensions outside the glossary's grain") and "floor_level, region" in f
+        for f in hourly["flags"]
+    )
+    assert "people" not in result.outside_grain  # no grain given: nothing to compare
+
+
+def test_draft_flags_a_fact_with_earlier_history(config):
+    warehouse = json.loads(json.dumps(WAREHOUSE))
+    unit_month = next(t for t in warehouse["tables"] if t["name"] == "mart_fct_unit_month")
+    unit_month["columns"][1]["first"] = "2020-01-01"
+    result = draft.draft(config, warehouse, DBT, GLOSSARY, draft.load_vocabulary(["hr"]))
+    flagged = metric(result.data, "sum_pay_cost_usd")["flags"]
+    assert any(f.startswith("History before 2025-01-01 is incomplete") for f in flagged)
+    assert "mart_fct_unit_month" in result.table_notes
+    assert not any("History" in f for f in metric(result.data, "people")["flags"])
+
+
+@pytest.mark.parametrize(
+    ("definition", "formula", "snapshot", "flagged"),
+    [
+        (
+            "People on the last day of the month; the last month's number for longer periods.",
+            "",
+            True,
+            False,
+        ),
+        ("People at the end of the month.", "", True, True),
+        ("People at the end of the month. Over several months it is the average.", "", True, True),
+        ("The share who left. Over several months it is one ratio.", "", False, False),
+        ("People employed.", "count where is_active_at_month_end", False, False),
+    ],
+)
+def test_snapshot_words(config, definition, formula, snapshot, flagged):
+    drafter = draft.Drafter(
+        config,
+        draft.Schema(config, WAREHOUSE, DBT),
+        GLOSSARY,
+        draft.load_vocabulary(["hr"]),
+    )
+    reader = draft.GlossaryReader(drafter)
+    flags: list[str] = []
+    item = {"definition": definition, "formula": formula}
+    got = reader.snapshot(item, {"grain": "month"}, flags)
+    assert (got, bool(flags)) == (snapshot, flagged)
 
 
 def test_draft_warehouse_metrics(config):
@@ -610,3 +664,39 @@ def test_introspect_warehouse_snapshot():
     assert k["rows"] == [{"k_id": "a", "k_name": "A"}, {"k_id": "b", "k_name": "B"}]
     assert "row_count" not in data["tables"][1]
     assert all(s.lstrip().lower().startswith("select") for s in reader.sql)
+
+
+class PersonReader:
+    """A small mart that holds people: a person column, a gender, an email and a team."""
+
+    def __init__(self):
+        self.sql: list[str] = []
+
+    def rows(self, sql, limit=0):
+        self.sql.append(sql)
+        if "information_schema.tables" in sql:
+            return [("MART_DIM_PERSON", "BASE TABLE", "People.")]
+        if "information_schema.columns" in sql:
+            return [
+                ("MART_DIM_PERSON", "PERSON_ID", 1, "NUMBER", 38, 0, "YES", "Person."),
+                ("MART_DIM_PERSON", "GENDER", 2, "TEXT", None, None, "YES", "Self-reported."),
+                ("MART_DIM_PERSON", "WORK_CONTACT", 3, "TEXT", None, None, "YES", "Work email."),
+                ("MART_DIM_PERSON", "TEAM", 4, "TEXT", None, None, "YES", "Team."),
+            ]
+        if sql.startswith("select count(*)"):
+            assert "GENDER" not in sql and "WORK_CONTACT" not in sql
+            return [(3, 2, 4)]
+        if 'distinct "TEAM"' in sql:
+            return [("a",), ("b",)]
+        raise AssertionError(sql)
+
+
+def test_introspect_warehouse_never_reads_private_values():
+    reader = PersonReader()
+    data = introspect_warehouse.snapshot(reader, "SCHEMA", "mart_", 50, "person_id")
+    (table,) = data["tables"]
+    columns = {c["name"]: c for c in table["columns"]}
+    assert "values" not in columns["gender"] and "values" not in columns["work_contact"]
+    assert columns["team"]["values"] == ["a", "b"]
+    assert "rows" not in table  # a table with the person column keeps no rows
+    assert not any("GENDER" in s or "WORK_CONTACT" in s for s in reader.sql)

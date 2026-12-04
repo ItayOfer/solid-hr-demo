@@ -2325,7 +2325,10 @@ metrics:
         - leave_type_id
         - site_id
         - work_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (week, by site, department or pay basis): city, job,
+        job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind;
+        keep or drop at certification.'
     certified: null
   - id: avg_pay_change_pct
     name: Average pay change
@@ -2393,8 +2396,20 @@ metrics:
         - pay_change_pct
         - to_department_id
     flags:
-      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
-        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+      - 'Dimensions outside the glossary''s grain (event date, by event type, site or department): city,
+        event_reason, from_department, from_job, from_site, job_family, job_level, manager, new_job_level,
+        old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department, to_job,
+        to_site; keep or drop at certification.'
+      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
+        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
+        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
+        dimensions; check the path.'
+      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
+        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
+        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
+        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
+        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
+        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
     certified: null
   - id: avg_span_of_control
     name: Average span of control
@@ -2450,6 +2465,10 @@ metrics:
     flags:
       - Its definition counts at the end of the month but doesn't say what a period of several months
         gives; drafted as a snapshot (the last month's number).
+      - 'Dimensions outside the glossary''s grain (month, by site or department of the people managed):
+        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
+        manager, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months;
+        keep or drop at certification.'
     certified: null
   - id: avg_weekly_overtime_hours
     name: Average weekly overtime per hourly worker
@@ -2508,7 +2527,10 @@ metrics:
         - overtime_hours
         - pay_basis
         - site_id
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department or manager): city, current_overtime_streak_weeks,
+        exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion,
+        parent_department_name, pay_basis, site_kind, tenure_months; keep or drop at certification.'
     certified: null
   - id: budget_used_rate
     name: Budget used
@@ -2550,7 +2572,9 @@ metrics:
         - budget_usd
         - month_start_date
         - pay_cost_usd
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by department or site): city, parent_department_name,
+        site_kind; keep or drop at certification.'
     certified: null
   - id: department_month_count
     name: Department month count
@@ -2628,7 +2652,10 @@ metrics:
         - is_double_punch
         - punch_count
         - work_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (day, by site, department, manager or pay basis): city,
+        job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind;
+        keep or drop at certification.'
     certified: null
   - id: employee_day_count
     name: Employee day count
@@ -2761,7 +2788,11 @@ metrics:
       columns:
         - is_exited_this_month
         - month_start_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, job, manager or pay basis
+        (their placement on their last day)): city, current_overtime_streak_weeks, exit_reason, job_family,
+        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
+        site_kind, tenure_months; keep or drop at certification.'
     certified: null
   - id: headcount
     name: Headcount
@@ -2813,7 +2844,11 @@ metrics:
       columns:
         - is_active_at_month_end
         - month_start_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, job, manager or pay basis
+        (month-end placement)): city, current_overtime_streak_weeks, exit_reason, job_family, job_level,
+        longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind,
+        tenure_months; keep or drop at certification.'
     certified: null
   - id: hires
     name: Hires
@@ -2862,7 +2897,11 @@ metrics:
       columns:
         - is_hired_this_month
         - month_start_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, job, manager or pay basis
+        (month-end placement)): city, current_overtime_streak_weeks, exit_reason, job_family, job_level,
+        longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind,
+        tenure_months; keep or drop at certification.'
     certified: null
   - id: illness_absence_rate_weekly
     name: Sick-leave absence rate (weekly)
@@ -2914,7 +2953,10 @@ metrics:
         - leave_type_id
         - site_id
         - work_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (week, by site, department or pay basis): city, job,
+        job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind;
+        keep or drop at certification.'
     certified: null
   - id: involuntary_turnover_rate
     name: Involuntary turnover rate (monthly)
@@ -2968,7 +3010,11 @@ metrics:
         - is_active_at_month_start
         - is_voluntary_exit
         - month_start_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis (each
+        month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family,
+        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
+        site_kind, tenure_months; keep or drop at certification.'
     certified: null
   - id: late_arrival_rate
     name: Late-arrival rate
@@ -3015,7 +3061,10 @@ metrics:
         - is_scheduled
         - punch_count
         - work_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (day, by site, department, manager or pay basis): city,
+        job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind;
+        keep or drop at certification.'
     certified: null
   - id: leave_day_count
     name: Leave day count
@@ -3100,8 +3149,16 @@ metrics:
     flags:
       - 'Not in the glossary: drafted from the warehouse as a row count of mart_fct_lifecycle_event. Certify
         it only if HR uses this number.'
-      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
-        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
+        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
+        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
+        dimensions; check the path.'
+      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
+        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
+        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
+        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
+        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
+        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
     certified: null
   - id: missing_clock_out_rate
     name: Missing clock-out rate
@@ -3153,7 +3210,10 @@ metrics:
         - punch_count
         - site_id
         - work_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (day, by site, department, manager or pay basis): city,
+        job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind;
+        keep or drop at certification.'
     certified: null
   - id: overtime_hours
     name: Overtime hours
@@ -3208,7 +3268,11 @@ metrics:
         - month_start_date
         - overtime_hours
         - site_id
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis):
+        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
+        months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at
+        certification.'
     certified: null
   - id: pay_cost_usd
     name: Pay cost
@@ -3248,7 +3312,9 @@ metrics:
       columns:
         - month_start_date
         - pay_cost_usd
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by department or site): city, parent_department_name,
+        site_kind; keep or drop at certification.'
     certified: null
   - id: promotion_rate
     name: Promotion rate
@@ -3302,6 +3368,9 @@ metrics:
     flags:
       - Its denominator counts distinct month_start_date among the rows selected, so a group with no rows
         in some period divides by fewer periods than the request covers.
+      - 'Dimensions outside the glossary''s grain (month, by site, department or pay basis): city, current_overtime_streak_weeks,
+        exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion,
+        parent_department_name, site_kind, tenure_months; keep or drop at certification.'
     certified: null
   - id: promotions
     name: Promotions
@@ -3357,8 +3426,20 @@ metrics:
         - event_date
         - event_type
     flags:
-      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
-        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+      - 'Dimensions outside the glossary''s grain (event date, by site or department after the event):
+        city, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager,
+        new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department,
+        to_job, to_site; keep or drop at certification.'
+      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
+        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
+        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
+        dimensions; check the path.'
+      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
+        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
+        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
+        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
+        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
+        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
     certified: null
   - id: sick_days_per_employee_month
     name: Sick days per employee per month
@@ -3407,7 +3488,11 @@ metrics:
       columns:
         - month_start_date
         - sick_leave_days
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis):
+        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
+        months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at
+        certification.'
     certified: null
   - id: sum_budget_usd
     name: Total budget in US dollars
@@ -3649,8 +3734,16 @@ metrics:
     flags:
       - 'Not in the glossary: drafted from the warehouse as the sum of mart_fct_lifecycle_event.pay_change_usd.
         Certify it only if HR uses this number.'
-      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
-        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
+        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
+        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
+        dimensions; check the path.'
+      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
+        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
+        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
+        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
+        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
+        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
     certified: null
   - id: sum_pay_cost_usd
     name: Total pay cost in US dollars
@@ -4067,8 +4160,20 @@ metrics:
         - event_type
         - to_department_id
     flags:
-      - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not
-        from_job_id), because mart_fct_lifecycle_event has no same-named key; check the path.
+      - 'Dimensions outside the glossary''s grain (event date, by the department or site moved from or
+        to): city, event_reason, event_type, from_job, job_family, job_level, manager, new_job_level,
+        old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_job; keep or drop
+        at certification.'
+      - 'Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id
+        (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
+        after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
+        dimensions; check the path.'
+      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
+        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
+        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
+        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
+        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
+        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
     certified: null
   - id: turnover_rate
     name: Total turnover rate (monthly)
@@ -4123,7 +4228,11 @@ metrics:
         - is_active_at_month_start
         - is_exited_this_month
         - month_start_date
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis (each
+        month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family,
+        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
+        site_kind, tenure_months; keep or drop at certification.'
     certified: null
   - id: vacation_days_per_employee_year
     name: Vacation days per employee per year
@@ -4176,7 +4285,11 @@ metrics:
         - month_start_date
         - tenure_months
         - vacation_leave_days
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month or year, by site, department or pay basis): city,
+        current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
+        manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or
+        drop at certification.'
     certified: null
   - id: voluntary_turnover_rate
     name: Voluntary turnover rate (monthly)
@@ -4238,7 +4351,11 @@ metrics:
         - is_voluntary_exit
         - month_start_date
         - site_id
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis (each
+        month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family,
+        job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name,
+        site_kind, tenure_months; keep or drop at certification.'
     certified: null
   - id: worked_hours
     name: Worked hours
@@ -4292,5 +4409,9 @@ metrics:
         - month_start_date
         - site_id
         - worked_hours
-    flags: []
+    flags:
+      - 'Dimensions outside the glossary''s grain (month, by site, department, manager or pay basis):
+        city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks,
+        months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at
+        certification.'
     certified: null

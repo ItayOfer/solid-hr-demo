@@ -243,6 +243,8 @@ class Draft:
     data: dict[str, Any]
     table_notes: dict[str, list[str]]
     dimension_notes: dict[str, list[str]]
+    glossary: dict[str, dict[str, Any]] = field(default_factory=dict)
+    outside_grain: dict[str, list[str]] = field(default_factory=dict)
 
 
 class Schema:
@@ -398,6 +400,7 @@ NOT_ADDITIVE = {
     "count",
 }
 NUMBER_DIMENSION_WORDS = {"months", "weeks", "years", "level"}
+GRAIN_STOPWORDS = {"or", "and", "the", "of", "by", "a", "an"}
 CHOICE = re.compile(r"(?<![a-z])(filter|filters|filtered|filtering|usually|optionally)(?![a-z])")
 
 
@@ -410,6 +413,7 @@ class Drafter:
         self.table_notes: dict[str, list[str]] = {}
         self.dimension_notes: dict[str, list[str]] = {}
         self.dimensions: dict[str, dict[str, Any]] = {}
+        self.outside: dict[str, list[str]] = {}
         self.path_choices: dict[tuple[str, str, tuple[str, ...]], list[str]] = {}
 
     def fact_flags(self, table: str) -> list[str]:
@@ -419,12 +423,39 @@ class Drafter:
             if fact != table:
                 continue
             listed = ", ".join(sorted(names))
+            said = (self.schema.column(fact, chosen) or {}).get("comment") or ""
             out.append(
                 f"Dimensions {listed} reach {fact} through {chosen}"
                 + (f" (not {', '.join(others)})" if others else "")
-                + f", because {fact} has no same-named key; check the path."
+                + f", because {fact} has no same-named key."
+                + (f" {chosen}: {said}" if said else "")
+                + f" Rows with no {chosen} fall into the empty group for these dimensions;"
+                " check the path."
+            )
+        start = self.history_start(table)
+        if start is not None:
+            first, common = start
+            comment = " ".join(str(self.schema.tables[table].get("comment") or "").split())
+            out.append(
+                f"History before {common.isoformat()} is incomplete: {table} starts on "
+                f"{first.isoformat()}, the other facts on {common.isoformat()}, so a request "
+                f"with no range takes in the earlier years. Its description: {comment}"
             )
         return out
+
+    def history_start(self, table: str) -> tuple[dt.date, dt.date] | None:
+        """`(first, common start)` when the fact's data starts earlier than the month the other
+        facts all have data from (their latest first date, taken to its month's start, so a fact
+        starting on 3 January doesn't flag one starting on 1 January). None otherwise."""
+        firsts = {}
+        for fact in self.schema.facts():
+            time = self.time_of(fact)
+            if time is not None:
+                firsts[fact] = time["first"]
+        if table not in firsts or len(firsts) < 2:
+            return None
+        common = max(day for fact, day in firsts.items() if fact != table).replace(day=1)
+        return (firsts[table], common) if firsts[table] < common else None
 
     # tables
 
@@ -586,10 +617,13 @@ class Drafter:
             chosen = preferred[0]
             paths[fact] = {"column": chosen, "attribute": f"{table}.{name}"}
             others = [c for c in keys if c != chosen]
+            said = (schema.column(fact, chosen) or {}).get("comment") or ""
             note = (
                 f"On {fact} it goes through {chosen}"
                 + (f", chosen over {', '.join(others)}" if others else "")
-                + f": {fact} has no {key}. Check the path."
+                + f": {fact} has no {key}."
+                + (f" {chosen}: {said}" if said else "")
+                + f" Rows with no {chosen} fall into the empty group. Check the path."
             )
             self.dimension_notes.setdefault(name, []).append(note)
             self.path_choices.setdefault((fact, chosen, tuple(others)), []).append(name)
@@ -687,6 +721,29 @@ class Drafter:
     def glossary_metrics(self) -> list[dict[str, Any]]:
         reader = GlossaryReader(self)
         return [reader.metric(item) for item in self.glossary.get("metrics") or []]
+
+    def outside_grain(self, item: dict[str, Any], dimensions: list[str]) -> list[str] | None:
+        """The dimensions the glossary's `grain` doesn't name, or None when it has no "by" part.
+
+        The grain reads like "month, by site, department, manager or pay basis (month-end
+        placement)": the words after "by", without parentheses, cut at commas. A dimension is
+        named when every word of its name, its id or one of its synonyms (but "or", "the", "of",
+        "by" and "and") is in one of those parts: "by the department or site moved from or to"
+        names site, department, from_site, to_site, from_department and to_department."""
+        grain = words(re.sub(r"\(.*?\)", "", str(item.get("grain") or "")))
+        _, by, rest = grain.partition(" by ")
+        if not by:
+            return None
+        parts = [set(tokens(p)) - GRAIN_STOPWORDS for p in rest.split(",") if p.strip()]
+        outside = []
+        for dim_id in dimensions:
+            dimension = self.dimensions[dim_id]
+            phrases = [dim_id, dimension["name"], *self.vocabulary.synonyms(dimension["name"])]
+            wanted = [set(tokens(words(p))) - GRAIN_STOPWORDS for p in phrases]
+            named = any(w and w <= part for w in wanted for part in parts)
+            if not named:
+                outside.append(dim_id)
+        return outside
 
     def warehouse_metrics(self, existing: list[dict[str, Any]]) -> list[dict[str, Any]]:
         schema = self.schema
@@ -856,8 +913,10 @@ class Drafter:
 
 # --- glossary metrics ----------------------------------------------------------------------------
 
+# A month metric counted at one point of the month ...
 SNAPSHOT_POINT = ("last day of the month", "end of the month", "at month end")
-SNAPSHOT_SEVERAL = ("several months", "last month of the period", "last month's number")
+# ... and words that say a longer period takes its last month. Without them: a flag.
+SNAPSHOT_LAST = ("last month's number", "last month of the period")
 OPS = {exp.EQ: "eq", exp.NEQ: "not_in", exp.GTE: "gte", exp.LTE: "lte"}
 FLIPPED = {exp.GTE: exp.LTE, exp.LTE: exp.GTE, exp.GT: exp.LT, exp.LT: exp.GT}
 
@@ -964,6 +1023,13 @@ class GlossaryReader:
             metric["snapshot"] = "last_period"
         metric["filters"] = filters
         metric["dimensions"] = self.drafter.dimensions_for(table)
+        outside = self.drafter.outside_grain(item, metric["dimensions"])
+        if outside:
+            self.drafter.outside[item["id"]] = outside
+            flags.append(
+                f"Dimensions outside the glossary's grain ({item.get('grain')}): "
+                f"{', '.join(outside)}; keep or drop at certification."
+            )
         metric["example"] = {"request": request, "expected": example.get("expected")}
         metric["origin"] = "glossary"
         metric["sources"] = {
@@ -1189,10 +1255,19 @@ class GlossaryReader:
     def snapshot(self, item, time, flags) -> bool:
         if time is None or time["grain"] != "month":
             return False
-        text = words(" ".join(str(item.get(k) or "") for k in ("definition", "formula")))
-        if not any(words(p) in text for p in SNAPSHOT_POINT):
+        # Column names are left out: `is_active_at_month_end` is not a definition's words.
+        raw = " ".join(str(item.get(k) or "") for k in ("definition", "formula"))
+        text = words(" ".join(w for w in raw.split() if "_" not in w))
+        point = any(contains(text, p) for p in SNAPSHOT_POINT)
+        last = any(contains(text, p) for p in SNAPSHOT_LAST)
+        if not point and not last:
             return False
-        if not any(words(p) in text for p in SNAPSHOT_SEVERAL):
+        if not point:
+            flags.append(
+                "Its definition takes the last month of a period but doesn't say it counts at "
+                "one point of the month; drafted as a snapshot (the last month's number)."
+            )
+        elif not last:
             flags.append(
                 "Its definition counts at the end of the month but doesn't say what a period of "
                 "several months gives; drafted as a snapshot (the last month's number)."
@@ -1212,8 +1287,17 @@ def draft(config: Any, warehouse: dict, dbt: dict, glossary: dict, vocabulary: V
     schema = Schema(config, warehouse, dbt)
     drafter = Drafter(config, schema, glossary, vocabulary)
     data = drafter.layer()
+    for fact in schema.facts():
+        start = drafter.history_start(fact)
+        if start is not None:
+            drafter.table_notes.setdefault(fact, []).append(
+                f"Its data starts on {start[0].isoformat()}, before the other facts' "
+                f"{start[1].isoformat()}; every metric on it carries a flag."
+            )
     return Draft(
         data=data,
+        glossary={m["id"]: m for m in glossary.get("metrics") or []},
+        outside_grain=dict(sorted(drafter.outside.items())),
         table_notes={k: v for k, v in sorted(drafter.table_notes.items())},
         dimension_notes={
             k: list(dict.fromkeys(v)) for k, v in sorted(drafter.dimension_notes.items())

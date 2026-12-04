@@ -12,6 +12,10 @@ statements and the information schema only (it never creates or changes anything
   columns, so the builder can label a key with its display name (`south` is "South fulfilment
   centre").
 
+Before it reads any value, it classifies each column's privacy from its name, type and comment
+(`semantic_mcp.draft.column_privacy`, the builder's own rule). It never reads or stores the values
+of a column that isn't `none`, and never stores the rows of a table that has the person column.
+
 It writes `inputs/warehouse.json`: sorted, with lower-case names, and nothing that names the
 account, user, role, warehouse, host or a local path, and no timestamp.
 """
@@ -99,10 +103,29 @@ def read_metadata(reader: Reader, schema: str) -> list[dict[str, Any]]:
     ]
 
 
-def profile_table(reader: Reader, table: dict[str, Any], max_values: int) -> None:
-    """Adds the row count, category values, date ranges and (for a small table) its rows."""
+def _private(table: dict[str, Any], column: dict[str, Any], person_column: str) -> bool:
+    from semantic_mcp.draft import column_privacy
+    from semantic_mcp.layer import type_kind
+
+    person_grain = any(c["name"].lower() == person_column.lower() for c in table["columns"])
+    privacy = column_privacy(
+        column["name"].lower(), type_kind(column["type"]), column["comment"], person_grain
+    )
+    return privacy != "none"
+
+
+def profile_table(
+    reader: Reader, table: dict[str, Any], max_values: int, person_column: str = ""
+) -> None:
+    """Adds the row count, category values, date ranges and (for a small table) its rows. A
+    column classified personal, contact or pay keeps no values; a table with the person column
+    keeps no rows."""
     name = _quote(table["name"])
-    texts = [c for c in table["columns"] if _kind(c["type"]) == "text"]
+    texts = [
+        c
+        for c in table["columns"]
+        if _kind(c["type"]) == "text" and not _private(table, c, person_column)
+    ]
     dates = [c for c in table["columns"] if _kind(c["type"]) == "date"]
     items = ["count(*)"]
     for column in texts:
@@ -136,7 +159,10 @@ def profile_table(reader: Reader, table: dict[str, Any], max_values: int) -> Non
             column["first"] = first.isoformat()
             column["last"] = last.isoformat()
             column["month_starts_only"] = int(off_month) == 0
-    if categories and table["row_count"] <= max_values:
+    person_grain = any(
+        c["name"].lower() == person_column.lower() for c in table["columns"] if person_column
+    )
+    if categories and table["row_count"] <= max_values and not person_grain:
         cols = ", ".join(_quote(c) for c in categories)
         rows = reader.rows(f"select {cols} from {name} order by {cols}")
         table["rows"] = [
@@ -145,12 +171,14 @@ def profile_table(reader: Reader, table: dict[str, Any], max_values: int) -> Non
         ]
 
 
-def snapshot(reader: Reader, schema: str, queryable_prefix: str, max_values: int) -> dict:
+def snapshot(
+    reader: Reader, schema: str, queryable_prefix: str, max_values: int, person_column: str = ""
+) -> dict:
     """The warehouse input: every object, the queryable ones profiled, all names lower case."""
     tables = read_metadata(reader, schema)
     for table in tables:
         if table["name"].lower().startswith(queryable_prefix.lower()):
-            profile_table(reader, table, max_values)
+            profile_table(reader, table, max_values, person_column)
     for table in tables:
         table["name"] = table["name"].lower()
         for column in table["columns"]:
@@ -175,6 +203,7 @@ def run(config: Any, connection: str, out: Path | None) -> int:
             settings["schema"],
             settings["queryable_prefix"],
             config.max_category_values,
+            str(config.data["privacy"]["person_column"]),
         )
     except access.WarehouseError as error:
         print(f"introspect warehouse: {error}", file=sys.stderr)

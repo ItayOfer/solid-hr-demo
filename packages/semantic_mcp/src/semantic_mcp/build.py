@@ -320,6 +320,7 @@ def review_page(
                 backend,
                 compiler,
                 validate,
+                drafted,
             )
     finally:
         if backend is not None:
@@ -387,7 +388,7 @@ def review_page(
     return "\n".join(lines) + "\n"
 
 
-def _metric_section(layer, metric, is_certified, corrections, backend, compiler, validate):
+def _metric_section(layer, metric, is_certified, corrections, backend, compiler, validate, drafted):
     lines = ["", f"### `{metric.id}`: {metric.name}", ""]
     status = "not certified"
     if metric.certified is not None:
@@ -401,6 +402,14 @@ def _metric_section(layer, metric, is_certified, corrections, backend, compiler,
         f"**table** `{metric.table}` · **{status}**"
     )
     lines.append(f"- **Definition:** {metric.description}")
+    entry = (
+        drafted.glossary.get(metric.sources.glossary or "") if metric.origin == "glossary" else None
+    )
+    if entry:
+        lines.append(f"- **Glossary formula:** {entry.get('formula') or 'none'}")
+        said = [" ".join(str(f).split()) for f in entry.get("filters") or []]
+        lines.append(f"- **Glossary filters:** {' '.join(said) or 'none'}")
+        lines.append(f"- **Glossary grain:** {entry.get('grain') or 'none'}")
     if metric.expression is not None:
         lines.append(f"- **Computation:** `{metric.expression}`")
     else:
@@ -417,6 +426,12 @@ def _metric_section(layer, metric, is_certified, corrections, backend, compiler,
             f"{metric.time.first.isoformat()} to {metric.time.last.isoformat()}"
         )
     lines.append(f"- **Dimensions:** {', '.join(metric.dimensions) or 'none'}")
+    if entry:
+        outside = [d for d in metric.dimensions if d in drafted.outside_grain.get(metric.id, [])]
+        lines.append(
+            "- **Dimensions outside the glossary's grain:** "
+            + (", ".join(outside) if outside else "none")
+        )
     if metric.example is not None:
         lines.append(f"- **Worked example:** `{_request_text(metric.example.request)}`")
         if backend is not None:
