@@ -12,5 +12,5 @@ Shown: every row (4). Columns in spec order. Contact details are the generator's
 | support | Customer support centre | support_centre | Quintford |
 
 ```sql
-select site_id, site_name, site_kind, city from (select site_id, site_name, site_kind, city from core_sites order by md5(concat('p2-qa-sample:', concat_ws('|', cast(site_id as varchar)))), site_id limit 4) as picked order by site_id
+select site_id, site_name, site_kind, city from (select site_id, site_name, site_kind, city from core_sites order by md5(concat('p2-qa-sample:core_sites:', concat_ws('|', cast(site_id as varchar)))), site_id limit 4) as picked order by site_id
 ```

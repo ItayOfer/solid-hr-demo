@@ -6,7 +6,7 @@ employee_id **4047**. Fictional person; contact details left out.
 
 Michael Jenkins was hired on 24 September 2019. Until 12 January 2025 Michael worked as a customer support specialist in Customer support at Customer support centre, on rostered shifts. On 13 January 2025 Michael moved to AI and Automation as an AI operations specialist (reason: ai_team_staffing). Pay went from $53,600 to $60,000 a year, a raise of 11.9%.
 
-The person had 485 scheduled shifts before the move and 0 after it: head-office staff have no rosters. Michael is still employed. In the lifecycle table the transfer row shows the new department and site but the old manager; the new manager appears from the next event.
+The daily data starts on 1 January 2023. From 1 January 2023 to the move the person had 485 scheduled shifts, and 0 after it: head-office staff have no rosters. Michael is still employed. In the lifecycle table the transfer row shows the new department and site but the old manager; the new manager appears from the next event.
 
 ## How it fits the story
 

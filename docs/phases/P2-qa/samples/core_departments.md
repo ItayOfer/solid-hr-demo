@@ -22,5 +22,5 @@ Shown: every row (14). Columns in spec order. Contact details are the generator'
 | technology | Technology | head_office | executive |
 
 ```sql
-select department_id, department_name, site_id, parent_department_id from (select department_id, department_name, site_id, parent_department_id from core_departments order by md5(concat('p2-qa-sample:', concat_ws('|', cast(department_id as varchar)))), department_id limit 14) as picked order by department_id
+select department_id, department_name, site_id, parent_department_id from (select department_id, department_name, site_id, parent_department_id from core_departments order by md5(concat('p2-qa-sample:core_departments:', concat_ws('|', cast(department_id as varchar)))), department_id limit 14) as picked order by department_id
 ```

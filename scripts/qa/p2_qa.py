@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hr_datagen.spec import layer, load  # noqa: E402
 from p2_charts import draw_all  # noqa: E402
+from p2_facts import readme_facts  # noqa: E402
 from p2_lib import OUT, histories, sample_page, write  # noqa: E402
 from p2_readme import readme  # noqa: E402
 from sfconn import ROOT, connect  # noqa: E402
@@ -25,13 +26,13 @@ SETUP = ("alter session set WEEK_START = 1", "use schema TEST_SANDBOX.ASSIGNMENT
 
 
 def main() -> int:
-    for folder in ("charts", "samples", "histories"):
-        shutil.rmtree(OUT / folder, ignore_errors=True)
-    conn = connect()
+    conn = connect()  # first: a failed sign-in must not empty the evidence folders
     try:
         cur = conn.cursor()
         for statement in SETUP:
             cur.execute(statement)
+        for folder in ("charts", "samples", "histories"):
+            shutil.rmtree(OUT / folder, ignore_errors=True)
         core = layer(load(ROOT / "spec" / "schema.yml"), "core")
         for name, table in core.items():
             write(OUT / "samples" / f"{name}.md", sample_page(cur, name, table))
@@ -41,7 +42,7 @@ def main() -> int:
             print(f"histories/{filename}")
         draw_all(cur, conn)
         print("charts/*.png")
-        write(OUT / "README.md", readme(sorted(core)))
+        write(OUT / "README.md", readme(sorted(core), readme_facts(cur)))
         print("README.md")
     finally:
         conn.close()

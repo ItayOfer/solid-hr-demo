@@ -6,27 +6,27 @@ Shown: 20 of 1,393,434 rows, picked by a seeded hash of the primary key (punch_i
 
 | punch_id | employee_id | site_id | shift_id | device_id | punch_type | punch_local_at | work_date | is_double_punch | is_missing_clock_out | is_late_arrival |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 74510 | 4903 | support | 37657 | SUP-TC-01 | out | 2023-03-22 20:27:22 | 2023-03-22 | false | false | false |
-| 90696 | 4567 | south | 45839 | S-TC-02 | out | 2023-04-08 18:22:02 | 2023-04-08 | false | false | false |
-| 113888 | 5387 | south | 58083 | S-TC-04 | in | 2023-05-03 07:54:44 | 2023-05-03 | false | false | false |
-| 148327 | 3732 | south | 74687 | S-TC-03 | out | 2023-06-08 20:25:25 | 2023-06-08 | false | false | false |
-| 151751 | 3049 | south | 76474 | S-TC-01 | out | 2023-06-12 16:51:36 | 2023-06-12 | false | false | false |
-| 282270 | 3718 | north | 142763 | N-TC-02 | in | 2023-10-29 05:55:29 | 2023-10-29 | false | false | false |
-| 464854 | 3191 | support | 235038 | SUP-TC-01 | out | 2024-05-01 18:25:25 | 2024-05-01 | false | false | false |
-| 587073 | 2489 | south | 296926 | S-TC-02 | in | 2024-09-05 11:56:36 | 2024-09-05 | false | false | false |
-| 773595 | 6057 | north | 391562 | N-TC-02 | out | 2025-03-09 16:29:40 | 2025-03-09 | false | false | false |
-| 814785 | 5897 | south | 412786 | S-TC2-01 | in | 2025-04-20 11:56:39 | 2025-04-20 | false | false | false |
-| 874917 | 6290 | south | 443434 | S-TC2-03 | in | 2025-06-21 05:54:18 | 2025-06-21 | false | false | false |
-| 901893 | 6371 | south | 457032 | S-TC2-04 | in | 2025-07-19 05:58:31 | 2025-07-19 | false | false | false |
-| 924483 | 5545 | north | 468327 | N-TC-01 | in | 2025-08-11 05:53:45 | 2025-08-11 | false | false | false |
-| 958478 | 6474 | south | 485308 | S-TC2-01 | out | 2025-09-14 20:22:17 | 2025-09-14 | false | false | false |
-| 1044573 | 5982 | north | 528878 | N-TC-03 | out | 2025-12-09 15:24:34 | 2025-12-09 | false | false | false |
-| 1049933 | 4239 | north | 531511 | N-TC-04 | in | 2025-12-14 07:55:34 | 2025-12-14 | false | false | false |
-| 1094706 | 6575 | north | 554194 | N-TC-01 | out | 2026-01-28 22:59:55 | 2026-01-28 | false | false | false |
-| 1206817 | 6377 | south | 611227 | S-TC2-04 | in | 2026-05-23 05:53:41 | 2026-05-23 | false | false | false |
-| 1216559 | 6418 | south | 615786 | S-TC2-01 | out | 2026-06-02 20:21:44 | 2026-06-02 | false | false | false |
-| 1221018 | 4779 | north | 618077 | N-TC-02 | in | 2026-06-07 07:57:21 | 2026-06-07 | false | false | false |
+| 91367 | 5196 | south | 46372 | S-TC-02 | out | 2023-04-09 15:44:17 | 2023-04-09 | false | false | false |
+| 172623 | 5430 | south | 87607 | S-TC-04 | in | 2023-07-06 11:53:18 | 2023-07-06 | false | false | false |
+| 267309 | 5326 | south | 135273 | S-TC-02 | out | 2023-10-13 14:51:46 | 2023-10-13 | false | false | false |
+| 269496 | 5596 | south | 136722 | S-TC-04 | in | 2023-10-16 05:55:39 | 2023-10-16 | false | false | false |
+| 288711 | 5365 | north | 146073 | N-TC-03 | out | 2023-11-04 15:06:51 | 2023-11-04 | false | false | false |
+| 491776 | 5553 | north | 249033 | N-TC-03 | out | 2024-05-29 16:24:13 | 2024-05-29 | false | false | false |
+| 611570 | 5568 | south | 309465 | S-TC-02 | out | 2024-09-29 17:16:20 | 2024-09-29 | false | false | false |
+| 622383 | 5546 | support | 315198 | SUP-TC-02 | in | 2024-10-10 07:57:12 | 2024-10-10 | false | false | false |
+| 696933 | 5414 | south | 352582 | S-TC-01 | out | 2024-12-20 17:20:57 | 2024-12-20 | false | false | false |
+| 704574 | 5535 | south | 356587 | S-TC-04 | out | 2024-12-28 14:22:08 | 2024-12-28 | false | false | false |
+| 707278 | 6069 | north | 358463 | N-TC-03 | in | 2024-12-31 05:53:58 | 2024-12-31 | false | false | false |
+| 857523 | 4793 | support | 434022 | SUP-TC-02 | out | 2025-06-02 18:23:20 | 2025-06-02 | false | false | false |
+| 858165 | 5527 | north | 434633 | N-TC-04 | in | 2025-06-03 11:56:49 | 2025-06-03 | false | false | false |
+| 902057 | 6027 | south | 456903 | S-TC2-03 | in | 2025-07-19 11:53:16 | 2025-07-19 | false | false | false |
+| 904324 | 6029 | south | 457871 | S-TC2-02 | out | 2025-07-21 17:22:39 | 2025-07-21 | false | false | false |
+| 940349 | 6224 | south | 476129 | S-TC2-03 | out | 2025-08-26 17:11:02 | 2025-08-26 | false | false | false |
+| 987617 | 5651 | north | 500179 | N-TC-01 | in | 2025-10-14 05:56:42 | 2025-10-14 | false | false | false |
+| 1095485 | 6629 | south | 554750 | S-TC2-03 | out | 2026-01-29 17:24:37 | 2026-01-29 | false | false | false |
+| 1207675 | 6161 | north | 611171 | N-TC-04 | out | 2026-05-23 21:52:57 | 2026-05-23 | false | false | false |
+| 1333276 | 6661 | south | 675132 | S-TC2-02 | in | 2026-10-01 05:54:30 | 2026-10-01 | false | false | false |
 
 ```sql
-select punch_id, employee_id, site_id, shift_id, device_id, punch_type, punch_local_at, work_date, is_double_punch, is_missing_clock_out, is_late_arrival from (select punch_id, employee_id, site_id, shift_id, device_id, punch_type, punch_local_at, work_date, is_double_punch, is_missing_clock_out, is_late_arrival from core_clock_punches order by md5(concat('p2-qa-sample:', concat_ws('|', cast(punch_id as varchar)))), punch_id limit 20) as picked order by punch_id
+select punch_id, employee_id, site_id, shift_id, device_id, punch_type, punch_local_at, work_date, is_double_punch, is_missing_clock_out, is_late_arrival from (select punch_id, employee_id, site_id, shift_id, device_id, punch_type, punch_local_at, work_date, is_double_punch, is_missing_clock_out, is_late_arrival from core_clock_punches order by md5(concat('p2-qa-sample:core_clock_punches:', concat_ws('|', cast(punch_id as varchar)))), punch_id limit 20) as picked order by punch_id
 ```

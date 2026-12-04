@@ -6,7 +6,7 @@ employee_id **2257**. Fictional person; contact details left out.
 
 Anthony Barnes was hired on 2 May 2014 and, by the end, worked as a lead fulfilment associate in South picking and packing at South fulfilment centre, reporting to employee 4012. Pay started at $13.00 an hour ($27,040 a year) and ended at $49,691 a year, after 12 changes. The last promotion was on 26 September 2019. By the exit month, 65 months had passed since a promotion.
 
-This is a chronic overtime case. Over January to October 2024 Anthony worked 6.2 overtime hours a week, against 4.1 for South's hourly staff as a whole. The longest unbroken run of overtime weeks was 94, and 94 weeks was still running in the exit month. Long runs like this are part of the data, not an error (the longest anywhere is 131 weeks).
+This is a chronic overtime case. Over January to October 2024 Anthony worked 6.2 overtime hours a week, against 4.1 for South's hourly staff as a whole. The longest unbroken run of overtime weeks was 94, and 94 weeks was still running in the exit month. Long runs like this are part of the data, not an error (the longest anywhere is 133 weeks).
 
 Anthony resigned on 26 February 2025 (reason: better_pay), while managed by employee 4012.
 

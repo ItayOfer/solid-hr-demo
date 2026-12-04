@@ -18,6 +18,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hr_datagen import truth  # noqa: E402
 from hr_datagen.spec import load  # noqa: E402
+from p2_facts import AI_TEAM, EVENT_PERIOD  # noqa: E402
 from p2_lib import OUT, Row, rows_of  # noqa: E402
 from sfconn import ROOT  # noqa: E402
 
@@ -84,9 +85,18 @@ def time_axis(ax: Any, start: dt.date = FIRST_MONTH, end: dt.date = LAST_MONTH) 
     ax.xaxis.set_minor_locator(mdates.MonthLocator(bymonth=(4, 7, 10)))
 
 
-def event_legend(events: list[Row]) -> str:
-    items = [f"{n} {title} ({d.isoformat()})" for n, (_, d, _s, title) in enumerate(events, 1)]
-    return "Company events, coloured by site: " + "; ".join(items)
+def event_legend(events: list[Row], numbered: bool = True) -> str:
+    if numbered:
+        items = [f"{n} {t} ({d.isoformat()})" for n, (_, d, _s, t) in enumerate(events, 1)]
+        return "Company events, coloured by site: " + "; ".join(items)
+    items = [f"{t} ({d.isoformat()})" for _, d, _s, t in events]
+    return "Grey dashes mark company events: " + "; ".join(items)
+
+
+def headroom(ax: Any, share: float = 0.08) -> None:
+    """Leave room above the tallest bar."""
+    low, high = ax.get_ylim()
+    ax.set_ylim(low, high + (high - low) * share)
 
 
 def mark_events(axes: Sequence[Any], events: list[Row], colours: dict[str, str], fig: Any) -> None:
@@ -192,6 +202,7 @@ def chart_r1(plt: Any, cur: Any, events: list[Row], colours: dict[str, str]) -> 
             pos[m] += u
             neg[m] -= d
     bottom.axhline(0, color=NEUTRAL, lw=0.8)
+    headroom(bottom)
     bottom.set_title("Hires (up, solid) and exits (down, faded) per month, stacked by site")
     bottom.set_ylabel("people")
     time_axis(bottom)
@@ -226,7 +237,9 @@ def chart_r1_turnover(plt: Any, cur: Any, events: list[Row], colours: dict[str, 
         label="employee 4012's direct reports (about 40 people)",
     )
     ax.axhspan(2.2, 3.0, color=GREY, alpha=0.25, label="G1 band, hourly quits (2.2 to 3.0)")
-    ax.set_title("R1  Voluntary turnover rate by month (resignations as % of average headcount)")
+    ax.set_title(
+        "R1  Voluntary turnover rate by month (resignations as % of average headcount)", pad=14
+    )
     ax.set_ylabel("% per month")
     ax.set_ylim(bottom=0)
     ax.legend(fontsize=8, loc="upper left", ncols=2)
@@ -263,7 +276,14 @@ def chart_r2(plt: Any, cur: Any, events: list[Row], colours: dict[str, str]) -> 
     for ax in flat[len(order) :]:
         ax.set_visible(False)
     fig.suptitle("R2  Headcount at month end, by department (colour = site)")
-    fig.supxlabel(event_legend(events), fontsize=7, x=0.01, ha="left", color="#444444", wrap=True)
+    fig.supxlabel(
+        event_legend(events, numbered=False),
+        fontsize=7,
+        x=0.01,
+        ha="left",
+        color="#444444",
+        wrap=True,
+    )
     save(plt, fig, "r2_headcount_by_department.png")
 
     span = (
@@ -420,6 +440,7 @@ def chart_r5(plt: Any, cur: Any, events: list[Row], colours: dict[str, str]) -> 
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(11, 8.5), sharex=True, layout="constrained")
     count = {(r[0], r[1]): int(r[2]) for r in rows}
     top.bar(months, [count.get((m, "promotion"), 0) for m in months], width=22, color=ORANGE)
+    headroom(top)
     top.set_title("R5  Promotions per month", pad=14)
     top.set_ylabel("people")
     base: dict[dt.date, int] = defaultdict(int)
@@ -430,6 +451,7 @@ def chart_r5(plt: Any, cur: Any, events: list[Row], colours: dict[str, str]) -> 
         )
         for m, v in zip(months, values, strict=True):
             base[m] += v
+    headroom(bottom)
     bottom.set_title("Transfers per month")
     bottom.set_ylabel("people")
     bottom.legend(fontsize=8, loc="upper right")
@@ -439,23 +461,27 @@ def chart_r5(plt: Any, cur: Any, events: list[Row], colours: dict[str, str]) -> 
 
     pays = rows_of(
         cur,
-        "select event_type, cast(pay_change_pct as double), event_month_start_date"
-        " from mart_fct_lifecycle_event where pay_change_pct is not null"
-        " order by event_type, event_month_start_date, lifecycle_event_id",
+        "select case when event_type = 'transfer' and coalesce(" + AI_TEAM + ", false)"
+        " then 'transfer into the AI team' when event_type = 'transfer' then 'other transfer'"
+        " else event_type end as kind, cast(pay_change_pct as double), event_month_start_date"
+        f" from mart_fct_lifecycle_event where pay_change_pct is not null and {EVENT_PERIOD}"
+        " order by 1, 3, lifecycle_event_id",
     )
-    types = ["salary_adjustment", "promotion", "transfer"]
+    types = ["salary_adjustment", "promotion", "transfer into the AI team", "other transfer"]
     fig, (left, right) = plt.subplots(
-        1, 2, figsize=(12, 5), gridspec_kw={"width_ratios": [1, 1.4]}, layout="constrained"
+        1, 2, figsize=(13, 5.4), gridspec_kw={"width_ratios": [1, 1.4]}, layout="constrained"
     )
     data = [[r[1] * 100 for r in pays if r[0] == t] for t in types]
-    left.boxplot(data, tick_labels=types, showmeans=True, widths=0.5)
+    left.boxplot(
+        data, tick_labels=[t.replace(" ", "\n", 1) for t in types], showmeans=True, widths=0.5
+    )
     for k, values in enumerate(data, start=1):
         left.text(k, left.get_ylim()[1] * 0.97, f"n={len(values):,}", ha="center", fontsize=8)
-    left.set_title("Pay change per event, by event type")
+    left.set_title("R5  Pay change per event, by event type\n(events 1 Jan 2023 to 30 Nov 2026)")
     left.set_ylabel("% of old annual pay (triangle = mean)")
     months = sorted({r[2] for r in pays})
-    base = defaultdict(int)
-    for t, colour in zip(types[1:], (ORANGE, SKY), strict=True):
+    base: dict[dt.date, int] = defaultdict(int)
+    for t, colour in zip(types[1:], (ORANGE, SKY, GREY), strict=True):
         values = [sum(1 for r in pays if r[0] == t and r[2] == m and r[1] > 0) for m in months]
         right.bar(months, values, bottom=[base[m] for m in months], width=22, color=colour, label=t)
         for m, v in zip(months, values, strict=True):
@@ -466,7 +492,8 @@ def chart_r5(plt: Any, cur: Any, events: list[Row], colours: dict[str, str]) -> 
     }
     review_months = {r[2].month for r in pays if r[0] == "salary_adjustment"}
     when = "all in April" if review_months == {4} else "spread over the year"
-    right.set_title("Raises per month from promotions and transfers (pay increase only)")
+    headroom(right, 0.25)
+    right.set_title("Raises per month from promotions and transfers (pay increase only)", pad=14)
     right.set_ylabel("events")
     right.legend(fontsize=8, loc="upper left")
     right.text(
@@ -481,6 +508,7 @@ def chart_r5(plt: Any, cur: Any, events: list[Row], colours: dict[str, str]) -> 
         color="#444444",
     )
     time_axis(right)
+    mark_events([right], events, colours, fig)
     save(plt, fig, "r5_raises_by_event_type.png")
 
 
@@ -515,7 +543,7 @@ def chart_rates(plt: Any, cur: Any, conn: Any, events: list[Row]) -> None:
             ax.plot(xs, ys, color=NEUTRAL, marker="o", lw=0, label="by month (April only)")
         else:
             ax.plot(xs, ys, color=NEUTRAL, lw=1.4, label="by month")
-        ax.axhline(average, color="#D55E00", lw=1.6, label=f"whole-history average {average:.4f}")
+        ax.axhline(average, color=ORANGE, lw=1.8, label=f"whole-history average {average:.4f}")
         verdict = "inside" if truth.rate_passes(average, rate) else "OUTSIDE"
         title = f"{rid}  [{rate['area']}]  {verdict} its band"
         if rid == "overtime_hours_weekly":

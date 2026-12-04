@@ -6,27 +6,27 @@ Shown: 20 of 2,514 rows, picked by a seeded hash of the primary key (employee_id
 
 | employee_id | first_name | last_name | birth_date | gender | email | phone_number | home_address | hire_date | exit_date | exit_type | exit_reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3988 | Liam | Kowalski | 1997-03-22 | male | liam.kowalski@parcelo.example | +1-274-555-0120 | 5315 Marrowby Place Apt 31, Corvella | 2019-07-27 | NULL | NULL | NULL |
-| 4112 | Daniela | Morgan | 1989-12-04 | female | daniela.morgan@parcelo.example | +1-529-555-0193 | 4457 Larchmere Lane Apt 29, Brenhollow | 2019-12-05 | 2025-08-28 | voluntary | workload |
-| 4347 | Anthony | Price | 2000-01-08 | male | anthony.price@parcelo.example | +1-529-555-0158 | 4916 Harrowdene Drive, Brenhollow | 2020-08-06 | NULL | NULL | NULL |
-| 4626 | Carlos | Parker | 1997-11-20 | undisclosed | carlos.parker@parcelo.example | +1-358-555-0108 | 7395 Harrowdene Place, Corvella | 2021-04-28 | 2023-09-13 | involuntary | performance |
-| 4669 | Chen | Flores | 1992-07-11 | male | chen.flores@parcelo.example | +1-852-555-0125 | 1331 Lanternfield Street Apt 6, Quintford | 2021-06-08 | NULL | NULL | NULL |
-| 5062 | Abdul | James | 1991-03-03 | male | abdul.james@parcelo.example | +1-963-555-0192 | 3777 Marrowby Court, Quintford | 2022-05-21 | 2024-01-05 | voluntary | personal_reasons |
-| 5299 | Carmen | Yang | 1985-09-11 | female | carmen.yang@parcelo.example | +1-529-555-0139 | 781 Kestrelby Avenue Apt 38, Brenhollow | 2022-11-28 | 2024-02-12 | involuntary | performance |
-| 5357 | Malik | Flores | 1978-01-09 | male | malik.flores@parcelo.example | +1-529-555-0160 | 6708 Hazelrig Street, Brenhollow | 2023-01-14 | 2023-07-25 | voluntary | better_pay |
-| 5774 | Nia | Jones | 2000-04-27 | female | nia.jones@parcelo.example | +1-748-555-0119 | 335 Driftwood Court, Sallowmere | 2024-01-10 | 2024-03-08 | voluntary | workload |
-| 5947 | Amelia | Washington | 1988-08-01 | female | amelia.washington@parcelo.example | +1-637-555-0190 | 8660 Hazelrig Lane, Sallowmere | 2024-06-03 | 2024-10-11 | involuntary | end_of_contract |
-| 5948 | Riley | Gutierrez | 1979-11-12 | undisclosed | riley.gutierrez@parcelo.example | +1-852-555-0173 | 8536 Marrowby Avenue, Quintford | 2024-06-03 | 2026-02-04 | voluntary | relocation |
+| 1188 | Chen | Coleman | 1976-11-06 | male | chen.coleman@parcelo.example | +1-274-555-0143 | 553 Stillwater Lane, Corvella | 2010-10-13 | NULL | NULL | NULL |
+| 4256 | Emeka | Thomas | 1993-12-11 | male | emeka.thomas@parcelo.example | +1-274-555-0113 | 8958 Stillwater Road, Corvella | 2020-05-08 | NULL | NULL | NULL |
+| 4848 | Juan | Gray | 1994-04-11 | undisclosed | juan.gray@parcelo.example | +1-529-555-0129 | 1918 Moss Hollow Lane, Brenhollow | 2021-11-13 | 2025-02-03 | voluntary | better_pay |
+| 4933 | Arjun | Collins | 1996-11-07 | male | arjun.collins@parcelo.example | +1-637-555-0142 | 9457 Foxmere Street, Sallowmere | 2022-01-28 | NULL | NULL | NULL |
+| 5516 | Chris | Ramos | 1989-11-03 | male | chris.ramos@parcelo.example | +1-461-555-0135 | 217 Wrenfield Street, Brenhollow | 2023-06-16 | 2024-01-04 | voluntary | better_pay |
+| 5581 | Samuel | Patel | 1992-08-25 | male | samuel.patel@parcelo.example | NULL | 602 Quillon Place, Quintford | 2023-08-14 | 2025-11-28 | involuntary | redundancy |
+| 5688 | Bianca | Novak | 1981-08-25 | female | bianca.novak@parcelo.example | +1-963-555-0196 | 4351 Ivywell Drive, Quintford | 2023-11-07 | 2024-06-24 | voluntary | career_growth |
+| 5797 | Valeria | Miller | 1962-09-03 | female | valeria.miller@parcelo.example | +1-748-555-0167 | 4430 Foxmere Place Apt 26, Sallowmere | 2024-01-26 | 2024-12-13 | involuntary | performance |
+| 5855 | Olivia | Price | 1999-03-20 | undisclosed | olivia.price@parcelo.example | +1-637-555-0128 | 3967 Wrenfield Avenue Apt 31, Sallowmere | 2024-03-12 | NULL | NULL | NULL |
 | 5970 | Xavier | Bui | 1995-11-24 | male | xavier.bui@parcelo.example | +1-274-555-0199 | 1309 Marrowby Drive, Corvella | 2024-06-17 | 2024-11-25 | involuntary | performance |
-| 6000 | Jasmine | Kelly | 2003-09-22 | female | jasmine.kelly2@parcelo.example | +1-637-555-0145 | 1602 Bramblegate Drive Apt 21, Sallowmere | 2024-07-08 | NULL | NULL | NULL |
-| 6101 | Naomi | Gutierrez | 2005-05-13 | female | naomi.gutierrez@parcelo.example | +1-637-555-0115 | 5377 Sparrowgate Way, Sallowmere | 2024-09-26 | NULL | NULL | NULL |
-| 6108 | Mei | Foster | 2001-07-13 | female | mei.foster@parcelo.example | +1-852-555-0166 | 2784 Brindle Street Apt 3, Quintford | 2024-10-09 | 2024-12-05 | involuntary | redundancy |
-| 6271 | Gabriel | Smith | 1988-07-14 | male | gabriel.smith@parcelo.example | +1-748-555-0187 | 7554 Foxmere Way, Sallowmere | 2025-02-13 | 2025-03-13 | voluntary | better_pay |
-| 6796 | Mateo | Sanchez | 1987-06-02 | undisclosed | mateo.sanchez@parcelo.example | +1-274-555-0162 | 3614 Cinderleaf Court, Corvella | 2026-05-18 | 2026-11-23 | voluntary | career_growth |
-| 6843 | Ethan | Hernandez | 2000-04-03 | male | ethan.hernandez2@parcelo.example | +1-461-555-0157 | 9289 Pebblecross Place, Brenhollow | 2026-07-06 | NULL | NULL | NULL |
-| 6864 | Thomas | Wright | 1993-03-25 | male | thomas.wright@parcelo.example | +1-637-555-0191 | 7353 Moss Hollow Street Apt 32, Sallowmere | 2026-07-20 | NULL | NULL | NULL |
-| 6886 | Julia | White | 2007-10-11 | female | julia.white@parcelo.example | +1-748-555-0177 | 3921 Hazelrig Drive, Sallowmere | 2026-08-07 | 2026-09-21 | voluntary | better_pay |
+| 6102 | Chloe | Thomas | 1993-08-08 | female | chloe.thomas@parcelo.example | +1-637-555-0182 | 3555 Kestrelby Place, Sallowmere | 2024-09-26 | 2024-10-31 | voluntary | personal_reasons |
+| 6280 | Camila | Russell | 1992-07-23 | female | camila.russell2@parcelo.example | +1-529-555-0187 | 7084 Marrowby Place, Brenhollow | 2025-02-20 | 2025-08-08 | voluntary | career_growth |
+| 6358 | Kenji | Scott | 1991-05-23 | male | kenji.scott@parcelo.example | +1-529-555-0175 | 8534 Kestrelby Place, Brenhollow | 2025-04-18 | NULL | NULL | NULL |
+| 6396 | Yusuf | Ibrahim | 2000-09-08 | male | yusuf.ibrahim@parcelo.example | +1-529-555-0100 | 370 Larchmere Road, Brenhollow | 2025-05-19 | NULL | NULL | NULL |
+| 6492 | Marco | Baker | 1998-02-16 | male | marco.baker@parcelo.example | +1-461-555-0150 | 3303 Copperfen Avenue, Brenhollow | 2025-08-20 | NULL | NULL | NULL |
+| 6523 | Hana | Kaur | 1998-01-26 | female | hana.kaur@parcelo.example | +1-461-555-0135 | 7905 Ashcombe Avenue, Brenhollow | 2025-09-16 | 2026-04-03 | voluntary | better_pay |
+| 6721 | Rosa | Mitchell | 1998-12-03 | female | rosa.mitchell@parcelo.example | +1-274-555-0108 | 1846 Sparrowgate Drive, Corvella | 2026-03-18 | 2026-06-26 | involuntary | redundancy |
+| 6754 | Hiro | James | 2005-02-28 | male | hiro.james@parcelo.example | +1-748-555-0188 | 2272 Brindle Way Apt 26, Sallowmere | 2026-04-16 | NULL | NULL | NULL |
+| 6779 | Jamal | Gupta | 1997-10-11 | male | jamal.gupta@parcelo.example | +1-852-555-0140 | 36 Driftwood Court, Quintford | 2026-05-04 | 2026-10-13 | voluntary | personal_reasons |
+| 6786 | Anita | Phillips | 1990-08-14 | female | anita.phillips@parcelo.example | +1-358-555-0108 | 7309 Quillon Street, Corvella | 2026-05-12 | NULL | NULL | NULL |
 
 ```sql
-select employee_id, first_name, last_name, birth_date, gender, email, phone_number, home_address, hire_date, exit_date, exit_type, exit_reason from (select employee_id, first_name, last_name, birth_date, gender, email, phone_number, home_address, hire_date, exit_date, exit_type, exit_reason from core_employees order by md5(concat('p2-qa-sample:', concat_ws('|', cast(employee_id as varchar)))), employee_id limit 20) as picked order by employee_id
+select employee_id, first_name, last_name, birth_date, gender, email, phone_number, home_address, hire_date, exit_date, exit_type, exit_reason from (select employee_id, first_name, last_name, birth_date, gender, email, phone_number, home_address, hire_date, exit_date, exit_type, exit_reason from core_employees order by md5(concat('p2-qa-sample:core_employees:', concat_ws('|', cast(employee_id as varchar)))), employee_id limit 20) as picked order by employee_id
 ```

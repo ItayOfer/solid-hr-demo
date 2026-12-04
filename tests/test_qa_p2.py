@@ -53,7 +53,7 @@ def test_sample_sql_is_a_seeded_hash_of_the_key() -> None:
     sql = p2_lib.sample_sql(
         "core_leave_requests", ["leave_request_id", "note"], ["leave_request_id"], 20
     )
-    assert "md5(concat('p2-qa-sample:'" in sql
+    assert "md5(concat('p2-qa-sample:core_leave_requests:'" in sql
     assert "cast(leave_request_id as varchar)" in sql
     assert "limit 20" in sql
     assert sql.rstrip().endswith("order by leave_request_id")
@@ -161,3 +161,45 @@ def test_weekly_absence_sql_gives_one_rate_per_week() -> None:
     sql = p2_charts.weekly_absence_sql("illness_absence_rate_weekly", {"site_id": "north"})
     assert sql.startswith("select week_start_date, avg(absent) from (")
     assert sql.endswith("group by week_start_date order by week_start_date")
+
+
+def test_tables_with_the_same_integer_keys_pick_different_ids() -> None:
+    one = p2_lib.sample_sql("core_assignments", ["id"], ["id"], 20)
+    two = p2_lib.sample_sql("core_compensation", ["id"], ["id"], 20)
+    assert "p2-qa-sample:core_assignments:" in one
+    assert "p2-qa-sample:core_compensation:" in two
+
+
+def test_readme_quotes_the_numbers_it_is_given() -> None:
+    import p2_readme
+
+    values = dict.fromkeys(
+        (
+            "turn_south turn_north turn_support turn_head_office turn_team span_north span_south "
+            "span_support span_head_office span_company peak_2023 peak_2023_south north_before "
+            "north_after north_2025 north_peak_2024 south_peak_2024 south_before south_after "
+            "south_pre_planner south_post_planner clock_first_week clock_after "
+            "promotions_per_month raise_salary raise_promotion raise_ai raise_other"
+        ).split(),
+        1.0,
+    )
+    facts = {
+        **values,
+        "hc_start": 111,
+        "hc_end": 222,
+        "exits_jan_2025": 33,
+        "ai_first": (dt.date(2024, 5, 1), 3),
+        "ai_end": 24,
+        "support_dec_2024": 112,
+        "support_end": 61,
+        "longest_streak": 133,
+        "largest_current_streak": 130,
+        "n_salary": 3000,
+        "n_promotion": 270,
+        "n_ai": 16,
+        "n_other": 66,
+    }
+    text = p2_readme.readme(["core_sites"], facts)
+    for expected in ("133 weeks", "111", "222", "(16)", "[core_sites](samples/core_sites.md)"):
+        assert expected in text
+    assert "orange (absence) and blue (illness)" in text

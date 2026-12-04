@@ -6,27 +6,27 @@ Shown: 20 of 43 rows, picked by a seeded hash of the primary key (job_id). Colum
 
 | job_id | job_title | job_family | job_level | pay_basis |
 | --- | --- | --- | --- | --- |
-| account_executive_1 | Account executive | sales | 1 | salaried |
-| account_executive_2 | Senior account executive | sales | 2 | salaried |
-| ai_automation_engineer_2 | AI automation engineer | ai_automation | 2 | salaried |
 | ai_operations_specialist_1 | AI operations specialist | ai_automation | 1 | salaried |
+| chief_commercial_officer | Chief commercial officer | executive | 5 | salaried |
 | chief_operating_officer | Chief operating officer | executive | 5 | salaried |
-| finance_lead_3 | Finance lead | finance | 3 | salaried |
+| chief_technology_officer | Chief technology officer | executive | 5 | salaried |
+| engineering_manager_4 | Engineering manager | technology | 4 | salaried |
+| finance_analyst_2 | Senior finance analyst | finance | 2 | salaried |
+| finance_manager_4 | Finance manager | finance | 4 | salaried |
+| fulfilment_associate_3 | Lead fulfilment associate | fulfilment | 3 | hourly |
+| head_of_ai_automation_5 | Head of AI and automation | ai_automation | 5 | salaried |
 | head_of_finance_5 | Head of finance | finance | 5 | salaried |
-| head_of_people_5 | Head of people | people | 5 | salaried |
-| head_of_sales_5 | Head of sales and partnerships | sales | 5 | salaried |
+| head_of_support_5 | Head of customer support | support | 5 | salaried |
 | key_account_manager_3 | Key account manager | sales | 3 | salaried |
-| operations_analyst_2 | Senior operations analyst | operations | 2 | salaried |
-| operations_planning_lead_3 | Operations planning lead | operations | 3 | salaried |
-| people_partner_2 | People partner | people | 2 | salaried |
+| operations_analyst_1 | Operations analyst | operations | 1 | salaried |
 | sales_manager_4 | Sales manager | sales | 4 | salaried |
 | senior_ai_engineer_3 | Senior AI engineer | ai_automation | 3 | salaried |
-| shift_manager_4 | Shift manager | fulfilment | 4 | salaried |
-| software_engineer_3 | Senior software engineer | technology | 3 | salaried |
+| software_engineer_1 | Software engineer | technology | 1 | salaried |
+| software_engineer_2 | Software engineer II | technology | 2 | salaried |
 | support_agent_1 | Customer support agent | support | 1 | salaried |
-| support_agent_2 | Senior customer support agent | support | 2 | salaried |
 | support_agent_3 | Customer support specialist | support | 3 | salaried |
+| support_team_lead_4 | Support team lead | support | 4 | salaried |
 
 ```sql
-select job_id, job_title, job_family, job_level, pay_basis from (select job_id, job_title, job_family, job_level, pay_basis from core_jobs order by md5(concat('p2-qa-sample:', concat_ws('|', cast(job_id as varchar)))), job_id limit 20) as picked order by job_id
+select job_id, job_title, job_family, job_level, pay_basis from (select job_id, job_title, job_family, job_level, pay_basis from core_jobs order by md5(concat('p2-qa-sample:core_jobs:', concat_ws('|', cast(job_id as varchar)))), job_id limit 20) as picked order by job_id
 ```

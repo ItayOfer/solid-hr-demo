@@ -81,7 +81,7 @@ def sample_sql(table: str, columns: Sequence[str], key: Sequence[str], limit: in
     text_key = "concat_ws('|', " + ", ".join(f"cast({k} as varchar)" for k in key) + ")"
     ranked = (
         f"select {cols} from {table}"
-        f" order by md5(concat('{SAMPLE_SEED}:', {text_key})), {keys} limit {limit}"
+        f" order by md5(concat('{SAMPLE_SEED}:{table}:', {text_key})), {keys} limit {limit}"
     )
     return f"select {cols} from ({ranked}) as picked order by {keys}"
 
@@ -138,16 +138,22 @@ with periods(period, from_month, to_month) as (
     ('peak 2023', date '2023-11-01', date '2023-12-01'),
     ('before 2024', date '2024-01-01', date '2024-06-01'),
     ('after 2024', date '2024-08-01', date '2024-10-01'),
+    ('year 2025', date '2025-01-01', date '2025-10-01'),
     ('peak 2024', date '2024-11-01', date '2024-12-01')
 ),
 north as (
-  select p.period,
-    sum(m.overtime_hours) / (sum(m.employed_days) / 7.0) as north_average
-  from periods as p
-  join mart_fct_employee_month as m
-    on m.month_start_date between p.from_month and p.to_month
-    and m.site_id = 'north' and m.pay_basis = 'hourly'
-  group by p.period
+  select
+    max(case when period = 'after 2024' then avg_hours end) as after_2024,
+    max(case when period = 'year 2025' then avg_hours end) as year_2025,
+    max(case when period = 'peak 2024' then avg_hours end) as peak_2024
+  from (
+    select p.period, sum(m.overtime_hours) / (sum(m.employed_days) / 7.0) as avg_hours
+    from periods as p
+    join mart_fct_employee_month as m
+      on m.month_start_date between p.from_month and p.to_month
+      and m.site_id = 'north' and m.pay_basis = 'hourly'
+    group by p.period
+  ) as north_by_period
 ),
 workers as (
   select employee_id
@@ -158,22 +164,32 @@ workers as (
   having count(*) = 36
 ),
 person as (
-  select m.employee_id, p.period,
-    sum(m.overtime_hours) / (sum(m.employed_days) / 7.0) as person_average
-  from workers as w
-  join mart_fct_employee_month as m on m.employee_id = w.employee_id
-  join periods as p on m.month_start_date between p.from_month and p.to_month
-  group by m.employee_id, p.period
+  select employee_id,
+    max(case when period = 'peak 2023' then avg_hours end) as peak_2023,
+    max(case when period = 'before 2024' then avg_hours end) as before_2024,
+    max(case when period = 'after 2024' then avg_hours end) as after_2024,
+    max(case when period = 'year 2025' then avg_hours end) as year_2025,
+    max(case when period = 'peak 2024' then avg_hours end) as peak_2024
+  from (
+    select m.employee_id, p.period,
+      sum(m.overtime_hours) / (sum(m.employed_days) / 7.0) as avg_hours
+    from workers as w
+    join mart_fct_employee_month as m on m.employee_id = w.employee_id
+    join periods as p on m.month_start_date between p.from_month and p.to_month
+    group by m.employee_id, p.period
+  ) as by_period
+  group by employee_id
 )
 select person.employee_id
 from person
-join north on north.period = person.period
-group by person.employee_id
-having max(case when person.period = 'after 2024' then person.person_average end)
-         < max(case when person.period = 'before 2024' then person.person_average end)
-   and max(case when person.period = 'peak 2024' then person.person_average end)
-         < max(case when person.period = 'peak 2023' then person.person_average end)
-order by sum(abs(person.person_average - north.north_average)), person.employee_id
+cross join north
+where person.after_2024 < person.before_2024
+  and person.year_2025 < person.before_2024
+  and person.peak_2024 < person.peak_2023
+order by abs(person.after_2024 - north.after_2024)
+  + abs(person.year_2025 - north.year_2025)
+  + abs(person.peak_2024 - north.peak_2024),
+  person.employee_id
 limit 1
 """
 
@@ -363,6 +379,9 @@ def south_leaver_text(cur: Any, emp: int, data: dict[str, list[Row]]) -> str:
         "select max(longest_overtime_streak_weeks) from mart_fct_employee_month"
         f" where employee_id = {emp}",
     )[0][0]
+    anywhere = rows_of(
+        cur, "select max(longest_overtime_streak_weeks) from mart_fct_employee_month"
+    )[0][0]
     own = rows_of(cur, weekly + f"employee_id = {emp}")[0][0]
     south = rows_of(cur, weekly + "site_id = 'south' and pay_basis = 'hourly'")[0][0]
     promo = (
@@ -376,7 +395,7 @@ def south_leaver_text(cur: Any, emp: int, data: dict[str, list[Row]]) -> str:
         f"{own:.1f} overtime hours a week, against {south:.1f} for South's hourly staff as a "
         f"whole. The longest unbroken run of overtime weeks was {int(longest)}, and "
         f"{int(final[13])} weeks was still running in the exit month. Long runs like this are "
-        f"part of the data, not an error (the longest anywhere is 131 weeks).\n\n"
+        f"part of the data, not an error (the longest anywhere is {int(anywhere)} weeks).\n\n"
         f"{prof[1]} resigned on {day(exit_event[1])} (reason: {exit_event[3]}), while managed "
         f"by employee {exit_event[7]}."
     )
@@ -409,7 +428,8 @@ def ai_move_text(cur: Any, emp: int, data: dict[str, list[Row]]) -> str:
         f"{prof[1]} moved to {label[after[1]]} as {role(after[4])} (reason: {move[3]}). Pay "
         f"went from {money(move[12])} to {money(move[13])} a year, a raise of "
         f"{float(move[14]) * 100:.1f}%.{afterwards}\n\n"
-        f"The person had {int(counts[0] or 0)} scheduled shifts before the move and "
+        f"The daily data starts on 1 January 2023. From {day(max(prof[5], dt.date(2023, 1, 1)))} "
+        f"to the move the person had {int(counts[0] or 0)} scheduled shifts, and "
         f"{int(counts[1] or 0)} after it: head-office staff have no rosters. {prof[1]} {still}. "
         "In the lifecycle table the transfer row shows the new department and site but the "
         "old manager; the new manager appears from the next event."
@@ -422,16 +442,45 @@ def north_planner_text(cur: Any, emp: int, data: dict[str, list[Row]]) -> str:
     last = data["Assignments"][-1]
     overtime = data["Overtime before and after the planner (average weekly overtime hours)"]
     shifts = data["Shifts by planning method"]
-    still = "is still employed" if prof[6] is None else f"left on {day(prof[6])}"
-    peak23, peak24 = overtime[1], overtime[4]
+    groups = {r[0]: r for r in data[GROUPS_TITLE]}
+    verb, still = (
+        ("works as", "is still employed")
+        if prof[6] is None
+        else ("worked as", f"left on {day(prof[6])}")
+    )
+    before, after, peak23, peak24 = overtime[2], overtime[3], overtime[1], overtime[4]
+    mine = "heavy" if float(before[1]) > float(before[2]) else "light"
+    heavy, light = groups["heavy"], groups["light"]
     return (
-        f"{prof[1]} {prof[2]} was hired on {day(prof[5])} and works as {place(last, label)}. "
+        f"{prof[1]} {prof[2]} was hired on {day(prof[5])} and {verb} {place(last, label)}. "
         f"{pay_line(data)} {prof[1]} {still}.\n\n"
         f"Shifts were planned by hand until {day(shifts[0][3])} and by the AI planner from "
         f"{day(shifts[1][2])}. In the November-December peak of 2023 {prof[1]} averaged "
         f"{float(peak23[1]):.1f} overtime hours a week, against {float(peak23[2]):.1f} for "
-        f"North's hourly staff. In the peak of 2024, with the planner, it was "
-        f"{float(peak24[1]):.1f} against {float(peak24[2]):.1f}."
+        f"North's hourly staff; in the 2024 peak, with the planner, {float(peak24[1]):.1f} "
+        f"against {float(peak24[2]):.1f}. In ordinary months it fell from "
+        f"{float(before[1]):.1f} (January to June 2024) to {float(after[1]):.1f} (August to "
+        f"October 2024), against {float(before[2]):.1f} and {float(after[2]):.1f} for North.\n\n"
+        f"North's hourly average of {float(before[2]):.1f} before the planner describes nobody. "
+        f"Of the {int(heavy[1]) + int(light[1])} workers there for all 36 months, "
+        f"{int(heavy[1])} were heavy overtime workers (about {float(heavy[2]):.1f} hours a "
+        f"week) and {int(light[1])} light ones (about {float(light[2]):.1f}). The planner "
+        f"evened overtime out: the heavy group fell to {float(heavy[3]):.1f} and the light "
+        f"group rose to {float(light[3]):.1f} (August to October 2024; "
+        f"{float(heavy[4]):.1f} and {float(light[4]):.1f} in January to October 2025). "
+        f"{prof[1]} is in the {mine} group."
+    )
+
+
+GROUPS_TITLE = "Two groups of North workers (present all 36 months, January 2023 to December 2025)"
+
+
+def _window(start: str, end: str, name: str) -> str:
+    """One worker's average weekly overtime hours over a run of months."""
+    inside = f"m.month_start_date between date '{start}' and date '{end}'"
+    return (
+        f" sum(case when {inside} then m.overtime_hours end)"
+        f" / (sum(case when {inside} then m.employed_days end) / 7.0) as {name}"
     )
 
 
@@ -460,6 +509,30 @@ def north_extras(emp: int) -> list[tuple[str, str]]:
             " on m.month_start_date between p.from_month and p.to_month"
             " and m.site_id = 'north' and m.pay_basis = 'hourly'"
             " group by p.period, p.from_month order by p.from_month",
+        ),
+        (
+            GROUPS_TITLE,
+            "with workers as (select employee_id from mart_fct_employee_month"
+            " where site_id = 'north' and pay_basis = 'hourly'"
+            " and month_start_date between date '2023-01-01' and date '2025-12-01'"
+            " group by employee_id having count(*) = 36),"
+            " person as (select m.employee_id,"
+            + _window("2024-01-01", "2024-06-01", "before_2024")
+            + ","
+            + _window("2024-08-01", "2024-10-01", "after_2024")
+            + ","
+            + _window("2025-01-01", "2025-10-01", "year_2025")
+            + " from workers as w join mart_fct_employee_month as m"
+            " on m.employee_id = w.employee_id group by m.employee_id),"
+            " north as (select sum(overtime_hours) / (sum(employed_days) / 7.0) as before_2024"
+            " from mart_fct_employee_month where site_id = 'north' and pay_basis = 'hourly'"
+            " and month_start_date between date '2024-01-01' and date '2024-06-01')"
+            " select case when person.before_2024 > north.before_2024 then 'heavy' else 'light'"
+            " end as overtime_group, count(*) as workers,"
+            " round(avg(person.before_2024), 2) as jan_jun_2024,"
+            " round(avg(person.after_2024), 2) as aug_oct_2024,"
+            " round(avg(person.year_2025), 2) as jan_oct_2025"
+            " from person cross join north group by 1 order by 1",
         ),
         (
             "Shifts by planning method",
@@ -522,15 +595,18 @@ def histories(cur: Any) -> dict[str, str]:
             "A North hourly worker before and after the AI shift planner",
             worker,
             "An hourly worker at North in every month from January 2023 to December 2025 (36 "
-            "months). Among them, the one whose weekly overtime is closest to North's hourly "
-            "average in four periods (the November-December peaks of 2023 and 2024, January to "
-            "June 2024, and August to October 2024), among those whose overtime fell after the "
-            "planner both in ordinary months and in the peak, as North's did; ties go to the "
-            "lower employee_id.",
+            "months), whose overtime fell after the planner in all three comparisons: August to "
+            "October 2024 and January to October 2025 against January to June 2024, and the "
+            "2024 November-December peak against 2023's. Among them, the one closest to North's "
+            "hourly average after the planner (the sum of the differences over August to October "
+            "2024, January to October 2025 and the 2024 peak), with North's figures computed in "
+            "the query; ties go to the lower employee_id. Why not closest to North's average "
+            "before the planner: see the table of the two groups below.",
             "This is the split beat: after the planner goes live on 1 July 2024 North's overtime "
             "falls, in ordinary months and most in the November-December peak. For this person "
             "the table below should show lower overtime after 1 July 2024 than before, as it "
-            "does for North overall.",
+            "does for North overall. The planner also evened overtime out across workers: see "
+            "the two groups below.",
             NORTH_PLANNER_SQL,
             north_extras(worker),
             (dt.date(2024, 6, 24), dt.date(2024, 7, 7)),

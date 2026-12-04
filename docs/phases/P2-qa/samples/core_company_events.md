@@ -15,5 +15,5 @@ Shown: every row (7). Columns in spec order. Contact details are the generator's
 | support_hiring_resumed | 2026-01-05 | support | hiring_resumed | Support hiring resumes | Customer support hires again, only to replace leavers. |
 
 ```sql
-select company_event_id, event_date, site_id, event_kind, event_title, event_description from (select company_event_id, event_date, site_id, event_kind, event_title, event_description from core_company_events order by md5(concat('p2-qa-sample:', concat_ws('|', cast(company_event_id as varchar)))), company_event_id limit 7) as picked order by company_event_id
+select company_event_id, event_date, site_id, event_kind, event_title, event_description from (select company_event_id, event_date, site_id, event_kind, event_title, event_description from core_company_events order by md5(concat('p2-qa-sample:core_company_events:', concat_ws('|', cast(company_event_id as varchar)))), company_event_id limit 7) as picked order by company_event_id
 ```

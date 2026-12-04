@@ -6,27 +6,27 @@ Shown: 20 of 17,664 rows, picked by a seeded hash of the primary key (leave_requ
 
 | leave_request_id | employee_id | leave_type_id | start_date | end_date | leave_days | request_status | requested_date |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 792 | 2899 | vacation | 2023-04-04 | 2023-04-06 | 3 | approved | 2023-01-27 |
-| 803 | 5284 | vacation | 2023-03-20 | 2023-03-24 | 5 | approved | 2023-01-27 |
-| 924 | 4196 | sick | 2023-02-03 | 2023-02-08 | 4 | approved | 2023-02-05 |
-| 2176 | 4781 | vacation | 2023-07-17 | 2023-07-21 | 5 | approved | 2023-05-15 |
-| 2953 | 5554 | vacation | 2023-07-28 | 2023-08-01 | 3 | approved | 2023-07-21 |
-| 3276 | 3215 | vacation | 2023-09-05 | 2023-09-08 | 4 | approved | 2023-08-18 |
-| 3779 | 4307 | vacation | 2023-10-31 | 2023-11-01 | 2 | approved | 2023-09-30 |
-| 4068 | 5683 | vacation | 2023-11-01 | 2023-11-01 | 1 | approved | 2023-11-01 |
-| 4669 | 5760 | vacation | 2024-02-12 | 2024-02-16 | 5 | approved | 2023-12-22 |
-| 5062 | 5553 | sick | 2024-01-18 | 2024-01-19 | 2 | approved | 2024-01-19 |
-| 6843 | 5362 | vacation | 2024-06-24 | 2024-06-28 | 5 | approved | 2024-06-03 |
-| 6886 | 5957 | vacation | 2024-07-03 | 2024-07-03 | 1 | approved | 2024-06-06 |
-| 10731 | 5958 | vacation | 2025-06-10 | 2025-06-10 | 1 | cancelled | 2025-04-15 |
-| 11557 | 5948 | vacation | 2025-06-30 | 2025-07-03 | 4 | approved | 2025-06-16 |
-| 11587 | 5948 | sick | 2025-06-18 | 2025-06-18 | 1 | approved | 2025-06-18 |
-| 12424 | 3393 | vacation | 2025-10-13 | 2025-10-17 | 5 | approved | 2025-08-22 |
-| 13634 | 6614 | vacation | 2026-01-12 | 2026-01-16 | 5 | approved | 2025-12-10 |
-| 13639 | 3947 | sick | 2025-12-10 | 2025-12-11 | 2 | approved | 2025-12-11 |
-| 14268 | 2634 | vacation | 2026-02-17 | 2026-02-20 | 4 | approved | 2026-01-26 |
-| 16395 | 6337 | sick | 2026-07-20 | 2026-07-22 | 3 | approved | 2026-07-20 |
+| 477 | 4415 | vacation | 2023-03-06 | 2023-03-06 | 1 | approved | 2023-01-04 |
+| 570 | 4127 | vacation | 2023-02-09 | 2023-02-14 | 4 | rejected | 2023-01-11 |
+| 2225 | 4629 | vacation | 2023-05-30 | 2023-06-02 | 4 | approved | 2023-05-18 |
+| 3782 | 5045 | vacation | 2023-11-06 | 2023-11-09 | 4 | approved | 2023-09-30 |
+| 3959 | 4311 | vacation | 2023-11-27 | 2023-11-27 | 1 | approved | 2023-10-19 |
+| 4906 | 4153 | vacation | 2024-02-02 | 2024-02-06 | 3 | rejected | 2024-01-09 |
+| 7204 | 5884 | vacation | 2024-07-26 | 2024-07-29 | 2 | approved | 2024-07-03 |
+| 7632 | 3561 | vacation | 2024-09-18 | 2024-09-20 | 3 | rejected | 2024-08-08 |
+| 8886 | 5838 | sick | 2024-11-27 | 2024-11-29 | 2 | approved | 2024-11-28 |
+| 9143 | 3981 | vacation | 2025-02-18 | 2025-02-18 | 1 | approved | 2024-12-23 |
+| 9677 | 4393 | sick | 2025-01-30 | 2025-01-31 | 2 | approved | 2025-01-30 |
+| 11018 | 5342 | sick | 2025-05-07 | 2025-05-07 | 1 | approved | 2025-05-07 |
+| 11477 | 6420 | vacation | 2025-06-26 | 2025-06-26 | 1 | approved | 2025-06-10 |
+| 12238 | 4793 | sick | 2025-08-06 | 2025-08-06 | 1 | approved | 2025-08-08 |
+| 12969 | 6273 | sick | 2025-10-03 | 2025-10-03 | 1 | approved | 2025-10-04 |
+| 13365 | 5130 | unpaid | 2025-11-25 | 2025-11-25 | 1 | approved | 2025-11-16 |
+| 13441 | 4275 | vacation | 2025-12-08 | 2025-12-12 | 5 | approved | 2025-11-25 |
+| 14066 | 3304 | sick | 2026-01-12 | 2026-01-15 | 4 | approved | 2026-01-12 |
+| 14838 | 6656 | vacation | 2026-05-11 | 2026-05-15 | 5 | approved | 2026-03-11 |
+| 15931 | 6713 | vacation | 2026-08-03 | 2026-08-07 | 5 | approved | 2026-06-06 |
 
 ```sql
-select leave_request_id, employee_id, leave_type_id, start_date, end_date, leave_days, request_status, requested_date from (select leave_request_id, employee_id, leave_type_id, start_date, end_date, leave_days, request_status, requested_date from core_leave_requests order by md5(concat('p2-qa-sample:', concat_ws('|', cast(leave_request_id as varchar)))), leave_request_id limit 20) as picked order by leave_request_id
+select leave_request_id, employee_id, leave_type_id, start_date, end_date, leave_days, request_status, requested_date from (select leave_request_id, employee_id, leave_type_id, start_date, end_date, leave_days, request_status, requested_date from core_leave_requests order by md5(concat('p2-qa-sample:core_leave_requests:', concat_ws('|', cast(leave_request_id as varchar)))), leave_request_id limit 20) as picked order by leave_request_id
 ```
