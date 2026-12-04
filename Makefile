@@ -111,6 +111,7 @@ verify: ## All local checks, including Snowflake
 	$(MAKE) -s check-warehouse
 	$(MAKE) -s row-counts
 	$(MAKE) -s truth
+	$(MAKE) -s eval-questions
 
 gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
 	uv run python scripts/gates/gate_p0.py
