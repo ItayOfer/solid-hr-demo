@@ -35,6 +35,7 @@ SESSION_PARAMETERS: dict[str, Any] = {
 # Error numbers from 250000 up come from the connector itself (network, retries, sign-in), and
 # their text can name the account's host.
 CLIENT_ERRNO_START = 250000
+ERROR_TEXT_MAX = 300
 
 # Snowflake error numbers for a statement stopped by its timeout or cancelled.
 TIMEOUT_ERRNOS = frozenset({604, 630})
@@ -211,16 +212,18 @@ def _execute_snowflake(
 
 
 def _error_text(error: Exception) -> str:
-    """The warehouse's message for a failed statement: its number and first line. A connector
+    """The warehouse's message for a failed statement, so the agent sees the reason: its number
+    and its lines joined by single spaces, at most `ERROR_TEXT_MAX` characters. A connector
     error (or one without a number) keeps only its type and number."""
     errno = getattr(error, "errno", None)
     if not isinstance(errno, int) or not 0 <= errno < CLIENT_ERRNO_START:
         number = f" {errno}" if isinstance(errno, int) and errno >= 0 else ""
         return f"{type(error).__name__}{number}"
-    message = str(getattr(error, "msg", None) or error).strip().splitlines()
-    first = message[0] if message else type(error).__name__
+    text = " ".join(str(getattr(error, "msg", None) or error).split())
     code = f"{errno:06d}"  # the connector's own format, which its message may already carry
-    return first if first.startswith(code) else f"{code}: {first}"
+    if not text.startswith(code):
+        text = f"{code}: {text}" if text else code
+    return text[:ERROR_TEXT_MAX]
 
 
 def _execute_duckdb(

@@ -113,6 +113,32 @@ def test_statement_error_text(errno, shown, hidden):
         assert hidden not in str(failed.value)
 
 
+def test_sql_error_text_joins_lines_and_is_capped():
+    from snowflake.connector.errors import ProgrammingError
+
+    def failing(message):
+        class Failing(Connection):
+            def cursor(self):
+                cursor = Cursor(self)
+
+                def execute(sql, *args, **kwargs):
+                    raise ProgrammingError(msg=message, errno=904, sqlstate="42000")
+
+                cursor.execute = execute
+                return cursor
+
+        with pytest.raises(warehouse.WarehouseError) as failed:
+            warehouse.execute(warehouse.Snowflake(Failing()), "select nope")
+        return str(failed.value)
+
+    two_lines = "SQL compilation error: error line 1 at position 7\ninvalid identifier 'NOPE'"
+    assert failing(two_lines) == (
+        "000904 (42000): SQL compilation error: error line 1 at position 7 "
+        "invalid identifier 'NOPE'"
+    )
+    assert len(failing("x" * 1000)) == 300
+
+
 def test_sign_in_failure_hides_the_message(monkeypatch):
     import snowflake.connector
 
