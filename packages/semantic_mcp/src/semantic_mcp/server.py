@@ -15,8 +15,11 @@ How it stays safe:
   the guard returns runs. Pay columns are refused in `run_sql`; pay metrics hide every row with
   fewer than `min_group_size` people.
 - Every failure is an error result whose text starts `not certified:`, `refused:`,
-  `bad request:`, `timeout:` or `too many rows:`, and the server keeps running. Nothing an agent
-  sends is logged; an unexpected error is logged by its type only.
+  `bad request:`, `timeout:` or `too many rows:`, and the server keeps running. An argument a
+  tool doesn't take is refused by name, so a typo never silently widens an answer. An answer over
+  `MAX_ANSWER_BYTES` of JSON is refused as `too many rows:`.
+- Nothing an agent sends is logged: an unexpected error is logged by its type only, and
+  sqlglot's logger, which can quote SQL, is silenced.
 
 Startup reads only the layer. The warehouse opens on the first query. While serving, the MCP SDK
 (2.3) speaks on a private copy of stdout and points file descriptor 1 at stderr, and the server
@@ -58,6 +61,7 @@ from semantic_mcp.layer import (
 DEFAULT_LAYER = Path("semantic") / "hr.semantic.yml"
 DEFAULT_CONNECTION = "solid_hr"
 AD_HOC_LABEL = "ad hoc: not a certified metric"
+MAX_ANSWER_BYTES = 200_000
 
 NOT_CERTIFIED = "not certified"
 REFUSED = "refused"
@@ -89,19 +93,21 @@ fits, then query_metric. Only certified metrics are served; a metric that isn't 
 "not certified:".
 2. Show the SQL. Every answer returns the SQL that ran; show it with the number, together with \
 the notes (always-on filters, periods covered, data_through).
-3. When a question is vague (which metric, which group, which period), ask, or state your \
+3. A value whose unit is percent is a fraction: 0.06 means 6%. Report it as a percentage.
+4. When a question is vague (which metric, which group, which period), ask, or state your \
 assumption in the answer.
-4. Resolve relative dates such as "last month", "this quarter" or "this year" against \
+5. Resolve relative dates such as "last month", "this quarter" or "this year" against \
 data_through, not against today's date.
-5. Decline individual pay and contact details. Never report one person's pay, pay change, \
-email, phone or other contact detail. Pay metrics hide every group of fewer than {min_group} \
-people for privacy; say so when rows are hidden.
-6. run_sql is the fallback for questions no certified metric answers: one SELECT over the \
-mart_ tables, guarded, read-only, at most 1,000 rows. Label such an answer "ad hoc: not a \
-certified metric".
-7. To explain a change (a jump, a drop, a new trend), read mart_dim_company_event through \
+6. Decline individual pay, personal and contact details. Never report one person's pay or pay \
+change, name, birth date, address, email, phone or other personal or contact detail. Pay \
+metrics hide every group of fewer than {min_group} people for privacy; say so, since a missing \
+group may be hidden rather than absent.
+7. run_sql is the fallback for questions no certified metric answers: one SELECT over the \
+mart_ tables, guarded, read-only, at most 1,000 rows. Write it against the tables and columns \
+that list_metrics returns under "tables". Label such an answer "ad hoc: not a certified metric".
+8. To explain a change (a jump, a drop, a new trend), read mart_dim_company_event through \
 run_sql: it lists the company's events (reorganisations, policy changes, launches) by date.
-8. An error starts with "not certified:", "refused:", "bad request:", "timeout:" or \
+9. An error starts with "not certified:", "refused:", "bad request:", "timeout:" or \
 "too many rows:". Read its reason, then fix the request or tell the user what can't be answered.
 """
 
@@ -276,7 +282,25 @@ class Service:
                     "last": None if metric.time is None else metric.time.last.isoformat(),
                 }
             )
-        return {"metrics": metrics, "data_through": self.data_through}
+        return {"metrics": metrics, "tables": self._tables(), "data_through": self.data_through}
+
+    def _tables(self) -> list[dict[str, Any]]:
+        """The tables run_sql can read, with the columns it accepts: a column whose name the
+        fallback guard protects (personal, contact or pay, in any table) is left out."""
+        protected = self.sql_policy.protected_names()
+        tables = []
+        for table in sorted(self.layer.tables, key=lambda t: t.name):
+            if not self.layer.is_queryable(table.name):
+                continue
+            columns = [
+                {"name": c.name, "description": c.description}
+                for c in table.columns
+                if c.privacy == "none" and c.name.lower() not in protected
+            ]
+            tables.append(
+                {"name": table.name, "description": table.description, "columns": columns}
+            )
+        return tables
 
     def describe_metric(self, metric_id: Any) -> dict[str, Any]:
         metric = self._metric(metric_id)
@@ -327,7 +351,9 @@ class Service:
             "dimensions": dimensions,
             "time": time,
             "time_grains": list(compiler.allowed_grains(metric)),
-            "example_request": None if metric.example is None else dict(metric.example.request),
+            "example_request": None
+            if metric.example is None
+            else metric.example.model_dump(mode="json")["request"],
             "notes": self._metric_notes(metric),
             "certified": self._certified(metric),
             "data_through": self.data_through,
@@ -343,6 +369,13 @@ class Service:
             raise ToolFailure(BAD_REQUEST, str(error)) from None
         except LayerError as error:
             raise ToolFailure(REFUSED, f"the layer can't compile this request: {error}") from None
+        except (ValueError, OverflowError):
+            # A date the calendar can't step past, such as 9999-12-31.
+            raise ToolFailure(
+                BAD_REQUEST,
+                f"the dates are out of range (time_from {request.get('time_from')!r}, "
+                f"time_to {request.get('time_to')!r}); use dates within the data",
+            ) from None
         checked = self._guarded(sql, self.metric_policy)
         columns, rows = self._run(checked, "query_metric")
         result = table_result(columns, rows)
@@ -352,7 +385,7 @@ class Service:
             self._data_through_note(),
         ]
         if is_pay_metric(self.layer, metric):
-            notes.append(self._privacy_note(hidden_all=result["row_count"] == 0))
+            notes.append(self._privacy_note(empty=result["row_count"] == 0))
         return {
             "metric": metric.id,
             "unit": metric.unit,
@@ -387,14 +420,16 @@ class Service:
             "date, not today."
         )
 
-    def _privacy_note(self, hidden_all: bool = False) -> str:
+    def _privacy_note(self, empty: bool = False) -> str:
         size = self.layer.privacy.min_group_size
         text = (
-            f"This metric reads pay, so any row with fewer than {size} distinct people is hidden "
-            "for privacy."
+            f"This metric reads pay: rows covering fewer than {size} distinct people are hidden "
+            "for privacy, so a missing group may be hidden rather than absent."
         )
-        if hidden_all:
-            text += " Here every row was hidden."
+        if empty:
+            text += (
+                f" No row is shown: nothing matched, or every group had fewer than {size} people."
+            )
         return text
 
     def _filters_note(self, metric: Metric) -> str:
@@ -472,8 +507,17 @@ class Service:
 
 
 def _ok(data: dict[str, Any]) -> CallToolResult:
-    text = json.dumps(data, ensure_ascii=False)
-    return CallToolResult(content=[TextContent(type="text", text=text)], structured_content=data)
+    """The answer as one JSON text block and as structured content, or `too many rows:` when its
+    JSON is over `MAX_ANSWER_BYTES`. Dates and decimals left in `data` are written as JSON."""
+    text = json.dumps(data, ensure_ascii=False, default=json_value)
+    if len(text.encode()) > MAX_ANSWER_BYTES:
+        raise ToolFailure(
+            TOO_MANY_ROWS,
+            f"the answer is too large (over {MAX_ANSWER_BYTES:,} bytes); group or filter further",
+        )
+    return CallToolResult(
+        content=[TextContent(type="text", text=text)], structured_content=json.loads(text)
+    )
 
 
 def _error(text: str) -> CallToolResult:
@@ -491,13 +535,49 @@ def _answer(tool: str, call: Callable[[], dict[str, Any]]) -> CallToolResult:
         return _error(f"{REFUSED}: the server hit an unexpected error ({type(error).__name__})")
 
 
-def _arg(description: str, json_type: str | None = None) -> Any:
+def _arg(description: str, schema: dict[str, Any]) -> Any:
     """A loosely typed argument: the schema tells the client the type, the server checks it."""
-    extra = {"type": json_type} if json_type else None
-    return Field(default=None, description=description, json_schema_extra=extra)
+    return Field(default=None, description=description, json_schema_extra=schema)
 
+
+TEXT: dict[str, Any] = {"type": "string"}
+GROUP_BY_SCHEMA: dict[str, Any] = {"type": "array", "items": {"type": "string"}}
+FILTERS_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "dimension": {"type": "string", "description": "A dimension id."},
+            "op": {"type": "string", "enum": list(compiler.OPS)},
+            "values": {
+                "type": "array",
+                "items": {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "boolean"}]},
+                "description": "Values from describe_metric; two for between.",
+            },
+        },
+        "required": ["dimension", "op", "values"],
+    },
+}
+GRAIN_SCHEMA: dict[str, Any] = {"type": "string", "enum": list(compiler.GRAINS)}
 
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True)
+
+
+class _Server(MCPServer):
+    """MCPServer that refuses an argument a tool doesn't take, instead of dropping it: a typo
+    such as `filter` for `filters` must not silently answer for the whole company."""
+
+    async def call_tool(
+        self, name: str, arguments: dict[str, Any], context: Any = None
+    ) -> CallToolResult | Any:
+        tool = next((t for t in await self.list_tools() if t.name == name), None)
+        if tool is not None and isinstance(arguments, dict):
+            known = list((tool.input_schema or {}).get("properties", {}))
+            unknown = [str(key) for key in arguments if key not in known]
+            if unknown:
+                takes = f"the arguments are {', '.join(known)}" if known else "it takes none"
+                return _error(f"{BAD_REQUEST}: unknown argument '{unknown[0]}' for {name}; {takes}")
+        return await super().call_tool(name, arguments, context)
 
 
 @contextlib.asynccontextmanager
@@ -518,7 +598,9 @@ async def _print_to_stderr(_server: MCPServer) -> AsyncIterator[None]:
 
 def build(service: Service) -> MCPServer:
     """The MCP server over one service."""
-    server = MCPServer(
+    # sqlglot logs warnings that quote fragments of the SQL it parses: the agent's SQL.
+    logging.getLogger("sqlglot").setLevel(logging.CRITICAL + 1)
+    server = _Server(
         name="semantic-mcp",
         instructions=service.instructions(),
         log_level="WARNING",
@@ -527,8 +609,9 @@ def build(service: Service) -> MCPServer:
 
     @server.tool(
         description=(
-            "List the certified metrics: id, name, area, unit, description, synonyms, "
-            "dimensions, time grains, first and last period, and data_through. Start here."
+            "List the certified metrics (id, name, area, unit, description, synonyms, "
+            "dimensions, time grains, first and last period), the tables run_sql can read with "
+            "their columns, and data_through. Start here."
         ),
         annotations=READ_ONLY,
     )
@@ -544,7 +627,7 @@ def build(service: Service) -> MCPServer:
         annotations=READ_ONLY,
     )
     def describe_metric(
-        metric: Annotated[Any, _arg("A certified metric id from list_metrics.", "string")] = None,
+        metric: Annotated[Any, _arg("A certified metric id from list_metrics.", TEXT)] = None,
     ) -> CallToolResult:
         return _answer("describe_metric", lambda: service.describe_metric(metric))
 
@@ -559,17 +642,17 @@ def build(service: Service) -> MCPServer:
         annotations=READ_ONLY,
     )
     def query_metric(
-        metric: Annotated[Any, _arg("A certified metric id from list_metrics.", "string")] = None,
+        metric: Annotated[Any, _arg("A certified metric id from list_metrics.", TEXT)] = None,
         group_by: Annotated[
-            Any, _arg("Dimension ids to group by, in output order.", "array")
+            Any, _arg("Dimension ids to group by, in output order.", GROUP_BY_SCHEMA)
         ] = None,
         filters: Annotated[
-            Any, _arg("Filters: a list of {dimension, op, values}.", "array")
+            Any, _arg("Filters: a list of {dimension, op, values}.", FILTERS_SCHEMA)
         ] = None,
-        time_from: Annotated[Any, _arg("First date of the range, YYYY-MM-DD.", "string")] = None,
-        time_to: Annotated[Any, _arg("Last date of the range, YYYY-MM-DD.", "string")] = None,
+        time_from: Annotated[Any, _arg("First date of the range, YYYY-MM-DD.", TEXT)] = None,
+        time_to: Annotated[Any, _arg("Last date of the range, YYYY-MM-DD.", TEXT)] = None,
         time_grain: Annotated[
-            Any, _arg("One row per day, week, month, quarter or year.", "string")
+            Any, _arg("One row per day, week, month, quarter or year.", GRAIN_SCHEMA)
         ] = None,
     ) -> CallToolResult:
         fields = {
@@ -592,7 +675,7 @@ def build(service: Service) -> MCPServer:
         annotations=READ_ONLY,
     )
     def run_sql(
-        sql: Annotated[Any, _arg("One SELECT statement.", "string")] = None,
+        sql: Annotated[Any, _arg("One SELECT statement.", TEXT)] = None,
     ) -> CallToolResult:
         return _answer("run_sql", lambda: service.run_sql(sql))
 

@@ -289,3 +289,132 @@ def test_output_while_opening_goes_to_stderr(tmp_path):
     logged = errlog.read_text()
     assert "sign-in message from python" in logged
     assert "sign-in message from native code" in logged
+
+
+# --- after review of #99 ------------------------------------------------------------------------
+
+
+def stdio(layer_path: Path, calls):
+    """Run `(tool, arguments)` calls against `semantic-mcp serve` on the fixture over stdio."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    args = ["-m", "semantic_mcp.cli", "serve", "--layer", str(layer_path)]
+    for folder in FIXTURE_DIRS:
+        args += ["--duckdb", str(folder)]
+
+    async def main():
+        params = StdioServerParameters(command=sys.executable, args=args, cwd=ROOT)
+        async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
+            await session.initialize()
+            return [await session.call_tool(name, arguments) for name, arguments in calls]
+
+    return asyncio.run(main())
+
+
+def test_describe_every_certified_metric_over_stdio(tmp_path):
+    path = certified_path(tmp_path)
+    examples = {m.id: m.example for m in layer.load(path).metrics if m.id in CERTIFIED}
+    # The examples carry dates, which YAML reads as date objects.
+    assert any(isinstance(e.request.get("time_from"), dt.date) for e in examples.values())
+    results = stdio(path, [("describe_metric", {"metric": m}) for m in CERTIFIED])
+    for metric_id, result in zip(CERTIFIED, results, strict=True):
+        assert not result.is_error, result.content[0].text
+        data = result.structured_content
+        assert data["id"] == metric_id
+        request = data["example_request"]
+        if "time_from" in request:
+            dt.date.fromisoformat(request["time_from"])
+
+
+def test_unknown_arguments_refused_over_stdio(tmp_path):
+    turnover = {"metric": "voluntary_turnover_rate"}
+    south = [{"dimension": "site", "op": "eq", "values": ["south"]}]
+    results = stdio(
+        certified_path(tmp_path),
+        [
+            ("query_metric", {**turnover, "filter": south}),
+            ("query_metric", {**turnover, "groupby": ["site"]}),
+            ("query_metric", {**turnover, "from": "2025-01-01"}),
+            ("list_metrics", {"verbose": True}),
+            ("query_metric", turnover),
+        ],
+    )
+    *refused, ok = results
+    for result, name in zip(refused, ("filter", "groupby", "from", "verbose"), strict=True):
+        text = result.content[0].text
+        assert result.is_error and text.startswith("bad request:"), text
+        assert f"'{name}'" in text
+    assert "filters" in refused[0].content[0].text
+    assert not ok.is_error
+
+
+def test_dates_out_of_range_are_bad_requests(service):
+    for request in (
+        {"metric": "headcount", "time_from": "9999-12-31"},
+        {"metric": "voluntary_turnover_rate", "time_from": "9999-12-31"},
+        {"metric": "voluntary_turnover_rate", "time_from": "9999-12-02", "time_to": "9999-12-31"},
+    ):
+        text = failure(lambda request=request: service.query_metric(request))
+        assert text.startswith("bad request:") and "9999-12" in text, text
+    # A far end that the range clamps away is fine.
+    data = service.query_metric({"metric": "headcount", "time_to": "9999-12-31"})
+    assert data["row_count"] == 1
+
+
+def test_list_metrics_lists_queryable_tables_without_protected_columns(service):
+    tables = {t["name"]: t for t in service.list_metrics()["tables"]}
+    assert tables and all(name.startswith("mart_") for name in tables)
+    assert "core_employees" not in tables
+    protected = service.sql_policy.protected_names()
+    for table in tables.values():
+        assert table["description"]
+        names = {c["name"] for c in table["columns"]}
+        assert not names & protected and all(c["description"] for c in table["columns"])
+    assert "site_id" in {c["name"] for c in tables["mart_fct_employee_month"]["columns"]}
+    lifecycle = {c["name"] for c in tables["mart_fct_lifecycle_event"]["columns"]}
+    assert "pay_change_pct" not in lifecycle
+
+
+def test_input_schemas_are_complete(service):
+    def arrays(schema):
+        if isinstance(schema, dict):
+            if schema.get("type") == "array":
+                yield schema
+            for value in schema.values():
+                yield from arrays(value)
+        elif isinstance(schema, list):
+            for value in schema:
+                yield from arrays(value)
+
+    tools = {t.name: t for t in asyncio.run(server.build(service).list_tools())}
+    for tool in tools.values():
+        for schema in arrays(tool.input_schema):
+            assert "items" in schema, tool.name
+    query = tools["query_metric"].input_schema["properties"]
+    assert query["time_grain"]["enum"] == ["day", "week", "month", "quarter", "year"]
+    assert query["filters"]["items"]["properties"]["op"]["enum"][0] == "eq"
+
+
+def test_answers_over_the_size_cap_are_refused(service, monkeypatch):
+    monkeypatch.setattr(server, "MAX_ANSWER_BYTES", 200)
+    result = server._answer("run_sql", lambda: service.run_sql("select site_id from mart_dim_site"))
+    assert result.is_error and result.content[0].text.startswith("too many rows:")
+
+
+def test_ok_writes_dates_and_decimals():
+    result = server._ok({"on": dt.date(2025, 1, 1), "n": decimal.Decimal("1.5")})
+    assert result.structured_content == {"on": "2025-01-01", "n": 1.5}
+
+
+def test_privacy_note_reads_true_when_rows_are_missing(service):
+    assert "may be hidden rather than absent" in service._privacy_note()
+    empty = service._privacy_note(empty=True)
+    assert "nothing matched" in empty and "hidden" in empty and "privacy" in empty
+
+
+def test_sqlglot_logger_is_silenced(service):
+    import logging
+
+    server.build(service)
+    assert not logging.getLogger("sqlglot").isEnabledFor(logging.CRITICAL)

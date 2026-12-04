@@ -68,8 +68,10 @@ def test_shows_the_metric_as_the_review_page_does(paths):
 
 
 def test_asks_again_until_y_n_or_q(paths):
-    changed, _ = run(paths, ["maybe", "", "Y"], metric_id="headcount")
+    changed, _ = run(paths, ["maybe", "", "yikes", "nope", "Yes"], metric_id="headcount")
     assert changed == 1 and "headcount" in written(paths[1])
+    changed, _ = run(paths, ["quit", " NO "], metric_id="headcount")
+    assert changed == 1 and "headcount" not in written(paths[1])
 
 
 def test_no_removes_a_certification(paths):

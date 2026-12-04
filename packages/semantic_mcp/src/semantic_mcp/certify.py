@@ -8,8 +8,8 @@ over the layer as it stands. Then `make semantic-build` puts the certifications 
 
 - Without `--metric` it asks about every metric that isn't certified yet (or whose certification
   no longer matches). With `--metric` it asks about that one, certified or not.
-- y certifies; n leaves the metric uncertified (removing a certification it had); q stops and
-  keeps the answers given so far.
+- y or yes certifies; n or no leaves the metric uncertified (removing a certification it had);
+  q stops and keeps the answers given so far. Any other answer is asked again.
 """
 
 from __future__ import annotations
@@ -36,6 +36,10 @@ HEADER = (
     "# Each entry: who certified the metric, when, and the hash of everything that makes its\n"
     '# number (semantic/README.md, "Certifications").\n'
 )
+
+
+# The only answers taken; anything else is asked again, so `yikes` never certifies.
+ANSWERS = {"y": "y", "yes": "y", "n": "n", "no": "n", "q": "q"}
 
 
 class CertifyError(Exception):
@@ -212,9 +216,9 @@ def certify(
     for metric in queue:
         current = metric_hash(layer, metric.id)
         show(describe(layer, metric, _status(entries.get(metric.id), current)))
-        answer = ""
-        while answer not in ("y", "n", "q"):
-            answer = ask(f"Certify {metric.id}? [y/n/q] ").strip().lower()[:1]
+        answer = None
+        while answer is None:
+            answer = ANSWERS.get(ask(f"Certify {metric.id}? [y/n/q] ").strip().lower())
         show("")
         if answer == "q":
             break
