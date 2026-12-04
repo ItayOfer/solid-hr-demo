@@ -2404,12 +2404,13 @@ metrics:
         (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
         after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
         dimensions; check the path.'
-      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
-        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
-        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
-        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
-        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
-        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
+      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
+        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
+        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
+        and pay before and after, and for exits whether the person resigned and why. Goes back to each
+        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
+        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
+        incomplete.'
     certified: null
   - id: avg_span_of_control
     name: Average span of control
@@ -3153,12 +3154,13 @@ metrics:
         (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
         after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
         dimensions; check the path.'
-      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
-        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
-        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
-        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
-        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
-        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
+      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
+        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
+        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
+        and pay before and after, and for exits whether the person resigned and why. Goes back to each
+        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
+        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
+        incomplete.'
     certified: null
   - id: missing_clock_out_rate
     name: Missing clock-out rate
@@ -3434,12 +3436,13 @@ metrics:
         (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
         after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
         dimensions; check the path.'
-      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
-        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
-        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
-        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
-        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
-        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
+      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
+        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
+        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
+        and pay before and after, and for exits whether the person resigned and why. Goes back to each
+        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
+        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
+        incomplete.'
     certified: null
   - id: sick_days_per_employee_month
     name: Sick days per employee per month
@@ -3738,12 +3741,13 @@ metrics:
         (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
         after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
         dimensions; check the path.'
-      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
-        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
-        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
-        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
-        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
-        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
+      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
+        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
+        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
+        and pay before and after, and for exits whether the person resigned and why. Goes back to each
+        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
+        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
+        incomplete.'
     certified: null
   - id: sum_pay_cost_usd
     name: Total pay cost in US dollars
@@ -4168,12 +4172,13 @@ metrics:
         (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just
         after the event; null for an exit. Rows with no to_job_id fall into the empty group for these
         dimensions; check the path.'
-      - 'History before 2023-01-01 is incomplete: mart_fct_lifecycle_event starts on 2010-03-01, the other
-        facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every
-        hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and
-        pay before and after, and for exits whether the person resigned and why. Goes back to each person''s
-        hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people
-        employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.'
+      - 'Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the
+        other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description:
+        Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level
+        and pay before and after, and for exits whether the person resigned and why. Goes back to each
+        person''s hire date (before 2023 too). Before 1 January 2023 the data holds only the career history
+        of people employed on that day; nobody who left earlier is included, so counts before 2023 are
+        incomplete.'
     certified: null
   - id: turnover_rate
     name: Total turnover rate (monthly)

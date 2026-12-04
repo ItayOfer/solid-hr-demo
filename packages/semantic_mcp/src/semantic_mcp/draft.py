@@ -437,7 +437,7 @@ class Drafter:
             first, common = start
             comment = " ".join(str(self.schema.tables[table].get("comment") or "").split())
             out.append(
-                f"History before {common.isoformat()} is incomplete: {table} starts on "
+                f"Data may be incomplete before {common.isoformat()}: {table} starts on "
                 f"{first.isoformat()}, the other facts on {common.isoformat()}, so a request "
                 f"with no range takes in the earlier years. Its description: {comment}"
             )
@@ -723,7 +723,8 @@ class Drafter:
         return [reader.metric(item) for item in self.glossary.get("metrics") or []]
 
     def outside_grain(self, item: dict[str, Any], dimensions: list[str]) -> list[str] | None:
-        """The dimensions the glossary's `grain` doesn't name, or None when it has no "by" part.
+        """The dimensions the glossary's `grain` doesn't name. A grain with no "by" or "per"
+        part (or none at all) names no breakdown, so every dimension is outside it.
 
         The grain reads like "month, by site, department, manager or pay basis (month-end
         placement)": the words after "by", without parentheses, cut at commas. A dimension is
@@ -731,9 +732,10 @@ class Drafter:
         "by" and "and") is in one of those parts: "by the department or site moved from or to"
         names site, department, from_site, to_site, from_department and to_department."""
         grain = words(re.sub(r"\(.*?\)", "", str(item.get("grain") or "")))
-        _, by, rest = grain.partition(" by ")
-        if not by:
-            return None
+        found = re.search(r"(?<![a-z0-9])(by|per)(?![a-z0-9])", grain)
+        if found is None:
+            return list(dimensions)  # names no breakdown: every dimension is outside it
+        rest = grain[found.end() :]
         parts = [set(tokens(p)) - GRAIN_STOPWORDS for p in rest.split(",") if p.strip()]
         outside = []
         for dim_id in dimensions:
@@ -1027,7 +1029,7 @@ class GlossaryReader:
         if outside:
             self.drafter.outside[item["id"]] = outside
             flags.append(
-                f"Dimensions outside the glossary's grain ({item.get('grain')}): "
+                f"Dimensions outside the glossary's grain ({item.get('grain') or 'none given'}): "
                 f"{', '.join(outside)}; keep or drop at certification."
             )
         metric["example"] = {"request": request, "expected": example.get("expected")}

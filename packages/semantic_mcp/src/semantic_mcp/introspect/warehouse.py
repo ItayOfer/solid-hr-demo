@@ -14,7 +14,8 @@ statements and the information schema only (it never creates or changes anything
 
 Before it reads any value, it classifies each column's privacy from its name, type and comment
 (`semantic_mcp.draft.column_privacy`, the builder's own rule). It never reads or stores the values
-of a column that isn't `none`, and never stores the rows of a table that has the person column.
+or dates of a column that isn't `none`, and never stores the rows of a table that has the
+person column.
 
 It writes `inputs/warehouse.json`: sorted, with lower-case names, and nothing that names the
 account, user, role, warehouse, host or a local path, and no timestamp.
@@ -118,15 +119,19 @@ def profile_table(
     reader: Reader, table: dict[str, Any], max_values: int, person_column: str = ""
 ) -> None:
     """Adds the row count, category values, date ranges and (for a small table) its rows. A
-    column classified personal, contact or pay keeps no values; a table with the person column
-    keeps no rows."""
+    column classified personal, contact or pay keeps no values and no dates; a table with the
+    person column keeps no rows."""
     name = _quote(table["name"])
     texts = [
         c
         for c in table["columns"]
         if _kind(c["type"]) == "text" and not _private(table, c, person_column)
     ]
-    dates = [c for c in table["columns"] if _kind(c["type"]) == "date"]
+    dates = [
+        c
+        for c in table["columns"]
+        if _kind(c["type"]) == "date" and not _private(table, c, person_column)
+    ]
     items = ["count(*)"]
     for column in texts:
         col = _quote(column["name"])

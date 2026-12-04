@@ -339,7 +339,9 @@ def test_draft_glossary_rules(config):
         "time_from": dt.date(2025, 2, 1),
         "time_to": dt.date(2025, 2, 28),
     }
-    assert people["flags"] == []
+    # No grain given: the only flag lists every dimension as outside it.
+    assert len(people["flags"]) == 1
+    assert people["flags"][0].startswith("Dimensions outside the glossary's grain (none")
 
     hourly = metric(data, "hourly_hours")
     assert (hourly["numerator"], hourly["denominator"]) == ("sum(worked_hours)", "count(*)")
@@ -367,7 +369,26 @@ def test_draft_flags_dimensions_outside_the_grain(config):
         f.startswith("Dimensions outside the glossary's grain") and "floor_level, region" in f
         for f in hourly["flags"]
     )
-    assert "people" not in result.outside_grain  # no grain given: nothing to compare
+    # No grain names no breakdown: every dimension is outside it (fail safe).
+    assert result.outside_grain["people"] == metric(result.data, "people")["dimensions"]
+
+
+@pytest.mark.parametrize(
+    ("grain", "outside"),
+    [
+        ("By unit or pay basis", ["floor_level", "region", "tenure_months"]),
+        ("month, per unit", ["floor_level", "pay_basis", "region", "tenure_months"]),
+        ("month", ["floor_level", "pay_basis", "region", "tenure_months", "unit"]),
+        ("", ["floor_level", "pay_basis", "region", "tenure_months", "unit"]),
+    ],
+)
+def test_grain_rule_fails_safe(config, grain, outside):
+    drafter = draft.Drafter(
+        config, draft.Schema(config, WAREHOUSE, DBT), GLOSSARY, draft.load_vocabulary(["hr"])
+    )
+    drafter.draft_dimensions()
+    dimensions = drafter.dimensions_for("mart_fct_person_month")
+    assert drafter.outside_grain({"grain": grain}, dimensions) == outside
 
 
 def test_draft_flags_a_fact_with_earlier_history(config):
@@ -376,9 +397,9 @@ def test_draft_flags_a_fact_with_earlier_history(config):
     unit_month["columns"][1]["first"] = "2020-01-01"
     result = draft.draft(config, warehouse, DBT, GLOSSARY, draft.load_vocabulary(["hr"]))
     flagged = metric(result.data, "sum_pay_cost_usd")["flags"]
-    assert any(f.startswith("History before 2025-01-01 is incomplete") for f in flagged)
+    assert any(f.startswith("Data may be incomplete before 2025-01-01") for f in flagged)
     assert "mart_fct_unit_month" in result.table_notes
-    assert not any("History" in f for f in metric(result.data, "people")["flags"])
+    assert not any("incomplete" in f for f in metric(result.data, "people")["flags"])
 
 
 @pytest.mark.parametrize(
@@ -682,9 +703,11 @@ class PersonReader:
                 ("MART_DIM_PERSON", "GENDER", 2, "TEXT", None, None, "YES", "Self-reported."),
                 ("MART_DIM_PERSON", "WORK_CONTACT", 3, "TEXT", None, None, "YES", "Work email."),
                 ("MART_DIM_PERSON", "TEAM", 4, "TEXT", None, None, "YES", "Team."),
+                ("MART_DIM_PERSON", "BIRTH_DATE", 5, "DATE", None, None, "YES", "Born."),
             ]
         if sql.startswith("select count(*)"):
             assert "GENDER" not in sql and "WORK_CONTACT" not in sql
+            assert "BIRTH_DATE" not in sql
             return [(3, 2, 4)]
         if 'distinct "TEAM"' in sql:
             return [("a",), ("b",)]
@@ -698,5 +721,7 @@ def test_introspect_warehouse_never_reads_private_values():
     columns = {c["name"]: c for c in table["columns"]}
     assert "values" not in columns["gender"] and "values" not in columns["work_contact"]
     assert columns["team"]["values"] == ["a", "b"]
+    assert set(columns["birth_date"]) == {"name", "type", "nullable", "comment"}
     assert "rows" not in table  # a table with the person column keeps no rows
-    assert not any("GENDER" in s or "WORK_CONTACT" in s for s in reader.sql)
+    private = ("GENDER", "WORK_CONTACT", "BIRTH_DATE")
+    assert not any(name in s for s in reader.sql[2:] for name in private)
