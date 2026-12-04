@@ -42,6 +42,15 @@ USER_NS = "http://www.tableausoftware.com/xml/user"
 
 DATABASE, SCHEMA_NAME = "TEST_SANDBOX", "ASSIGNMENT_ITAY"
 VERSION = "26.3"  # the site's release; Tableau's schema README asks for the XSD's version
+# The data source file keeps the format version every Tableau file on the site carries: Tableau
+# Cloud 2026.3 refuses a data source declaring 26.3 ("Version mismatch", 5 December 2026). Its
+# manifest names the object-model features, as the site's own sample data source does.
+SOURCE_VERSION = "18.1"
+SOURCE_FEATURES = (
+    "ObjectModelEncapsulateLegacy",
+    "ObjectModelTableType",
+    "SchemaViewerObjectModel",
+)
 SOURCE_BUILD = "2026.3.0 (20263.26.1022.1645)"  # the build the vendored XSD was published from
 SITE_FIELD = "mart_dim_department.site_id"
 DEPARTMENT_FIELD = "mart_dim_department.department_id"
@@ -306,12 +315,13 @@ def datasource_xml(spec: dict[str, Any], connection: dict[str, Any]) -> str:
             "formatted-name": spec["data_source"]["name"],
             "inline": "true",
             "source-platform": "win",
-            "version": VERSION,
+            "version": SOURCE_VERSION,
         },
     )
     root.set("xmlns:user", USER_NS)  # declared as Tableau does, though nothing here uses it
     manifest = _el(root, "document-format-change-manifest")
-    _el(manifest, "ManifestByVersion")
+    for feature in SOURCE_FEATURES:
+        _el(manifest, feature)
     federated = _el(root, "connection", {"class": "federated"})
     names = _el(federated, "named-connections")
     item = _el(names, "named-connection", {"caption": server, "name": named})
