@@ -27,6 +27,7 @@ pipeline/target/
 pipeline/dbt_packages/
 pipeline/logs/
 logs/
+.user.yml
 
 # Generated data (regenerated from the seed; never committed)
 data/out/

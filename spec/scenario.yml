@@ -59,15 +59,15 @@ departments:
 # People the story names, so planted facts can filter on them. The generator gives them these
 # employee ids.
 key_people:
-  - {id: south_picking_manager, employee_id: 4012, department: south_picking, role: Shift manager, direct_reports: 40, note: Direct manager of about 40 hourly associates in South picking and packing, with no team leads in between; their teams lose the most people in early 2025.}
+  - {id: south_picking_manager, employee_id: 4012, department: south_picking, role: Shift manager, direct_reports: 40, note: "Direct manager of about 40 hourly associates in South picking and packing, with no team leads in between; their teams lose the most people in early 2025."}
 
 # The company-events table: dashboards mark these dates, and the agent can explain a spike.
 events:
   - {id: support_copilot_live, date: 2024-06-03, site: support, kind: support_copilot, title: Support copilot goes live, description: An AI assistant drafts replies for customer support agents.}
-  - {id: ai_team_formed, date: 2024-05-06, site: head_office, kind: team_formed, title: AI and Automation team formed, description: A new team at head office, staffed partly by transfers from support and operations.}
+  - {id: ai_team_formed, date: 2024-05-06, site: head_office, kind: team_formed, title: AI and Automation team formed, description: "A new team at head office, staffed partly by transfers from support and operations."}
   - {id: north_planner_live, date: 2024-07-01, site: north, kind: ai_shift_planner, title: AI shift planner at North, description: North plans shifts with an AI planner instead of by hand.}
   - {id: support_hiring_freeze, date: 2025-01-06, site: support, kind: hiring_freeze, title: Support hiring freeze, description: Customer support stops hiring for 2025; the copilot absorbs growth in contacts.}
-  - {id: support_hiring_resumed, date: 2026-01-05, site: support, kind: hiring_resumed, title: Support hiring resumes, description: Customer support hires again, only to replace leavers.}
+  - {id: support_hiring_resumed, date: 2026-01-05, site: support, kind: hiring_resumed, title: Support hiring resumes, description: "Customer support hires again, only to replace leavers."}
   - {id: south_clocks_replaced, date: 2025-03-10, site: south, kind: time_clock_replacement, title: South time clocks replaced, description: New time clocks at South drop some clock-outs for about six weeks.}
   - {id: south_planner_live, date: 2025-06-02, site: south, kind: ai_shift_planner, title: AI shift planner at South, description: South moves to the AI shift planner.}
 

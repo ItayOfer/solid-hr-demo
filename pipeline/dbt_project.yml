@@ -1,0 +1,26 @@
+# Parcelo's dbt project (ADR-003, ADR-012): stg_ views, core_ and mart_ tables, all in the
+# target's one schema, TEST_SANDBOX.ASSIGNMENT_ITAY (ADR-007). Run it through `make dbt`.
+name: parcelo
+version: "1.0.0"
+profile: parcelo
+
+model-paths: ["models"]
+test-paths: ["tests"]
+clean-targets: ["target"]
+
+flags:
+  # Nothing leaves the machine but the queries to Snowflake.
+  send_anonymous_usage_stats: false
+
+models:
+  parcelo:
+    # Descriptions (generated from spec/schema.yml) become Snowflake table and column comments.
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+    core:
+      +materialized: table
+    marts:
+      +materialized: table

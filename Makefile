@@ -6,7 +6,9 @@ define pending
 	@echo "Not built yet: arrives in $(1). See docs/phases/." >&2; exit 1
 endef
 
-.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd verify gate-p0 gate-p1 gate-p2 gate-p3 gate-p4 gate-p5 gate-p6 eval
+.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd \
+	data load dbt dbt-build dbt-yaml pipeline truth check-warehouse row-counts qa-p2 \
+	verify gate-p0 gate-p1 gate-p2 gate-p3 gate-p4 gate-p5 gate-p6 eval
 
 help: ## List the commands
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -44,8 +46,44 @@ scan-identifiers: ## Fail if a Snowflake account identifier appears anywhere pub
 erd: ## Write docs/erd.md from spec/schema.yml
 	uv run python -m hr_datagen.erd
 
+data: ## Generate Parcelo's source files from the seed into data/out
+	uv run python -m hr_datagen.generate
+
+load: ## Load data/out into the raw_ tables in Snowflake
+	uv run python scripts/sf/load_raw.py
+
+dbt: ## Run dbt in pipeline/ through the named connection: make dbt ARGS="build --select ..."
+	uv run python scripts/sf/run_dbt.py $(ARGS)
+
+dbt-build: ## Build every dbt model and run every dbt test
+	uv run python scripts/sf/run_dbt.py build
+
+dbt-yaml: ## Write dbt's descriptions and tests from spec/schema.yml
+	uv run python -m hr_datagen.dbt_yaml
+
+pipeline: ## From the seed to the marts: data, load, dbt-build
+	$(MAKE) --no-print-directory data
+	$(MAKE) --no-print-directory load
+	$(MAKE) --no-print-directory dbt-build
+
+truth: ## Planted facts and rates, recomputed from the marts (G5)
+	uv run python scripts/gates/truth.py
+
+check-warehouse: ## Snowflake's tables, columns, types and comments against the spec (G5)
+	uv run python scripts/gates/warehouse.py schema
+
+row-counts: ## Every table's row count against the phase spec's rules (G5)
+	uv run python scripts/gates/warehouse.py counts
+
+qa-p2: ## Write the G5 evidence in docs/phases/P2-qa from the warehouse
+	uv run python scripts/qa/p2_qa.py
+
 verify: ## All local checks, including Snowflake
-	$(call pending,P2)
+	$(MAKE) -s lint test
+	$(MAKE) -s dbt ARGS=test
+	$(MAKE) -s check-warehouse
+	$(MAKE) -s row-counts
+	$(MAKE) -s truth
 
 gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
 	uv run python scripts/gates/gate_p0.py
@@ -53,8 +91,8 @@ gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
 gate-p1: ## Gates G1-G4 checks, writes docs/phases/P1-gate.md
 	uv run python scripts/gates/gate_p1.py
 
-gate-p2: ## Gate G5 checks
-	$(call pending,P2)
+gate-p2: ## Gate G5 checks, writes docs/phases/P2-gate.md
+	uv run python scripts/gates/gate_p2.py
 
 gate-p3: ## Gates G6-G7 checks
 	$(call pending,P3)
