@@ -15,30 +15,35 @@ This repository's own use is in `semantic/`, run through `make semantic-inputs`,
 
 ## Use it on your own warehouse
 
-All commands run from the folder that holds your settings, through `uv run semantic-mcp …`. `semantic-mcp <command> --help` lists each command's options. The steps are introspect, build, correct, certify and serve.
+The package is installed only inside this repository's workspace, so how you run the command depends on where you are:
+
+- **Inside this repository:** `semantic-mcp …`.
+- **In a folder of your own:** `uvx --from <clone>/packages/semantic_mcp semantic-mcp …`, with `<clone>` the full path of this repository's clone. Or add the package to your own uv project with `uv add <clone>/packages/semantic_mcp`, then use `semantic-mcp …` there.
+
+The commands below are written as `semantic-mcp …`; put the prefix for your case in front. Run them from the folder that holds your settings folder. `semantic-mcp <command> --help` lists each command's options. The steps are introspect, build, correct, certify and serve.
 
 ### 0. Settings
 
-Copy [`semantic/build.yml`](../../semantic/build.yml) into a folder of your own (say `semantic/`) and change it: the layer's name and description, the database and schema, the table prefixes (`layers`, `fact_prefix`, `dimension_prefix`, `queryable_prefix`), the calendar table, the person column and minimum group size for privacy, and the paths to your glossary and dbt manifest. Paths in it are relative to its own folder. Add a Snowflake connection entry to `~/.snowflake/connections.toml`, as in the quickstart.
+Copy [`semantic/build.yml`](../../semantic/build.yml) into a folder of your own (say `my_layer/`) and change it: the layer's name and description, the database and schema, the table prefixes (`layers`, `fact_prefix`, `dimension_prefix`, `queryable_prefix`), the calendar table, the person column and minimum group size for privacy, and the paths to your glossary and dbt manifest. Paths in it are relative to its own folder; `output` names the layer and review files it writes (below, `hr.semantic.yml` and `review.md`). Add a Snowflake connection entry to your `connections.toml`, as in the quickstart.
 
 ### 1. Introspect
 
 Read the warehouse and dbt into committed snapshots (`inputs/warehouse.json` and `inputs/dbt.json`). Run `dbt parse` (or any dbt command that writes `target/manifest.json`) first.
 
 ```bash
-uv run semantic-mcp introspect dbt --config semantic/build.yml
-uv run semantic-mcp introspect warehouse --config semantic/build.yml --connection <connection>
+semantic-mcp introspect dbt --config my_layer/build.yml
+semantic-mcp introspect warehouse --config my_layer/build.yml --connection <connection>
 ```
 
-The warehouse snapshot holds no values of personal, contact or pay columns; the dbt snapshot holds no paths, profile, target or timestamps. Introspection is the only step that reaches the warehouse; everything after it runs from the snapshots, so CI can run it.
+The warehouse snapshot holds no values of personal, contact or pay columns; the dbt snapshot holds no paths, profile, target or timestamps. Introspection is the only build step that reaches the warehouse: `build` runs from the snapshots, so CI can run it. `validate --live` and `serve` reach the warehouse too, to run SQL.
 
 ### 2. Build
 
 Draft the layer from the snapshots, the glossary and the vocabulary packs, then apply corrections and certifications.
 
 ```bash
-uv run semantic-mcp build --config semantic/build.yml
-uv run semantic-mcp validate --layer semantic/hr.semantic.yml --live --connection <connection>
+semantic-mcp build --config my_layer/build.yml
+semantic-mcp validate --layer my_layer/hr.semantic.yml --live --connection <connection>
 ```
 
 `build` writes the layer and `review.md`: for each metric its glossary definition, its computation, the SQL of its worked example, that example's result on the glossary's fixture, its flags and its sources; then every protected column and every dimension. `--check` exits 1 if either file would change; `--no-corrections` shows the draft alone. `validate --live` compiles and runs every metric on Snowflake; `validate --fixture DIR` runs the worked examples on CSV files.
@@ -46,7 +51,7 @@ uv run semantic-mcp validate --layer semantic/hr.semantic.yml --live --connectio
 To see the SQL the server would run for one request:
 
 ```bash
-uv run semantic-mcp compile --layer semantic/hr.semantic.yml --metric headcount --by site --from 2025-01-01 --to 2025-03-31
+semantic-mcp compile --layer my_layer/hr.semantic.yml --metric headcount --by site --from 2025-01-01 --to 2025-03-31
 ```
 
 ### 3. Correct
@@ -56,23 +61,29 @@ Read `review.md` against the glossary. Each change goes in `corrections.yml` wit
 ```yaml
 version: 1
 corrections:
-  - target: metrics.headcount.snapshot
-    set: last_period
-    reason: Headcount over several months is the last month's number (glossary).
-  - target: metrics.sum_unpaid_leave_days
+  - target: metrics.department_month_count
     drop: true
-    reason: Not a number HR asks for.
+    reason: 'Not certified by Itay: a technical row count; HR never asks for it.'
+  - target: metrics.promotions.filters
+    set:
+      - event_type = 'promotion'
+      - event_date >= CAST('2023-01-01' AS DATE)
+    reason: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts
+      would understate those years; every other fact starts on 1 January 2023.
+  - target: metrics.promotions.time.first
+    set: 2023-01-01
+    reason: The metric's data starts on 1 January 2023, after the filter above.
 ```
 
-A target is `metrics.<id>.<field>`, `dimensions.<id>.<field>`, `metrics.<id>` or `dimensions.<id>` (with `set` or `drop: true`), or `metrics` or `dimensions` (with `add`). The build applies the corrections in order and refuses a stale one: a target that no longer exists, or a `set` equal to what the draft already says. So the corrections file always shows exactly what the person changed, and why.
+These three are from this repository's `semantic/corrections.yml`. A target is a dotted path into the draft, as deep as it needs to go: `metrics.<id>`, `metrics.<id>.<field>`, `metrics.promotions.time.first`, and the same for `dimensions`. Each entry has its `reason` and exactly one of `set`, `drop: true` or `add` (which appends to a list, such as `metrics` or `dimensions`). The build applies the corrections in order and refuses a stale one: a target that no longer exists, or a `set` equal to what the draft already says. So the corrections file always shows exactly what the person changed, and why.
 
 ### 4. Certify
 
 A person certifies each metric, in a terminal, then rebuilds so the certifications reach the layer:
 
 ```bash
-uv run semantic-mcp certify --layer semantic/hr.semantic.yml --certifications semantic/certifications.yml
-uv run semantic-mcp build --config semantic/build.yml
+semantic-mcp certify --layer my_layer/hr.semantic.yml --certifications my_layer/certifications.yml
+semantic-mcp build --config my_layer/build.yml
 ```
 
 `certify` refuses to run without a terminal, so no script or agent can certify. It shows each metric as the review page does and asks y or n (`--metric ID` asks about one). Each certification stores who (git's `user.name`), when, and a hash of everything that makes the metric's number: its computation and unit, the columns and joins its dimensions resolve to, the privacy class of every column it reads, the calendar, the minimum group size, and the compiled SQL of its worked example. Descriptions and synonyms are left out, so wording can change without re-certifying. `validate --certified` lists the metrics whose hash matches.
@@ -80,7 +91,7 @@ uv run semantic-mcp build --config semantic/build.yml
 ### 5. Serve
 
 ```bash
-uv run semantic-mcp serve --layer semantic/hr.semantic.yml --connection <connection>
+semantic-mcp serve --layer my_layer/hr.semantic.yml --connection <connection>
 ```
 
 The server speaks MCP over stdio, so any MCP client can start it (the quickstart shows Claude Code and Claude Desktop). Run the client from a folder outside your repository, so the agent answers from the server rather than from your files. `--duckdb DIR` (repeatable) serves from CSV files instead of Snowflake, for tests.
@@ -101,7 +112,8 @@ A metric is served only while its stored hash matches the layer. Every statement
 - **The drafting rules fit this glossary.** They were developed against this demo's glossary, with its wording, and won't fit every glossary. For example, a metric counted at one point in time is drafted as a snapshot only when its definition uses wording the rules know ("last day of the month", "end of the month", "at month end", or the last month of a period). Other snapshot wording drafts a plain sum over the period, and a person has to correct it.
 - **Dimensions outside a glossary grain are settled by people.** The draft offers each metric every dimension its table can reach, and flags the ones the glossary's grain doesn't name. Whether such a dimension stays is a human correction, made before certifying.
 - **`run_sql` refuses a protected column by name, in any table.** So department-month `pay_cost_usd` in `mart_fct_department_month`, which is organisational finance, is refused there because the same name is a pay column in `mart_fct_employee_month`. Use the certified metric instead (`pay_cost_usd`). The guard fails closed on purpose.
-- **Overlapping groups can narrow down one person's pay change.** Pay metrics hide every group of fewer than 5 people, but comparing two overlapping groups (a site with and without one department, say) can still single out one person's change. This is a limit of any minimum group size; only stronger methods, such as added noise, would close it.
+- **Department pay is shown for every department, however small.** Department-month pay cost (`pay_cost_usd`) and budget variance (`budget_variance_usd`) count as organisational finance (ADR-013), so the minimum group size doesn't apply to them. A department-month with few people shows their pay cost, as the dashboards do; with one person, it is that person's pay.
+- **Overlapping groups can narrow down one person's pay change.** Person-level pay metrics hide every group of fewer than 5 people, but comparing two overlapping groups (a site with and without one department, say) can still single out one person's change. This is a limit of any minimum group size; only stronger methods, such as added noise, would close it.
 - **An expired Snowflake session isn't reopened.** If the session expires while the server runs, restart the server (in Claude Code, `/mcp`, then reconnect) and sign in again. Tracked in #102.
 - **Text values can't contain quotes, backslashes or control characters.** A filter value with a quote or a backslash is refused. A control character (a newline or a tab) isn't refused yet: it is written as Snowflake's escape, which DuckDB reads as two characters, so the same value means something else on each. It can't inject SQL, and no value in this demo's data has one. Refusing it too is #92.
 - **Snowflake only, for now.** The SQL is portable (it also runs on DuckDB in the tests), but introspection and the live connection are written for Snowflake.

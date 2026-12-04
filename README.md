@@ -7,11 +7,11 @@ An HR analytics demo environment: simulated company data modelled in Snowflake, 
 <!-- quickstart:start -->
 ## Quickstart: ask the agent yourself
 
-The agent is your own Claude, connected to a small MCP server that runs on your machine. The server holds a semantic layer: the company's HR metrics (headcount, turnover, overtime, absence, pay changes and more), each defined from the approved glossary and certified by a person. Claude asks the server for a metric; the server compiles it to SQL, checks it, runs it on the marts in `TEST_SANDBOX.ASSIGNMENT_ITAY` with your own Snowflake sign-in, and returns the number with the SQL that produced it. For questions no metric answers, Claude can send one guarded, read-only SELECT. Nothing is hosted and no credential is stored: it reads what your Snowflake role can read.
+The agent is your own Claude, connected to a small MCP server that runs on your machine. The server holds a semantic layer of 31 certified HR metrics (headcount, turnover, overtime, absence, pay changes and more): 23 defined from the approved glossary and 8 drafted from the warehouse's columns, each certified by a person. Claude asks the server for a metric; the server compiles it to SQL, checks it, runs it on the marts in `TEST_SANDBOX.ASSIGNMENT_ITAY` with your own Snowflake sign-in, and returns the number with the SQL that produced it. For questions no metric answers, Claude can send one guarded, read-only SELECT. Nothing is hosted and no credential is stored: it reads what your Snowflake role can read.
 
 You need `git`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself), a Snowflake role that can read `TEST_SANDBOX.ASSIGNMENT_ITAY`, and Claude Code or Claude Desktop.
 
-**1. Your Snowflake connection.** Add an entry to `~/.snowflake/connections.toml` and fill in your own values. `<connection>` is any name you choose; you will use it again below. Keep the file private (`chmod 0600`).
+**1. Your Snowflake connection.** Add an entry to `~/.snowflake/connections.toml` and fill in your own values. If your connections already live in `~/Library/Application Support/snowflake/` (macOS, for example from Snowflake CLI), add the entry there instead. `<connection>` is any name you choose; you will use it again below. Keep the file private (`chmod 0600`).
 
 ```toml
 [<connection>]
@@ -25,6 +25,8 @@ database = "TEST_SANDBOX"
 schema = "ASSIGNMENT_ITAY"
 ```
 
+The server signs in through the Snowflake connector with whatever this entry says. It was tested with a programmatic access token; browser sign-in (`externalbrowser`) goes through the same connector but hasn't been tested here.
+
 **2. Clone and install.**
 
 ```bash
@@ -33,41 +35,41 @@ cd solid-hr-demo
 uv sync --frozen
 ```
 
-**3a. Claude Code.** Open a terminal in a folder outside the clone: the folder you will start Claude Code in. Run this there, with `<clone>` replaced by the clone's full path (for example `/Users/you/solid-hr-demo`) and `<connection>` by your entry's name. Outside the clone, Claude answers from the server rather than by reading the repository's files.
+**3a. Claude Code.** Make a new, empty folder for Claude Code, for example `mkdir -p ~/parcelo-agent`, and open a terminal there. Not your home folder, nor any folder the clone is in. Run this there, with `<clone>` replaced by the clone's full path (for example `/Users/you/solid-hr-demo`) and `<connection>` by your entry's name. In a folder that doesn't contain the clone, Claude answers from the server rather than by reading the repository's files.
 
 ```bash
-# in a folder outside the clone
+# in the new, empty folder
 claude mcp add parcelo-hr -- uv run --frozen --directory <clone> semantic-mcp serve --connection <connection>
 ```
 
 Then start `claude` in that folder. `/mcp` shows the server as connected. The first question that needs data opens your Snowflake sign-in; later questions reuse that session.
 
-**3b. Claude Desktop.** Open Settings → Developer → Edit Config, add this to `claude_desktop_config.json` with the same two replacements (`<clone>` as a full path), and restart Claude Desktop. If the server doesn't start, Claude Desktop may not find `uv`: put its full path (`which uv` prints it) as `command`.
+**3b. Claude Desktop.** Open Settings → Developer → Edit Config, add this to `claude_desktop_config.json` with the same two replacements (`<clone>` as a full path), and replace `<uv>` with the full path that `which uv` prints (Claude Desktop may not see your shell's `PATH`). Then restart Claude Desktop. If the first answer times out while you sign in to Snowflake, ask again.
 
 ```json
 {
   "mcpServers": {
     "parcelo-hr": {
-      "command": "uv",
+      "command": "<uv>",
       "args": ["run", "--frozen", "--directory", "<clone>", "semantic-mcp", "serve", "--connection", "<connection>"]
     }
   }
 }
 ```
 
-**Three questions to start with.** The data runs through November 2026; "last month" means November 2026.
+**Three questions to start with.** The data runs through 30 November 2026.
 
-1. What was headcount at each site at the end of last month? Show me the SQL.
+1. What was headcount at each site at the end of November 2026? Show me the SQL.
 2. How did voluntary turnover at South change by quarter in 2025?
-3. What was the biggest month-on-month change in headcount, and which company event explains it?
+3. Did the customer support centre hire anyone in 2025, and which company event explains it?
 
 **What the guardrails refuse.** These are enforced in the server's code, not left to Claude:
 
-- A metric that isn't certified, or whose definition changed since it was certified.
+- A metric that isn't certified, or whose computation changed since it was certified.
 - Any SQL but one read-only SELECT: writes, table changes, several statements, `select … into`.
 - Any table but a `mart_` table in `TEST_SANDBOX.ASSIGNMENT_ITAY`; table functions, stages, system functions and user-defined functions.
 - Personal and contact columns (names, birth dates, gender, emails, phone numbers, home addresses), anywhere, and `select *` over a table that has one.
-- One person's pay. Ad hoc SQL can't read pay columns. A pay metric can't be grouped or filtered by person, and any group of fewer than 5 people is hidden, with a note saying so.
+- One person's pay. Ad hoc SQL can't read pay columns. A pay metric can't be grouped or filtered by person, and any group of fewer than 5 people in person-level pay is hidden, with a note saying so. Department-month pay cost and budget variance count as organisational finance, so they are shown for every department, however small.
 - Results over 1,000 rows, and statements running over 60 seconds.
 
 Every statement carries the query tag `semantic_mcp`, so you can find it in your query history. How the layer is drafted, corrected and certified: [`packages/semantic_mcp/README.md`](packages/semantic_mcp/README.md).
