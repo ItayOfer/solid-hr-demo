@@ -4,7 +4,8 @@ The contract: `semantic_mcp.compiler.compile(layer, request, enforce_privacy=Tru
 from `semantic_mcp.layer.load` and a request as a mapping, and returns one SELECT as text. The text
 is in sqlglot's canonical Snowflake form (parsing it and generating it again with sqlglot in the
 Snowflake dialect returns it unchanged) and names its tables unqualified. Each snapshot file is that
-text plus a final newline. A bad request raises `semantic_mcp.compiler.RequestError`. The SQL runs
+text plus a final newline. A bad request raises `semantic_mcp.compiler.RequestError`; one the
+privacy rule refuses raises its subclass `semantic_mcp.compiler.PrivacyRefused`. The SQL runs
 in DuckDB on the glossary fixture plus tests/semantic/fixtures/dims/. No Snowflake, Tableau or LLM.
 """
 
@@ -99,8 +100,9 @@ def test_same_request_same_sql():
 
 
 def test_bad_requests_refused():
-    from semantic_mcp.compiler import RequestError
+    from semantic_mcp.compiler import PrivacyRefused, RequestError
 
+    assert issubclass(PrivacyRefused, RequestError)
     bad = [
         {"metric": "no_such_metric"},
         {"metric": "transfers", "group_by": ["manager"]},  # not one of its dimensions
@@ -111,17 +113,24 @@ def test_bad_requests_refused():
         {"metric": "headcount", "time_grain": "week"},  # a monthly metric
         {"metric": "headcount", "time_from": "2025-02-01", "time_to": "2025-01-01"},
         {
-            "metric": "avg_pay_change_pct",
-            "filters": [{"dimension": "employee", "op": "eq", "values": [10]}],
-        },
-        {"metric": "avg_pay_change_pct", "group_by": ["employee"]},
-        {
             "metric": "headcount",
             "filters": [{"dimension": "site", "op": "between", "values": ["a", "b"]}],
         },
     ]
     for request in bad:
-        with pytest.raises(RequestError):
+        with pytest.raises(RequestError) as caught:
+            compiled(request)
+        assert not isinstance(caught.value, PrivacyRefused), request
+    # A person as a group or filter of a pay metric is a privacy refusal, not a bad request.
+    person = [
+        {
+            "metric": "avg_pay_change_pct",
+            "filters": [{"dimension": "employee", "op": "eq", "values": [10]}],
+        },
+        {"metric": "avg_pay_change_pct", "group_by": ["employee"]},
+    ]
+    for request in person:
+        with pytest.raises(PrivacyRefused):
             compiled(request)
     # An unknown value gets a hint: the closest value or label.
     with pytest.raises(RequestError) as caught:
@@ -160,7 +169,7 @@ def test_pay_metric_hides_small_groups():
     assert round(value_of(columns, rows), 4) == 0.11
     assert "group_size" in columns
     columns, rows = run(fixture_db(), compiled(request, privacy=True))
-    assert rows == []  # 2 people, under the minimum of 5
-    # A whole total of 7 people is shown.
+    assert rows == []  # 2 people, under the mini layer's minimum of 3
+    # The whole total covers the 4 people with a pay change (hires and exits have none): shown.
     columns, rows = run(fixture_db(), compiled({"metric": "avg_pay_change_pct"}, privacy=True))
-    assert len(rows) == 1 and rows[0][columns.index("group_size")] == 7.0
+    assert len(rows) == 1 and rows[0][columns.index("group_size")] == 4.0

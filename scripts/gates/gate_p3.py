@@ -3,7 +3,8 @@
 The report is docs/phases/P3-gate.md.
 
 The 35 rows other than T1.9 run in task order. T5.2 and T9.2 rewrite committed inputs to show that
-introspection reproduces them; the gate then restores those files, so the tree is never left dirty.
+introspection reproduces them; the gate then restores all of `semantic/` as committed (untracked
+files included, and named in the evidence), so the tree is never left dirty.
 Then the report is written, T1.9 scans everything (that fresh report included) for account
 identifiers, the report is rewritten with T1.9's result, and the gate exits 1 if any of the 36
 rows failed. Hand checks (G6, G7) are listed, not run.
@@ -123,17 +124,22 @@ def scan() -> tuple[bool, str]:
 # --- T5 ---------------------------------------------------------------------------------------
 
 
+def restore_semantic() -> str:
+    """Put `semantic/` back as committed, untracked files included, and say what was there."""
+    untracked = sh("git ls-files --others --exclude-standard -- semantic").out.strip()
+    sh("git checkout -- semantic")
+    sh("git clean -fd -- semantic")
+    return f"untracked files removed from semantic/: {untracked or 'none'}"
+
+
 def inputs_reproduced() -> tuple[bool, str]:
     r = sh("make -s semantic-inputs < /dev/null", timeout=LONG)
-    changed = sh("git status --porcelain semantic/inputs | wc -l | tr -d ' '").out.strip()
-    status = sh("git status --porcelain semantic/inputs").out.strip()
-    # Never leave the tree dirty for the close.
-    sh("git checkout -- semantic/inputs")
-    ok = r.code == 0 and changed == "0"
-    return (
-        ok,
-        f"make -s semantic-inputs: exit {r.code}; changed files: {changed}\n{status}\n{r.text}",
-    )
+    status = sh("git status --porcelain -- semantic/inputs").out.strip()
+    changed = len(status.splitlines()) if status else 0
+    tidy = restore_semantic()  # never leave the tree dirty for the close
+    ok = r.code == 0 and changed == 0
+    head = f"make -s semantic-inputs: exit {r.code}; changed files: {changed}"
+    return ok, f"{head}\n{status}\n{tidy}\n{r.text}"
 
 
 def layer_facts() -> tuple[bool, str]:
@@ -159,11 +165,13 @@ def certified() -> tuple[bool, str]:
 
 def tableau_reproduced() -> tuple[bool, str]:
     ok, evidence = last_line_n_of_n("semantic-tableau", "fields")()
-    changed = sh(
-        "git status --porcelain semantic/inputs/tableau.json | wc -l | tr -d ' '"
-    ).out.strip()
-    sh("git checkout -- semantic/inputs/tableau.json")
-    return ok and changed == "0", f"{evidence}\ntableau.json changed: {changed}"
+    status = sh("git status --porcelain -- semantic").out.strip()
+    changed = len(status.splitlines()) if status else 0
+    tidy = restore_semantic()
+    return (
+        ok and changed == 0,
+        f"{evidence}\nchanged files in semantic/: {changed}\n{status}\n{tidy}",
+    )
 
 
 ISSUES = f"gh issue list --repo {REPO} --milestone P3 --state all --json number --jq 'length'"
@@ -330,7 +338,7 @@ ROWS = [
     Row(
         "T9.2",
         "G6: every mapped calculated field reproduces its views' numbers",
-        "make -s semantic-tableau < /dev/null  → fields: N ok of N; tableau.json unchanged",
+        "make -s semantic-tableau < /dev/null  → fields: N ok of N; semantic/ unchanged",
         tableau_reproduced,
     ),
     merged_row("T9.3", "feat/p3-t9-tableau-input"),

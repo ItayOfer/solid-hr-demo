@@ -6,7 +6,7 @@ acceptance tests can tell the builder's and the compiler's work apart from this 
 - GLOSSARY_ORACLE: for each of the 23 glossary metrics, its kind and built-in filters (for the
   reader), the worked example as a request on mart columns, and a two-month (or otherwise
   different) probe with its expected value on the glossary fixture. The probes catch what a single
-  worked example can't: headcount over January and February is 7 (the last month), not 15.
+  worked example can't: headcount over January and February is 7 (the last month), not 14 (the sum).
 - REQUEST_ORACLE: a hand-written SQL for each of the 12 compile requests in
   fixtures/requests.yml, giving the output contract's columns and rows.
 """
@@ -136,7 +136,7 @@ GLOSSARY_ORACLE: dict[str, Reading] = {
     ),
     "avg_pay_change_pct": Reading(
         "aggregate",
-        (),
+        ("pay_change_pct is not null",),
         Ask({"event_type": "transfer", "to_department_id": "ai_automation"}, JAN_FEB),
         Ask({"event_type": "salary_adjustment"}),
         0.035,
@@ -152,7 +152,7 @@ REQUEST_ORACLE: dict[str, str] = {
         group by 1 order by 1""",
     "r02_headcount_by_month": """
         select month_start_date as period, count(*) as value from mart_fct_employee_month
-        where is_active_at_month_end
+        where is_active_at_month_end and tenure_months <= 40
           and month_start_date between date '2025-01-01' and date '2025-02-01'
         group by 1 order by 1""",
     "r03_headcount_by_quarter": """
@@ -167,12 +167,13 @@ REQUEST_ORACLE: dict[str, str] = {
           (sum(case when is_active_at_month_start then 1 else 0 end)
            + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0 as denominator
         from mart_fct_employee_month
-        where month_start_date between date '2025-01-01' and date '2025-02-01'
+        where tenure_months >= 12
+          and month_start_date between date '2025-01-01' and date '2025-02-01'
         group by 1, 2 order by 1, 2""",
     "r05_overtime_by_department_at_two_sites": """
         select department_id as department, sum(overtime_hours) as value
         from mart_fct_employee_month
-        where site_id in ('north', 'south')
+        where site_id not in ('head_office', 'support')
           and month_start_date between date '2025-01-01' and date '2025-02-01'
         group by 1 order by 1""",
     "r06_weekly_overtime_by_manager": """
@@ -180,7 +181,8 @@ REQUEST_ORACLE: dict[str, str] = {
           sum(overtime_hours) / nullif(sum(employed_days) / 7.0, 0) as value,
           sum(overtime_hours) as numerator, sum(employed_days) / 7.0 as denominator
         from mart_fct_employee_month
-        where pay_basis = 'hourly' and month_start_date = date '2025-01-01'
+        where pay_basis = 'hourly' and tenure_months between 10 and 50
+          and month_start_date = date '2025-01-01'
         group by 1 order by 1""",
     "r07_absence_by_week": """
         select week_start_date as period, avg(absent) as value from (
@@ -190,16 +192,16 @@ REQUEST_ORACLE: dict[str, str] = {
           where (e.is_scheduled or e.is_on_leave) and e.site_id <> 'head_office'
           group by 1, 2)
         group by 1 order by 1""",
-    "r08_absence_at_south_by_month": """
-        select cast(date_trunc('month', week_start_date) as date) as period, avg(absent) as value
+    "r08_absence_by_site_and_month": """
+        select site_id as site, cast(date_trunc('month', week_start_date) as date) as period,
+          avg(absent) as value
         from (
-          select e.employee_id, d.week_start_date,
+          select e.employee_id, e.site_id, d.week_start_date,
             max(case when e.leave_type_id in ('sick', 'unpaid') then 1.0 else 0.0 end) as absent
           from mart_fct_employee_day e join mart_dim_date d on d.calendar_date = e.work_date
           where (e.is_scheduled or e.is_on_leave) and e.site_id <> 'head_office'
-            and e.site_id = 'south'
-          group by 1, 2)
-        group by 1 order by 1""",
+          group by 1, 2, 3)
+        group by 1, 2 order by 1, 2""",
     "r09_budget_used_by_site": """
         select site_id as site, sum(pay_cost_usd) / nullif(sum(budget_usd), 0) as value,
           sum(pay_cost_usd) as numerator, sum(budget_usd) as denominator
@@ -209,12 +211,14 @@ REQUEST_ORACLE: dict[str, str] = {
     "r10_pay_change_by_event_type_privacy_off": """
         select event_type, avg(pay_change_pct) as value, count(distinct employee_id) as group_size
         from mart_fct_lifecycle_event
-        where event_type in ('promotion', 'salary_adjustment', 'transfer')
+        where pay_change_pct is not null
+          and event_type in ('promotion', 'salary_adjustment', 'transfer')
         group by 1 order by 1""",
     "r11_pay_change_total_privacy_on": """
         select avg(pay_change_pct) as value, count(distinct employee_id) as group_size
         from mart_fct_lifecycle_event
-        having count(distinct employee_id) >= 5""",
+        where pay_change_pct is not null
+        having count(distinct employee_id) >= 3""",
     "r12_late_arrivals_by_site_name": """
         select s.site_name,
           sum(case when e.is_late_arrival then 1 else 0 end)
@@ -223,6 +227,7 @@ REQUEST_ORACLE: dict[str, str] = {
           sum(case when e.is_late_arrival then 1 else 0 end) as numerator,
           sum(case when e.is_scheduled and e.punch_count > 0 then 1 else 0 end) as denominator
         from mart_fct_employee_day e join mart_dim_site s on s.site_id = e.site_id
+        where s.site_name not in ('Head office')
         group by 1 order by 1""",
 }
 

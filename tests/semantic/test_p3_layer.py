@@ -112,9 +112,23 @@ def test_validator_finds_broken_layers(tmp_path):
     )
     breaks["pay_change_pct"] = d
 
+    # A core twin of the employee-month mart: same columns, joins and paths, but not queryable.
     d = copy.deepcopy(base)
-    metric(d, "overtime_hours")["table"] = "core_employees"
-    breaks["core_employees"] = d
+    month = next(t for t in d["tables"] if t["name"] == "mart_fct_employee_month")
+    twin = copy.deepcopy(month)
+    twin["name"], twin["layer"] = "core_employee_month_twin", "core"
+    twin.pop("built_from", None)
+    twin["feeds"] = []
+    d["tables"].append(twin)
+    for dim in d["dimensions"]:
+        if "mart_fct_employee_month" in dim["via"]:
+            dim["via"]["core_employee_month_twin"] = dict(dim["via"]["mart_fct_employee_month"])
+    for join in list(d["joins"]):
+        if join["from"].startswith("mart_fct_employee_month."):
+            column = join["from"].split(".", 1)[1]
+            d["joins"].append({"from": f"core_employee_month_twin.{column}", "to": join["to"]})
+    metric(d, "overtime_hours")["table"] = "core_employee_month_twin"
+    breaks["core_employee_month_twin"] = d
 
     assert len(breaks) == 12
     for i, (name, data) in enumerate(breaks.items()):
@@ -131,9 +145,11 @@ def test_metric_hash_is_stable(tmp_path):
     again = layer.load(write(tmp_path, base, "again.yml"))
     reordered = copy.deepcopy(base)
     reordered["metrics"] = list(reversed(reordered["metrics"]))
-    m = metric(reordered, "voluntary_turnover_rate")
-    for key in list(m):
-        m[key] = m.pop(key)  # same keys, different order
+    index = next(
+        i for i, m in enumerate(reordered["metrics"]) if m["id"] == "voluntary_turnover_rate"
+    )
+    reordered["metrics"][index] = dict(reversed(list(reordered["metrics"][index].items())))
+    m = reordered["metrics"][index]
     m["description"] = "Reworded for the agent."
     m["synonyms"] = ["attrition", "quit rate", "resignations"]
     m["name"] = "Voluntary turnover (monthly)"

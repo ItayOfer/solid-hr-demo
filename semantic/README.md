@@ -19,7 +19,9 @@ The builder never reads `spec/schema.yml` or `spec/scenario.yml`: a real client 
 
 ## The layer (`hr.semantic.yml`)
 
-All names are lower case. Dates are `YYYY-MM-DD`. Every list is sorted by `id` or `name`, except `columns`, which keep the table's order. The file is written by `semantic_mcp.layer.dump`, so the same layer always gives the same bytes.
+All names are lower case. Dates are `YYYY-MM-DD`.
+
+**Order.** `load` accepts lists and keys in any order. `dump` sorts lists of objects: tables and metrics by `name` or `id`, joins by `from`, and so on. Lists of text (`synonyms`, `filters`, `primary_key`, `dimensions`) and `columns` keep their order. The file is written by `semantic_mcp.layer.dump`, so the same layer always gives the same bytes.
 
 ```yaml
 version: 1
@@ -66,6 +68,8 @@ Each join is `{from: <table>.<column>, to: <table>.<column>}`: many rows to one,
 | `kind` | `category` (`eq`, `in`, `not_in`) or `number` (also `between`, `gte`, `lte`). A value is written as its column's type: text in quotes, numbers bare. |
 | `via` | One path per fact table that has the dimension: either `{column: <fact column>}`, or `{column: <fact column>, attribute: <dim table>.<column>}`, reached through the join from that fact column. |
 | `values` | For a category with 50 values or fewer: `[{value, label}]`, the labels from the dimension table (`south` → "South fulfilment centre"). |
+
+A dimension's path never ends at a `personal`, `contact` or `pay` column.
 | `sources` | Optional: `{tableau: [...]}`, the Tableau calculated fields mapped to it (a band, for example). |
 
 ### `metrics[]`
@@ -136,8 +140,9 @@ time_grain: month                    # optional: day, week, month, quarter or ye
 
   Counts are coalesced to 0. Rows are ordered by the `group_by` columns, then `period`.
 - **Privacy.** `compile(layer, request, enforce_privacy=True)` is the default, and the server always uses it.
-  - A pay metric can't group or filter by a dimension whose path ends at `privacy.person_column`.
-  - Every row of a pay metric, a whole total included, needs `count(distinct <person_column>) >= min_group_size`, or it is left out (`having`).
+  - A pay metric can't group or filter by a dimension whose path ends at `privacy.person_column`: `compile` raises `PrivacyRefused`, a subclass of `RequestError`, and the server reports it as `refused:`.
+  - Every row of a pay metric, a whole total included, needs `count(distinct <person_column>) >= min_group_size` over the rows the metric reads after its filters, or it is left out (`having`). A pay metric's filters leave out rows with no pay value (the average pay change has `pay_change_pct is not null`, as the glossary leaves hires and exits out), so the group counts only people whose pay is in the number.
+  - The server adds a note when a pay metric's rows may be hidden: a sentence with the words "hidden" and "privacy".
   - The fixture checks, the review page and the planted-fact check call it with `enforce_privacy=False`, because they check the computation, not what is served.
 - **Determinism and form.**
   - The same request gives the same SQL, byte for byte. The order of `filters` doesn't matter; the order of `group_by` does.

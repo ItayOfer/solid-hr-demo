@@ -7,27 +7,40 @@ requests:
   - id: r01_headcount_by_site
     request: {metric: headcount, group_by: [site], time_from: 2025-01-01, time_to: 2025-02-28}
   - id: r02_headcount_by_month
-    request: {metric: headcount, time_from: 2025-01-01, time_to: 2025-02-28, time_grain: month}
+    request:
+      metric: headcount
+      filters: [{dimension: tenure_months, op: lte, values: [40]}]
+      time_from: 2025-01-01
+      time_to: 2025-02-28
+      time_grain: month
   - id: r03_headcount_by_quarter
     request: {metric: headcount, time_from: 2025-01-01, time_to: 2025-03-31, time_grain: quarter}
   - id: r04_voluntary_turnover_by_site_and_month
-    request: {metric: voluntary_turnover_rate, group_by: [site], time_from: 2025-01-01, time_to: 2025-02-28, time_grain: month}
+    request:
+      metric: voluntary_turnover_rate
+      group_by: [site]
+      filters: [{dimension: tenure_months, op: gte, values: [12]}]
+      time_from: 2025-01-01
+      time_to: 2025-02-28
+      time_grain: month
   - id: r05_overtime_by_department_at_two_sites
     request:
       metric: overtime_hours
       group_by: [department]
-      filters: [{dimension: site, op: in, values: [north, south]}]
+      filters: [{dimension: site, op: not_in, values: [head_office, support]}]
       time_from: 2025-01-01
       time_to: 2025-02-28
   - id: r06_weekly_overtime_by_manager
-    request: {metric: avg_weekly_overtime_hours, group_by: [manager], time_from: 2025-01-01, time_to: 2025-01-31}
+    request:
+      metric: avg_weekly_overtime_hours
+      group_by: [manager]
+      filters: [{dimension: tenure_months, op: between, values: [10, 50]}]
+      time_from: 2025-01-01
+      time_to: 2025-01-31
   - id: r07_absence_by_week
     request: {metric: absence_rate_weekly, time_grain: week}
-  - id: r08_absence_at_south_by_month
-    request:
-      metric: absence_rate_weekly
-      filters: [{dimension: site, op: eq, values: [south]}]
-      time_grain: month
+  - id: r08_absence_by_site_and_month
+    request: {metric: absence_rate_weekly, group_by: [site], time_grain: month}
   - id: r09_budget_used_by_site
     request: {metric: budget_used_rate, group_by: [site], time_from: 2025-01-01, time_to: 2025-01-31}
   - id: r10_pay_change_by_event_type_privacy_off
@@ -39,4 +52,7 @@ requests:
   - id: r11_pay_change_total_privacy_on
     request: {metric: avg_pay_change_pct}
   - id: r12_late_arrivals_by_site_name
-    request: {metric: late_arrival_rate, group_by: [site_name]}
+    request:
+      metric: late_arrival_rate
+      group_by: [site_name]
+      filters: [{dimension: site_name, op: not_in, values: [Head office]}]

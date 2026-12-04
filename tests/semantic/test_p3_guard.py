@@ -10,8 +10,10 @@ The contract:
   Snowflake dialect) or raises `guard.Refused` with the reason.
 - `semantic_mcp.warehouse.connect(connection_name, database, schema)` calls
   `snowflake.connector.connect(connection_name=…, database=…, schema=…, session_parameters={…})`
-  (looked up on the module at call time), then checks `current_database()` and `current_schema()`
-  and raises `warehouse.WarehouseError` (closing the connection) if they differ.
+  (looked up on the module at call time), then runs one statement,
+  `select current_database(), current_schema()`, and nothing else, and raises
+  `warehouse.WarehouseError` (closing the connection) if they differ. The backend it returns has
+  `close()`.
 - `warehouse.DuckDB(dirs)` loads every CSV in each folder as a table.
 - `warehouse.execute(backend, sql, limit=1000, timeout=60)` returns `(columns, rows)` and raises
   `warehouse.TooManyRows` above `limit` rows and `warehouse.Timeout` when the statement times out
@@ -38,6 +40,7 @@ COLUMNS = {
     "mart_fct_employee_month": ["employee_id", "month_start_date", "site_id", "annualized_pay_usd"],
     "mart_fct_lifecycle_event": LIFECYCLE,
     "mart_fct_employee_day": ["employee_id", "work_date", "site_id"],
+    "mart_dim_person_test": ["employee_id", "first_name"],  # a mart with a personal column
 }
 PROTECTED = {
     "first_name": "personal",
@@ -203,7 +206,8 @@ def test_refuses_protected_columns():
     assert_all_refused(
         [
             "select email from mart_dim_site",
-            "select * from mart_fct_lifecycle_event e join core_employees c using (employee_id)",
+            "select * from mart_dim_person_test",
+            "select t.* from mart_dim_person_test t",
         ],
         fallback=False,
     )

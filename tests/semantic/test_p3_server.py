@@ -7,6 +7,8 @@ The contract:
   `rows` is a list of lists in `columns` order.
 - A refusal comes back as an error result (`is_error`) whose first text block starts with
   `not certified:`, `refused:`, `bad request:`, `timeout:` or `too many rows:`.
+- `notes` is a list of sentences; when the privacy rule hides rows, one of them says so, with the
+  words "hidden" and "privacy". The compiler's `PrivacyRefused` comes back as `refused:`.
 - `query_metric` takes the request's fields as its arguments (`metric`, `group_by`, `filters`,
   `time_from`, `time_to`, `time_grain`).
 """
@@ -211,8 +213,11 @@ def test_person_level_pay_refused(tmp_path):
     person, small = with_session(certified_layer(tmp_path), body)
     assert error_text(person).startswith("refused:")
     data = payload(small)
-    assert not small.is_error and data["rows"] == []
-    assert any("5" in note for note in data["notes"]), data["notes"]
+    assert not small.is_error and data["rows"] == [] and data["row_count"] == 0
+    assert isinstance(data["notes"], list)
+    assert any("hidden" in n.lower() and "privacy" in n.lower() for n in data["notes"]), data[
+        "notes"
+    ]
 
 
 def test_instructions_cover_behaviour(tmp_path):

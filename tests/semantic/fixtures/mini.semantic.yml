@@ -3,6 +3,8 @@
 # contract the validator, the compiler and the server are tested against (docs/phases/P3.md).
 # Ten metrics, at least one of each kind: snapshot, ratio, sum, built-in filter, two-step by
 # person-week, count on events, pay metric, department-month, distinct count, day mart.
+# min_group_size is 3, not the real layer's 5, because the fixture is tiny: the average pay change
+# hides a group of 2 (the worked example) and shows the whole total of 4 people with a pay change.
 version: 1
 name: parcelo_hr_mini
 description: A small layer over the glossary fixture, for tests.
@@ -14,7 +16,7 @@ warehouse:
   data_through: 2025-03-23
 privacy:
   person_column: employee_id
-  min_group_size: 5
+  min_group_size: 3
 
 tables:
   - name: core_employees
@@ -220,7 +222,7 @@ dimensions:
   - id: site
     name: Site
     description: The work site.
-    synonyms: [location, facility]
+    synonyms: [facility, location]
     kind: category
     via:
       mart_fct_department_month: {column: site_id}
@@ -293,7 +295,7 @@ metrics:
     table: mart_fct_lifecycle_event
     time: {column: event_date, grain: day, first: 2025-01-01, last: 2025-02-14}
     expression: avg(pay_change_pct)
-    filters: []
+    filters: [pay_change_pct is not null]
     dimensions: [department, employee, event_type, from_department, site, to_department]
     example:
       request:
@@ -341,7 +343,7 @@ metrics:
     numerator: sum(overtime_hours)
     denominator: sum(employed_days) / 7.0
     filters: ["pay_basis = 'hourly'"]
-    dimensions: [department, manager, site]
+    dimensions: [department, manager, site, tenure_months]
     example:
       request:
         metric: avg_weekly_overtime_hours
@@ -385,7 +387,7 @@ metrics:
     expression: count(*)
     snapshot: last_period
     filters: [is_active_at_month_end]
-    dimensions: [department, manager, pay_basis, site, site_name]
+    dimensions: [department, manager, pay_basis, site, site_name, tenure_months]
     example:
       request: {metric: headcount, time_from: 2025-02-01, time_to: 2025-02-28}
       expected: 7
