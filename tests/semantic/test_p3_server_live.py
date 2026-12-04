@@ -13,8 +13,6 @@ import pytest
 import yaml
 from oracle import LAYER, ROOT, load_yaml
 
-pytestmark = pytest.mark.xfail(strict=True)
-
 CERTIFIED = ("headcount", "transfers", "voluntary_turnover_rate")
 
 
