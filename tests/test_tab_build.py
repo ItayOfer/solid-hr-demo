@@ -164,17 +164,14 @@ class FakeEndpoint:
 
     def create_extract(self, item, encrypt=False):
         self._record("create_extract", item.name, item.project_name)
-        return SimpleNamespace(id="job")
+        return SimpleNamespace(id="job-1")
 
     def refresh(self, item, incremental=False):
         self._record("refresh", item.name, item.project_name)
-        return SimpleNamespace(id="job")
+        return SimpleNamespace(id="job-1")
 
     def delete(self, item_id):  # exists on the real server; the build must never reach it
         self._record("delete", item_id)
-
-    def wait_for_job(self, job, timeout=None):
-        return SimpleNamespace(finish_code=0)
 
 
 class FakeServer:
@@ -185,7 +182,7 @@ class FakeServer:
         self.projects = FakeEndpoint(self, "projects", list(projects))
         self.datasources = FakeEndpoint(self, "datasources", list(sources))
         self.workbooks = FakeEndpoint(self, "workbooks", [])
-        self.jobs = FakeEndpoint(self, "jobs", [])
+        self.jobs = FakeEndpoint(self, "jobs", [SimpleNamespace(id="job-1", status="Success")])
 
 
 def _project(name=PROJECT):
@@ -220,7 +217,7 @@ def test_guard_allows_exactly_the_adr_operations(pager, tmp_path):
     assert guard.publish_source(file).name == SOURCE
     server.datasources.items.append(_source())
     guard.publish_workbook(tmp_path / "workbook.twb")
-    assert guard.extract().finish_code == 0
+    assert guard.extract() == "Success"
     server.datasources.items[:] = [_source(extract=True)]
     guard.extract()
     assert guard.validate_workbook("<workbook />")["status"] == 200
@@ -358,6 +355,21 @@ def test_data_source_takes_only_four_connection_fields():
     assert all(value in text for value in CONNECTION.values())
     assert not any(v in text for v in ("xxsftokenxx", "xxaccountidxx", "xxauthxx", "xxkeyfilexx"))
     assert text == build.datasource_xml(SPEC, CONNECTION)
+
+
+def test_only_numbers_are_measures():
+    """Tableau refuses to load a data source with a time column as a measure (5 December 2026)."""
+    root = ET.fromstring(build.datasource_xml(SPEC, CONNECTION))
+    columns = root.findall("column")
+    assert len(columns) == 79
+    for column in columns:
+        if column.get("role") == "measure":
+            assert column.get("datatype") in {"integer", "real"}, column.attrib
+            assert column.get("type") == "quantitative", column.attrib
+        else:
+            assert column.get("type") in {"nominal", "ordinal"}, column.attrib
+    times = [c for c in columns if c.get("datatype") == "datetime"]
+    assert len(times) == 4 and all(c.get("hidden") == "true" for c in times)
 
 
 def test_field_names_follow_decision_2():

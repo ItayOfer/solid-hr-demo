@@ -41,16 +41,18 @@ USER_STUB = ROOT / "tableau" / "xsd" / "user_stub.xsd"
 USER_NS = "http://www.tableausoftware.com/xml/user"
 
 DATABASE, SCHEMA_NAME = "TEST_SANDBOX", "ASSIGNMENT_ITAY"
-VERSION = "26.3"  # the site's release; Tableau's schema README asks for the XSD's version
-# The data source file keeps the format version every Tableau file on the site carries: Tableau
-# Cloud 2026.3 refuses a data source declaring 26.3 ("Version mismatch", 5 December 2026). Its
-# manifest names the object-model features, as the site's own sample data source does.
-SOURCE_VERSION = "18.1"
+# Both files declare the format version every Tableau file on the site carries, 18.1, and are
+# validated against Tableau's XSD for 2026.3, the site's release. Tableau Cloud 2026.3 refuses a
+# file declaring 26.3 ("Version mismatch", 5 December 2026), as Tableau's schema README suggests;
+# the lead approved 18.1. Each manifest names the features in use, as the site's samples do.
+VERSION = "18.1"
+SOURCE_VERSION = VERSION
 SOURCE_FEATURES = (
     "ObjectModelEncapsulateLegacy",
     "ObjectModelTableType",
     "SchemaViewerObjectModel",
 )
+BOOK_FEATURES = (*SOURCE_FEATURES, "SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers")
 SOURCE_BUILD = "2026.3.0 (20263.26.1022.1645)"  # the build the vendored XSD was published from
 SITE_FIELD = "mart_dim_department.site_id"
 DEPARTMENT_FIELD = "mart_dim_department.department_id"
@@ -138,7 +140,9 @@ class Column:
 
     @property
     def role(self) -> str:
-        if self.column.endswith("employee_id") or self.datatype in {"string", "date", "boolean"}:
+        # only numbers can be measures: Tableau refuses to load a data source whose time column
+        # is a measure ("can't interpret field as measure", 5 December 2026)
+        if self.column.endswith("employee_id") or self.datatype not in {"integer", "real"}:
             return "dimension"
         return "measure"
 
@@ -956,9 +960,11 @@ def workbook_xml(spec: dict[str, Any], layout: dict[str, Any], site: dict[str, A
     `datasource_url` Tableau gave the published data source. Nothing else is connected.
     """
     book = Book(spec, layout, site)
-    attrs = {"original-version": VERSION, "source-build": SOURCE_BUILD, "version": VERSION}
-    root = _el(None, "workbook", {**attrs, "source-platform": "win"})
-    _el(_el(root, "document-format-change-manifest"), "ManifestByVersion")
+    attrs = {"source-build": SOURCE_BUILD, "source-platform": "win", "version": VERSION}
+    root = _el(None, "workbook", attrs)
+    manifest = _el(root, "document-format-change-manifest")
+    for feature in BOOK_FEATURES:
+        _el(manifest, feature)
     _el(root, "preferences")
     sources = _el(root, "datasources")
     params = {"hasconnection": "false", "inline": "true", "name": "Parameters", "version": VERSION}
@@ -1209,7 +1215,20 @@ class Guard:
                 source.project_name,
                 lambda: self.server.datasources.create_extract(source, encrypt=False),
             )
-        return self.server.jobs.wait_for_job(job, timeout=3600)
+        return self.wait(job.id)
+
+    def wait(self, job_id: str, pause: float = 15, tries: int = 240) -> str:
+        """The job's final status, read from the site's job list. (The REST API's Query Job
+        refuses the job type `create_extracts`, so tableauserverclient's `wait_for_job` can't.)"""
+        import time
+
+        for _ in range(tries):
+            jobs, _ = self.server.jobs.get()
+            status = next((j.status for j in jobs if j.id == job_id), None)
+            if status in {"Success", "Failed", "Cancelled"}:
+                return status
+            time.sleep(pause)
+        return "Timeout"
 
     def validate_workbook(self, text: str) -> dict[str, Any]:
         """The REST API's validate-only Validate Workbook (3.29+): nothing is stored on the site."""
@@ -1389,10 +1408,9 @@ def _publish_source(r: Run) -> int:
 
 
 def _extract(r: Run) -> int:
-    job = r.guard.extract()
-    code = getattr(job, "finish_code", None)
-    r.out(f"extract job finished, finish code {code}")
-    return 0 if str(code) == "0" else 1
+    status = r.guard.extract()
+    r.out(f"extract job finished: {status}")
+    return 0 if status == "Success" else 1
 
 
 def _publish_workbook(r: Run) -> int:
