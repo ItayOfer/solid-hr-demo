@@ -4,11 +4,8 @@ It checks the evidence's shape; Itay judges its content at the gate. No Snowflak
 import re
 from pathlib import Path
 
-import pytest
 from hr_datagen.spec import layer
 from p2_helpers import QA, SCHEMA, load, report
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 SMALL_TABLES = {"core_sites": 4, "core_departments": 14, "core_leave_types": 3}
 SMALL_TABLES["core_company_events"] = 7

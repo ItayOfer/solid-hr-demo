@@ -76,7 +76,7 @@ row-counts: ## Every table's row count against the phase spec's rules (G5)
 	uv run python scripts/gates/warehouse.py counts
 
 qa-p2: ## Write the G5 evidence in docs/phases/P2-qa from the warehouse
-	$(call pending,P2-T6)
+	uv run python scripts/qa/p2_qa.py
 
 verify: ## All local checks, including Snowflake
 	$(MAKE) -s lint test
