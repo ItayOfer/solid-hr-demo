@@ -6,10 +6,7 @@ from __future__ import annotations
 
 import re
 
-import pytest
 from oracle import ROOT
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 START, END = "<!-- quickstart:start -->", "<!-- quickstart:end -->"
 ASSIGNMENT = re.compile(
