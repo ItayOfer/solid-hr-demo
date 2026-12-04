@@ -2325,7 +2325,10 @@ metrics:
         - site_id
         - work_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:009fdebb5eb03bad4eb733ee448ef9aaf5c5b06900f481d9c70c0ae29ba3afdc
   - id: avg_pay_change_pct
     name: Average pay change
     description: The average change in yearly base pay that came with an event, as a fraction of the old
@@ -2393,7 +2396,10 @@ metrics:
         - pay_change_pct
         - to_department_id
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:4627fa38fa334c01b657782d663ef8d5efc9e110cf2013cb5dd122ae96500632
   - id: avg_span_of_control
     name: Average span of control
     description: How many people the average manager directly manages at the end of the month.
@@ -2444,7 +2450,10 @@ metrics:
         - manager_employee_id
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:bb93911988c34edc40de66e49791554e31ee0a6021e1760ad98c8950cafb7d94
   - id: avg_weekly_overtime_hours
     name: Average weekly overtime per hourly worker
     description: The overtime hours an average hourly worker puts in each week they are employed. Salaried
@@ -2502,7 +2511,10 @@ metrics:
         - pay_basis
         - site_id
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:08c6c240d8293950abeea8d80bbc6fcb9b024e5a678c5f0bcff6fc42951cef1b
   - id: budget_used_rate
     name: Budget used
     description: The share of the planned pay budget that departments actually spent on pay. Above 100%
@@ -2544,7 +2556,10 @@ metrics:
         - month_start_date
         - pay_cost_usd
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:42ef5df3ac6513623e911d5b1856a1fe31027066691de731286cd2cbe7c537e0
   - id: double_punch_rate
     name: Double-punch rate
     description: The share of clocked-in days with at least one repeated punch, a sign of a faulty clock
@@ -2589,7 +2604,10 @@ metrics:
         - punch_count
         - work_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:64c1c42f447a3f4870944c97c2636c4a1c39d3c636ed3725d2c8303c37741c26
   - id: exits
     name: Leavers
     description: The number of people who left Parcelo in the period, whether they resigned or were let
@@ -2639,7 +2657,10 @@ metrics:
         - is_exited_this_month
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:671af67b0dc8693489b8f72481ce717749ba9d0d07a629ba0af9e93f4440715d
   - id: headcount
     name: Headcount
     description: The number of people employed on the last day of the month. For a period of several months,
@@ -2690,7 +2711,10 @@ metrics:
         - is_active_at_month_end
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:15063f606b39c3cb746feaf2d8e52bce0c359a7ede6632656ff46f8d5ef99fb7
   - id: hires
     name: Hires
     description: The number of people who joined Parcelo in the period.
@@ -2738,7 +2762,10 @@ metrics:
         - is_hired_this_month
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:1ad8fd5b5293294c5ee3ad6d13f5738b665fe32dcab52ee723845d860ed03686
   - id: illness_absence_rate_weekly
     name: Sick-leave absence rate (weekly)
     description: The share of people on a roster who were off sick for at least one day in a given week.
@@ -2789,7 +2816,10 @@ metrics:
         - site_id
         - work_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:27529b9acdf4945782ad7ef81d7135241ef047a10477bea83f4b7e369b4b9f33
   - id: involuntary_turnover_rate
     name: Involuntary turnover rate (monthly)
     description: Of the people we had in an average month, the share who were let go that month (layoffs
@@ -2842,7 +2872,10 @@ metrics:
         - is_voluntary_exit
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:395844c6df6c5d64268f10dd5ca6e1a9e5fd9c1c5bd1954d47902be9caa9fdb6
   - id: late_arrival_rate
     name: Late-arrival rate
     description: The share of scheduled shifts where the person clocked in more than 5 minutes after the
@@ -2888,7 +2921,10 @@ metrics:
         - punch_count
         - work_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:579fbcface447686b5dc33f57276d04eea0630fec177f610470ded7967e5f67b
   - id: leave_day_count
     name: Leave day count
     description: The number of rows of mart_fct_leave_day. Leave actually taken, one row per working day
@@ -2921,7 +2957,10 @@ metrics:
       columns:
         - leave_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:2d868f40eabc92d0ee2db79f4ef42b6e1d6111bb55c135201ca29d00d0b9b0ca
   - id: lifecycle_event_count
     name: Lifecycle event count
     description: The number of rows of mart_fct_lifecycle_event. Every hire, promotion, salary adjustment,
@@ -2969,7 +3008,10 @@ metrics:
       columns:
         - event_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:0de5755d1c5bffcb28a8d88cd3a88f1540f4edc39444f6f9962179c2f1a5ccd8
   - id: missing_clock_out_rate
     name: Missing clock-out rate
     description: The share of clocked-in days where a clock-in has no matching clock-out, so the hours
@@ -3020,7 +3062,10 @@ metrics:
         - site_id
         - work_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:4c24a5ce7b4e34246010308463380bc2cbd1ce679aece11542d680bfe93853b1
   - id: overtime_hours
     name: Overtime hours
     description: Total hours worked beyond the scheduled shifts in the period.
@@ -3074,7 +3119,10 @@ metrics:
         - overtime_hours
         - site_id
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:e692dac13a766aec708b84fd102fd06d5e9eb15093ea4a338094aebc5283355b
   - id: pay_cost_usd
     name: Pay cost
     description: What the people in a department cost in pay in the period, in US dollars, including overtime
@@ -3114,7 +3162,10 @@ metrics:
         - month_start_date
         - pay_cost_usd
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:f4b1f038f7a3c77daf912ecf7e0a63cae5674c0b2857144b2d6e8264c09d83a0
   - id: promotion_rate
     name: Promotion rate
     description: The share of people promoted in the period. Over a year it is the yearly promotion rate.
@@ -3164,7 +3215,10 @@ metrics:
         - is_promoted_this_month
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:24a08d468c307c23440960ddb3cf5feb8231e27dc4a6831bd357661cf3886a05
   - id: promotions
     name: Promotions
     description: The number of promotions in the period, where a promotion is a move to a higher job level
@@ -3219,7 +3273,10 @@ metrics:
         - event_date
         - event_type
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:ea4a913af15ea12807bfb7090c6719a9141cfbc1563b6a3880c2210c2f721201
   - id: sick_days_per_employee_month
     name: Sick days per employee per month
     description: The average number of working days of sick leave a person takes in a month.
@@ -3267,7 +3324,10 @@ metrics:
         - month_start_date
         - sick_leave_days
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:0a28565097626e50e8576864dbd276b79c11861434810e2b18aee0b51b2cd517
   - id: sum_budget_usd
     name: Total budget in US dollars
     description: 'Sum of budget_usd in mart_fct_department_month: Planned pay cost for the month in US
@@ -3298,7 +3358,10 @@ metrics:
         - budget_usd
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:e1222ad97629c3f901c6ececaf1fd789f461388133262548e2b246f8883a9c95
   - id: sum_budget_variance_usd
     name: Total budget variance in US dollars
     description: 'Sum of budget_variance_usd in mart_fct_department_month: budget_usd minus pay_cost_usd;
@@ -3330,7 +3393,10 @@ metrics:
         - budget_variance_usd
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:dad085aed9105e1850ddfdd33b17b14cc5d63641a62e5c2a8b065261718f93ab
   - id: sum_scheduled_hours_employee_month
     name: Total scheduled hours (employee month)
     description: 'Sum of scheduled_hours in mart_fct_employee_month: Paid hours scheduled in the month.'
@@ -3370,7 +3436,10 @@ metrics:
         - month_start_date
         - scheduled_hours
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:59148921308960809034c1756b93af0d20d4b61fd5d4ad48bd6e379ed150625a
   - id: sum_sick_leave_days
     name: Total sick leave days
     description: 'Sum of sick_leave_days in mart_fct_employee_month: Working days of approved sick leave
@@ -3411,7 +3480,10 @@ metrics:
         - month_start_date
         - sick_leave_days
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:77695291ec47c13b5564d0b9562e9a28cd1872938b4456694bcffb951ccd61a9
   - id: sum_unpaid_leave_days
     name: Total unpaid leave days
     description: 'Sum of unpaid_leave_days in mart_fct_employee_month: Working days of approved unpaid
@@ -3451,7 +3523,10 @@ metrics:
         - month_start_date
         - unpaid_leave_days
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:d1d424fa4fc947f58568be9905f146cf9e036d66f75d5013964ba84b89eb7654
   - id: sum_vacation_leave_days
     name: Total vacation leave days
     description: 'Sum of vacation_leave_days in mart_fct_employee_month: Working days of approved vacation
@@ -3492,7 +3567,10 @@ metrics:
         - month_start_date
         - vacation_leave_days
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:8bace588cd1539ad5027cca143093b433513fb598168ddafe727a01e6d54ac74
   - id: transfers
     name: Transfers
     description: The number of moves from one department to another in the period, whatever happened to
@@ -3553,7 +3631,10 @@ metrics:
         - event_type
         - to_department_id
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:8c357f2c8eac1d2dd7a62ce1418a4b318cc0a9d5762d6b54d8611ec2a73c1911
   - id: turnover_rate
     name: Total turnover rate (monthly)
     description: Of the people we had in an average month, the share who left that month for any reason.
@@ -3607,7 +3688,10 @@ metrics:
         - is_exited_this_month
         - month_start_date
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:8d3e0446a23cc9893ba4e6e7b569c12fc5ffe2bbc6f62c6843ea49168bf8a74b
   - id: vacation_days_per_employee_year
     name: Vacation days per employee per year
     description: How many working days of vacation a person who has been with us at least a year takes
@@ -3659,7 +3743,10 @@ metrics:
         - tenure_months
         - vacation_leave_days
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:83367136db456245336fc99bd2aebed826a42173a077cac1d4714a96bf14acdb
   - id: voluntary_turnover_rate
     name: Voluntary turnover rate (monthly)
     description: Of the people we had in an average month, the share who resigned that month. Over several
@@ -3720,7 +3807,10 @@ metrics:
         - month_start_date
         - site_id
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:bf2cac9458f5fa2f7d4b731eaadacfa8034bc47a56c42c4072c5b54f7de8bce7
   - id: worked_hours
     name: Worked hours
     description: Total paid hours worked in the period, from the time clocks.
@@ -3773,4 +3863,7 @@ metrics:
         - site_id
         - worked_hours
     flags: []
-    certified: null
+    certified:
+      by: Itay Ofer
+      'on': 2026-12-04
+      hash: sha256:dd407abd0bae3e8f494f7b9633669d47af253610fd4de7792baf96acc9982a2f

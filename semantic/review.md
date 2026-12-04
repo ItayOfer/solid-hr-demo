@@ -5,7 +5,7 @@ Written by `make semantic-build` from `semantic/inputs/`, the glossary and the v
 - Metrics: 31 (23 from the glossary, 8 suggested by the warehouse)
 - Metrics with open flags: 0
 - Corrections applied: 73
-- Certified: 0 of 31
+- Certified: 31 of 31
 - Dimensions: 27; tables: 27; joins: 42
 - Data through: 2026-11-30
 
@@ -15,7 +15,7 @@ Fixture results compile each worked example with privacy off, on the glossary's 
 
 ### `exits`: Leavers
 
-- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The number of people who left Parcelo in the period, whether they resigned or were let go.
 - **Glossary formula:** count of employee-months with is_exited_this_month
 - **Glossary filters:** No filter: resignations and dismissals both count; is_voluntary_exit tells them apart.
@@ -42,7 +42,7 @@ WHERE
 
 ### `headcount`: Headcount
 
-- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The number of people employed on the last day of the month. For a period of several months, the last month's number.
 - **Glossary formula:** count of employee-months with is_active_at_month_end, in the last month of the period
 - **Glossary filters:** Employees only; Parcelo has no contractors in the data. A person counts once, in the department they are in on the last day of the month.
@@ -71,7 +71,7 @@ WHERE
 
 ### `hires`: Hires
 
-- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R1 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The number of people who joined Parcelo in the period.
 - **Glossary formula:** count of employee-months with is_hired_this_month
 - **Glossary filters:** No filter: every hire in the period counts, placed by the month-end rule (their department on the last day of their first month).
@@ -99,7 +99,7 @@ WHERE
 
 ### `involuntary_turnover_rate`: Involuntary turnover rate (monthly)
 
-- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Of the people we had in an average month, the share who were let go that month (layoffs and dismissals). Over several months it is one ratio, as for voluntary turnover.
 - **Glossary formula:** dismissals in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
 - **Glossary filters:** Dismissals only (is_voluntary_exit false); resignations are not counted. The denominator is the same group the filters select, month by month.
@@ -136,7 +136,7 @@ WHERE
 
 ### `turnover_rate`: Total turnover rate (monthly)
 
-- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Of the people we had in an average month, the share who left that month for any reason. Over several months it is one ratio, total leavers over total average headcount, as for voluntary turnover.
 - **Glossary formula:** leavers in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
 - **Glossary filters:** Resignations and dismissals both count. The denominator is the same group the filters select, month by month.
@@ -173,7 +173,7 @@ WHERE
 
 ### `voluntary_turnover_rate`: Voluntary turnover rate (monthly)
 
-- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R1 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Of the people we had in an average month, the share who resigned that month. Over several months it is one ratio, total resignations over total average headcount, which weights busier months more; it equals the plain average of the monthly rates only when headcount is flat. Tableau must compute it as that one ratio.
 - **Glossary formula:** resignations in the period ÷ the sum, over its months, of average headcount ((people at the month's start + people at its end) ÷ 2)
 - **Glossary filters:** Resignations only (is_voluntary_exit true); people let go are not counted. The denominator is the same group the filters select, month by month.
@@ -210,7 +210,7 @@ WHERE
 
 ### `avg_span_of_control`: Average span of control
 
-- **Area** R2 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R2 · **unit** count · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** How many people the average manager directly manages at the end of the month.
 - **Glossary formula:** people employed at month end who have a manager ÷ the number of distinct managers they report to
 - **Glossary filters:** Direct reports only; a manager's manager is not counted twice. People with no manager (the top of the tree) are left out.
@@ -243,7 +243,7 @@ WHERE
 
 ### `budget_used_rate`: Budget used
 
-- **Area** R2 · **unit** percent · **origin** glossary · **table** `mart_fct_department_month` · **not certified**
+- **Area** R2 · **unit** percent · **origin** glossary · **table** `mart_fct_department_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The share of the planned pay budget that departments actually spent on pay. Above 100% means over budget.
 - **Glossary formula:** pay cost ÷ budget, summed over the department-months selected
 - **Glossary filters:** Only department-months that have a budget (budget_usd not null).
@@ -272,7 +272,7 @@ WHERE
 
 ### `pay_cost_usd`: Pay cost
 
-- **Area** R2 · **unit** usd · **origin** glossary · **table** `mart_fct_department_month` · **not certified**
+- **Area** R2 · **unit** usd · **origin** glossary · **table** `mart_fct_department_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** What the people in a department cost in pay in the period, in US dollars, including overtime pay.
 - **Glossary formula:** sum of pay_cost_usd over the department-months selected
 - **Glossary filters:** No filter: every department-month counts, with or without a budget.
@@ -299,7 +299,7 @@ WHERE
 
 ### `avg_weekly_overtime_hours`: Average weekly overtime per hourly worker
 
-- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The overtime hours an average hourly worker puts in each week they are employed. Salaried staff log no overtime and are not part of it.
 - **Glossary formula:** overtime hours of hourly workers ÷ their worker-weeks, where worker-weeks are employed days ÷ 7
 - **Glossary filters:** Hourly workers only (pay_basis = 'hourly'), always; it is part of the metric, not a choice. Overtime is time worked beyond the scheduled shift; days with a missing clock-out add none.
@@ -331,7 +331,7 @@ WHERE
 
 ### `double_punch_rate`: Double-punch rate
 
-- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The share of clocked-in days with at least one repeated punch, a sign of a faulty clock or a mistake at the clock.
 - **Glossary formula:** days with a double punch ÷ days with at least one clock punch
 - **Glossary filters:** Days the person clocked in on.
@@ -359,7 +359,7 @@ FROM mart_fct_employee_day
 
 ### `late_arrival_rate`: Late-arrival rate
 
-- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The share of scheduled shifts where the person clocked in more than 5 minutes after the shift's start.
 - **Glossary formula:** late arrivals ÷ scheduled days with at least one clock punch
 - **Glossary filters:** Scheduled days the person clocked in on; leave days and days with no punch are left out.
@@ -387,7 +387,7 @@ FROM mart_fct_employee_day
 
 ### `missing_clock_out_rate`: Missing clock-out rate
 
-- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Area** R3 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
 - **Glossary formula:** days with a missing clock-out ÷ days with at least one clock punch
 - **Glossary filters:** Days the person clocked in on; a double punch never counts as a missing clock-out.
@@ -417,7 +417,7 @@ WHERE
 
 ### `overtime_hours`: Overtime hours
 
-- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Total hours worked beyond the scheduled shifts in the period.
 - **Glossary formula:** sum of overtime_hours
 - **Glossary filters:** No filter: every employee-month counts; days with a missing clock-out add none.
@@ -445,7 +445,7 @@ WHERE
 
 ### `worked_hours`: Worked hours
 
-- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R3 · **unit** hours · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Total paid hours worked in the period, from the time clocks.
 - **Glossary formula:** sum of worked_hours
 - **Glossary filters:** No filter: every employee-month counts; days with a missing clock-out add nothing, since their hours are unknown, and head-office staff, who do not clock in, add none.
@@ -473,7 +473,7 @@ WHERE
 
 ### `absence_rate_weekly`: Absence rate (weekly)
 
-- **Area** R4 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Area** R4 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The share of people on a roster who were absent from work for at least one day in a given week, for illness or other unplanned reasons. Planned vacation does not count. It matches how the US Bureau of Labor Statistics measures absence.
 - **Glossary formula:** person-weeks with at least one day of sick or unpaid leave ÷ person-weeks with any scheduled day or leave, at the rostered sites (North, South and support), in Monday-to-Sunday weeks
 - **Glossary filters:** Sick and unpaid leave count; vacation does not. Rostered sites only. Head-office staff have no rosters and appear in the day mart only on leave days, so counting them would inflate the rate. A week belongs to the period that contains its Monday.
@@ -515,7 +515,7 @@ FROM (
 
 ### `illness_absence_rate_weekly`: Sick-leave absence rate (weekly)
 
-- **Area** R4 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **not certified**
+- **Area** R4 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_day` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The share of people on a roster who were off sick for at least one day in a given week.
 - **Glossary formula:** person-weeks with at least one day of sick leave ÷ person-weeks with any scheduled day or leave, at the rostered sites (North, South and support), in Monday-to-Sunday weeks
 - **Glossary filters:** Sick leave only. Rostered sites only, as for the absence rate. A week belongs to the period that contains its Monday.
@@ -557,7 +557,7 @@ FROM (
 
 ### `sick_days_per_employee_month`: Sick days per employee per month
 
-- **Area** R4 · **unit** days · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R4 · **unit** days · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The average number of working days of sick leave a person takes in a month.
 - **Glossary formula:** working days of sick leave ÷ employee-months
 - **Glossary filters:** Approved sick leave only; vacation and unpaid leave are not counted. Every employee-month counts in the denominator, including partial months.
@@ -587,7 +587,7 @@ WHERE
 
 ### `vacation_days_per_employee_year`: Vacation days per employee per year
 
-- **Area** R4 · **unit** days · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R4 · **unit** days · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** How many working days of vacation a person who has been with us at least a year takes in a year.
 - **Glossary formula:** working days of vacation ÷ person-years (employee-months ÷ 12), for people with at least 12 months' tenure
 - **Glossary filters:** People with at least 12 months' tenure in that month (tenure_months >= 12), as the benchmark counts days after a year of service. Approved vacation only; sick and unpaid leave are not counted.
@@ -618,7 +618,7 @@ WHERE
 
 ### `avg_pay_change_pct`: Average pay change
 
-- **Area** R5 · **unit** percent · **origin** glossary · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Area** R5 · **unit** percent · **origin** glossary · **table** `mart_fct_lifecycle_event` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The average change in yearly base pay that came with an event, as a fraction of the old pay. Filter on the event type to get raises from promotions, transfers or pay reviews.
 - **Glossary formula:** average of pay_change_pct over the events selected
 - **Glossary filters:** Hires and exits have no pay change and are left out. Usually filtered to one event type (promotion, salary_adjustment or transfer). The salary-increase benchmark is a payroll-wide budget that includes people with no raise. It matches this metric over salary_adjustment events because the generator writes one pay-review event for every person every year, 0% raises included.
@@ -652,7 +652,7 @@ WHERE
 
 ### `promotion_rate`: Promotion rate
 
-- **Area** R5 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R5 · **unit** percent · **origin** glossary · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The share of people promoted in the period. Over a year it is the yearly promotion rate. It is one ratio, total promotions over average month-end headcount, not an average of monthly rates.
 - **Glossary formula:** promotions in the period ÷ average month-end headcount over the period's months
 - **Glossary filters:** The denominator is the same group the filters select.
@@ -685,7 +685,7 @@ WHERE
 
 ### `promotions`: Promotions
 
-- **Area** R5 · **unit** count · **origin** glossary · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Area** R5 · **unit** count · **origin** glossary · **table** `mart_fct_lifecycle_event` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The number of promotions in the period, where a promotion is a move to a higher job level in the same department and job family.
 - **Glossary formula:** count of lifecycle events of type promotion
 - **Glossary filters:** Promotions only; a move to another department is a transfer, even with a higher level.
@@ -717,7 +717,7 @@ WHERE
 
 ### `transfers`: Transfers
 
-- **Area** R5 · **unit** count · **origin** glossary · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Area** R5 · **unit** count · **origin** glossary · **table** `mart_fct_lifecycle_event` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The number of moves from one department to another in the period, whatever happened to job and pay with them.
 - **Glossary formula:** count of lifecycle events of type transfer
 - **Glossary filters:** Transfers only; filter on to_department_id or from_department_id for moves into or out of a department.
@@ -750,7 +750,7 @@ WHERE
 
 ### `sum_budget_usd`: Total budget in US dollars
 
-- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
+- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_department_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Sum of budget_usd in mart_fct_department_month: Planned pay cost for the month in US dollars, from core_department_budgets; null when finance set no budget.
 - **Computation:** `sum(budget_usd)`
 - **Always-on filters:** none
@@ -762,7 +762,7 @@ WHERE
 
 ### `sum_budget_variance_usd`: Total budget variance in US dollars
 
-- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
+- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_department_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Sum of budget_variance_usd in mart_fct_department_month: budget_usd minus pay_cost_usd; negative means over budget. Null when there is no budget.
 - **Computation:** `sum(budget_variance_usd)`
 - **Always-on filters:** none
@@ -774,7 +774,7 @@ WHERE
 
 ### `sum_scheduled_hours_employee_month`: Total scheduled hours (employee month)
 
-- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Sum of scheduled_hours in mart_fct_employee_month: Paid hours scheduled in the month.
 - **Computation:** `sum(scheduled_hours)`
 - **Always-on filters:** none
@@ -787,7 +787,7 @@ WHERE
 
 ### `leave_day_count`: Leave day count
 
-- **Area** R4 · **unit** count · **origin** warehouse · **table** `mart_fct_leave_day` · **not certified**
+- **Area** R4 · **unit** count · **origin** warehouse · **table** `mart_fct_leave_day` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The number of rows of mart_fct_leave_day. Leave actually taken, one row per working day of approved leave, so leave can be counted by day, week or month even when a request spans months.
 - **Computation:** `count(*)`
 - **Always-on filters:** none
@@ -799,7 +799,7 @@ WHERE
 
 ### `sum_sick_leave_days`: Total sick leave days
 
-- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Sum of sick_leave_days in mart_fct_employee_month: Working days of approved sick leave in the month.
 - **Computation:** `sum(sick_leave_days)`
 - **Always-on filters:** none
@@ -812,7 +812,7 @@ WHERE
 
 ### `sum_unpaid_leave_days`: Total unpaid leave days
 
-- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Sum of unpaid_leave_days in mart_fct_employee_month: Working days of approved unpaid leave in the month.
 - **Computation:** `sum(unpaid_leave_days)`
 - **Always-on filters:** none
@@ -825,7 +825,7 @@ WHERE
 
 ### `sum_vacation_leave_days`: Total vacation leave days
 
-- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
+- **Area** R4 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** Sum of vacation_leave_days in mart_fct_employee_month: Working days of approved vacation in the month.
 - **Computation:** `sum(vacation_leave_days)`
 - **Always-on filters:** none
@@ -838,7 +838,7 @@ WHERE
 
 ### `lifecycle_event_count`: Lifecycle event count
 
-- **Area** R5 · **unit** count · **origin** warehouse · **table** `mart_fct_lifecycle_event` · **not certified**
+- **Area** R5 · **unit** count · **origin** warehouse · **table** `mart_fct_lifecycle_event` · **certified by Itay Ofer on 2026-12-04**
 - **Definition:** The number of rows of mart_fct_lifecycle_event. Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why.
 - **Computation:** `count(*)`
 - **Always-on filters:** `event_date >= CAST('2023-01-01' AS DATE)`
