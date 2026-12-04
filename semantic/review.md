@@ -2,10 +2,10 @@
 
 Written by `make semantic-build` from `semantic/inputs/`, the glossary and the vocabulary packs; never edited by hand. Correct the draft in `semantic/corrections.yml` (each correction with its reason) and certify with `make certify` (semantic/README.md).
 
-- Metrics: 42 (23 from the glossary, 19 suggested by the warehouse)
-- Metrics with open flags: 42
-- Corrections applied: 0
-- Certified: 0 of 42
+- Metrics: 31 (23 from the glossary, 8 suggested by the warehouse)
+- Metrics with open flags: 0
+- Corrections applied: 73
+- Certified: 0 of 31
 - Dimensions: 27; tables: 27; joins: 42
 - Data through: 2026-11-30
 
@@ -36,9 +36,9 @@ WHERE
   month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, job, manager or pay basis (their placement on their last day)): city, current_overtime_streak_weeks, exit_reason, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `exits`; dbt `mart_fct_employee_month`; columns is_exited_this_month, month_start_date
+- **Corrected** `metrics.exits.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `headcount`: Headcount
 
@@ -51,8 +51,8 @@ WHERE
 - **Snapshot:** the last period of each time bucket
 - **Always-on filters:** `is_active_at_month_end`
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "headcount", "time_from": "2025-02-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 7.0000 against 7 expected: matches
 
@@ -64,9 +64,10 @@ WHERE
   is_active_at_month_end AND month_start_date = CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, job, manager or pay basis (month-end placement)): city, current_overtime_streak_weeks, exit_reason, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `headcount`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, month_start_date
+- **Corrected** `metrics.headcount.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.headcount.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `hires`: Hires
 
@@ -78,8 +79,8 @@ WHERE
 - **Computation:** `sum(case when is_hired_this_month then 1 else 0 end)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "hires", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 1.0000 against 1 expected: matches
 
@@ -91,9 +92,10 @@ WHERE
   month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, job, manager or pay basis (month-end placement)): city, current_overtime_streak_weeks, exit_reason, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `hires`; dbt `mart_fct_employee_month`; columns is_hired_this_month, month_start_date
+- **Corrected** `metrics.hires.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.hires.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `involuntary_turnover_rate`: Involuntary turnover rate (monthly)
 
@@ -105,8 +107,8 @@ WHERE
 - **Computation:** `sum(case when is_voluntary_exit = false then 1 else 0 end)` ÷ `(sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "involuntary_turnover_rate", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 0.0690 against 0.069 expected: matches
 
@@ -127,9 +129,10 @@ WHERE
   month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, manager or pay basis (each month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `involuntary_turnover_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_active_at_month_start, is_voluntary_exit, month_start_date
+- **Corrected** `metrics.involuntary_turnover_rate.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.involuntary_turnover_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `turnover_rate`: Total turnover rate (monthly)
 
@@ -141,8 +144,8 @@ WHERE
 - **Computation:** `sum(case when is_exited_this_month then 1 else 0 end)` ÷ `(sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "turnover_rate", "time_from": "2025-02-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 0.1429 against 0.1429 expected: matches
 
@@ -163,9 +166,10 @@ WHERE
   month_start_date = CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, manager or pay basis (each month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `turnover_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_active_at_month_start, is_exited_this_month, month_start_date
+- **Corrected** `metrics.turnover_rate.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.turnover_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `voluntary_turnover_rate`: Voluntary turnover rate (monthly)
 
@@ -177,8 +181,8 @@ WHERE
 - **Computation:** `sum(case when is_voluntary_exit then 1 else 0 end)` ÷ `(sum(case when is_active_at_month_start then 1 else 0 end) + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "voluntary_turnover_rate", "time_from": "2025-01-01", "time_to": "2025-01-31", "filters": [{"dimension": "site", "op": "eq", "values": ["south"]}]}`
 - **On the glossary fixture:** 0.2857 against 0.2857 expected: matches
 
@@ -199,9 +203,10 @@ WHERE
   site_id = 'south' AND month_start_date = CAST('2025-01-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, manager or pay basis (each month placed by the month-end rule)): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `voluntary_turnover_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_active_at_month_start, is_voluntary_exit, month_start_date, site_id
+- **Corrected** `metrics.voluntary_turnover_rate.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.voluntary_turnover_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `avg_span_of_control`: Average span of control
 
@@ -214,8 +219,8 @@ WHERE
 - **Snapshot:** the last period of each time bucket
 - **Always-on filters:** `is_active_at_month_end`, `manager_employee_id is not null`
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months
 - **Worked example:** `{"metric": "avg_span_of_control", "time_from": "2025-02-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 2.5000 against 2.5 expected: matches
 
@@ -231,10 +236,10 @@ WHERE
   AND month_start_date = CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Its definition counts at the end of the month but doesn't say what a period of several months gives; drafted as a snapshot (the last month's number).
-  - Dimensions outside the glossary's grain (month, by site or department of the people managed): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `avg_span_of_control`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, manager_employee_id, month_start_date
+- **Corrected** `metrics.avg_span_of_control.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0); manager: a span of control per manager is just that manager's team size, not an average.
+- **Corrected** `metrics.avg_span_of_control.flags`: Settled at certification: kept as a snapshot: a span of control is a point-in-time count, like headcount; dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `budget_used_rate`: Budget used
 
@@ -261,9 +266,9 @@ WHERE
   NOT budget_usd IS NULL AND month_start_date = CAST('2025-01-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by department or site): city, parent_department_name, site_kind; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `budget_used_rate`; dbt `mart_fct_department_month`; columns budget_usd, month_start_date, pay_cost_usd
+- **Corrected** `metrics.budget_used_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `pay_cost_usd`: Pay cost
 
@@ -288,9 +293,9 @@ WHERE
   month_start_date = CAST('2025-01-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by department or site): city, parent_department_name, site_kind; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `pay_cost_usd`; dbt `mart_fct_department_month`; columns month_start_date, pay_cost_usd
+- **Corrected** `metrics.pay_cost_usd.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `avg_weekly_overtime_hours`: Average weekly overtime per hourly worker
 
@@ -302,8 +307,8 @@ WHERE
 - **Computation:** `sum(overtime_hours)` ÷ `sum(employed_days) / 7.0`
 - **Always-on filters:** `pay_basis = 'hourly'`
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months
 - **Worked example:** `{"metric": "avg_weekly_overtime_hours", "time_from": "2025-01-01", "time_to": "2025-01-31", "filters": [{"dimension": "site", "op": "eq", "values": ["north"]}]}`
 - **On the glossary fixture:** 0.9032 against 0.9032 expected: matches
 
@@ -319,9 +324,10 @@ WHERE
   AND month_start_date = CAST('2025-01-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department or manager): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, pay_basis, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `avg_weekly_overtime_hours`; dbt `mart_fct_employee_month`; columns employed_days, month_start_date, overtime_hours, pay_basis, site_id
+- **Corrected** `metrics.avg_weekly_overtime_hours.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.avg_weekly_overtime_hours.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `double_punch_rate`: Double-punch rate
 
@@ -333,8 +339,8 @@ WHERE
 - **Computation:** `sum(case when is_double_punch then 1 else 0 end)` ÷ `sum(case when punch_count > 0 then 1 else 0 end)`
 - **Always-on filters:** none
 - **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind
+- **Dimensions:** city, department, job, job_family, job_level, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, parent_department_name, shift_planning_method, site_kind
 - **Worked example:** `{"metric": "double_punch_rate"}`
 - **On the glossary fixture:** 0.0690 against 0.069 expected: matches
 
@@ -346,9 +352,10 @@ SELECT
 FROM mart_fct_employee_day
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (day, by site, department, manager or pay basis): city, job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `double_punch_rate`; dbt `mart_fct_employee_day`; columns is_double_punch, punch_count, work_date
+- **Corrected** `metrics.double_punch_rate.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- **Corrected** `metrics.double_punch_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `late_arrival_rate`: Late-arrival rate
 
@@ -360,8 +367,8 @@ FROM mart_fct_employee_day
 - **Computation:** `sum(case when is_late_arrival then 1 else 0 end)` ÷ `sum(case when is_scheduled and punch_count > 0 then 1 else 0 end)`
 - **Always-on filters:** none
 - **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind
+- **Dimensions:** city, department, job, job_family, job_level, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, parent_department_name, shift_planning_method, site_kind
 - **Worked example:** `{"metric": "late_arrival_rate"}`
 - **On the glossary fixture:** 0.1034 against 0.1034 expected: matches
 
@@ -373,9 +380,10 @@ SELECT
 FROM mart_fct_employee_day
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (day, by site, department, manager or pay basis): city, job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `late_arrival_rate`; dbt `mart_fct_employee_day`; columns is_late_arrival, is_scheduled, punch_count, work_date
+- **Corrected** `metrics.late_arrival_rate.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- **Corrected** `metrics.late_arrival_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `missing_clock_out_rate`: Missing clock-out rate
 
@@ -387,8 +395,8 @@ FROM mart_fct_employee_day
 - **Computation:** `sum(case when is_missing_clock_out then 1 else 0 end)` ÷ `sum(case when punch_count > 0 then 1 else 0 end)`
 - **Always-on filters:** none
 - **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind
+- **Dimensions:** city, department, job, job_family, job_level, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, parent_department_name, shift_planning_method, site_kind
 - **Worked example:** `{"metric": "missing_clock_out_rate", "filters": [{"dimension": "site", "op": "eq", "values": ["south"]}]}`
 - **On the glossary fixture:** 0.1053 against 0.1053 expected: matches
 
@@ -402,9 +410,10 @@ WHERE
   site_id = 'south'
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (day, by site, department, manager or pay basis): city, job, job_family, job_level, leave_type, parent_department_name, shift_planning_method, site_kind; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `missing_clock_out_rate`; dbt `mart_fct_employee_day`; columns is_missing_clock_out, punch_count, site_id, work_date
+- **Corrected** `metrics.missing_clock_out_rate.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- **Corrected** `metrics.missing_clock_out_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `overtime_hours`: Overtime hours
 
@@ -416,8 +425,8 @@ WHERE
 - **Computation:** `sum(overtime_hours)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "overtime_hours", "time_from": "2025-02-01", "time_to": "2025-02-28", "filters": [{"dimension": "site", "op": "eq", "values": ["south"]}]}`
 - **On the glossary fixture:** 20.0000 against 20 expected: matches
 
@@ -429,9 +438,10 @@ WHERE
   site_id = 'south' AND month_start_date = CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, manager or pay basis): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `overtime_hours`; dbt `mart_fct_employee_month`; columns month_start_date, overtime_hours, site_id
+- **Corrected** `metrics.overtime_hours.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.overtime_hours.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `worked_hours`: Worked hours
 
@@ -443,8 +453,8 @@ WHERE
 - **Computation:** `sum(worked_hours)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "worked_hours", "time_from": "2025-01-01", "time_to": "2025-01-31", "filters": [{"dimension": "site", "op": "eq", "values": ["north"]}]}`
 - **On the glossary fixture:** 664.0000 against 664 expected: matches
 
@@ -456,9 +466,10 @@ WHERE
   site_id = 'north' AND month_start_date = CAST('2025-01-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, manager or pay basis): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `worked_hours`; dbt `mart_fct_employee_month`; columns month_start_date, site_id, worked_hours
+- **Corrected** `metrics.worked_hours.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.worked_hours.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `absence_rate_weekly`: Absence rate (weekly)
 
@@ -471,8 +482,8 @@ WHERE
 - **Two-step:** averaged over employee_id by week
 - **Always-on filters:** `(is_scheduled or is_on_leave)`, `site_id <> 'head_office'`
 - **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind
+- **Dimensions:** city, department, job, job_family, job_level, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, manager, parent_department_name, shift_planning_method, site_kind
 - **Worked example:** `{"metric": "absence_rate_weekly"}`
 - **On the glossary fixture:** 0.3333 against 0.3333 expected: matches
 
@@ -497,9 +508,10 @@ FROM (
 ) AS per_entity_week
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (week, by site, department or pay basis): city, job, job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `absence_rate_weekly`; dbt `mart_fct_employee_day`; columns employee_id, is_on_leave, is_scheduled, leave_type_id, site_id, work_date
+- **Corrected** `metrics.absence_rate_weekly.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- **Corrected** `metrics.absence_rate_weekly.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `illness_absence_rate_weekly`: Sick-leave absence rate (weekly)
 
@@ -512,8 +524,8 @@ FROM (
 - **Two-step:** averaged over employee_id by week
 - **Always-on filters:** `(is_scheduled or is_on_leave)`, `site_id <> 'head_office'`
 - **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind
+- **Dimensions:** city, department, job, job_family, job_level, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
+- **Dimensions outside the glossary's grain:** city, job, job_family, job_level, manager, parent_department_name, shift_planning_method, site_kind
 - **Worked example:** `{"metric": "illness_absence_rate_weekly"}`
 - **On the glossary fixture:** 0.1667 against 0.1667 expected: matches
 
@@ -538,9 +550,10 @@ FROM (
 ) AS per_entity_week
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (week, by site, department or pay basis): city, job, job_family, job_level, leave_type, manager, parent_department_name, shift_planning_method, site_kind; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `illness_absence_rate_weekly`; dbt `mart_fct_employee_day`; columns employee_id, is_on_leave, is_scheduled, leave_type_id, site_id, work_date
+- **Corrected** `metrics.illness_absence_rate_weekly.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- **Corrected** `metrics.illness_absence_rate_weekly.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `sick_days_per_employee_month`: Sick days per employee per month
 
@@ -552,8 +565,8 @@ FROM (
 - **Computation:** `sum(sick_leave_days)` ÷ `count(*)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "sick_days_per_employee_month", "time_from": "2025-01-01", "time_to": "2025-01-31"}`
 - **On the glossary fixture:** 0.3750 against 0.375 expected: matches
 
@@ -567,9 +580,10 @@ WHERE
   month_start_date = CAST('2025-01-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month, by site, department, manager or pay basis): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `sick_days_per_employee_month`; dbt `mart_fct_employee_month`; columns month_start_date, sick_leave_days
+- **Corrected** `metrics.sick_days_per_employee_month.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.sick_days_per_employee_month.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `vacation_days_per_employee_year`: Vacation days per employee per year
 
@@ -581,8 +595,8 @@ WHERE
 - **Computation:** `sum(vacation_leave_days)` ÷ `count(*) / 12.0`
 - **Always-on filters:** `tenure_months >= 12`
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "vacation_days_per_employee_year", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 2.7692 against 2.7692 expected: matches
 
@@ -597,9 +611,10 @@ WHERE
   AND month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (month or year, by site, department or pay basis): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `vacation_days_per_employee_year`; dbt `mart_fct_employee_month`; columns month_start_date, tenure_months, vacation_leave_days
+- **Corrected** `metrics.vacation_days_per_employee_year.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.vacation_days_per_employee_year.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `avg_pay_change_pct`: Average pay change
 
@@ -609,8 +624,8 @@ WHERE
 - **Glossary filters:** Hires and exits have no pay change and are left out. Usually filtered to one event type (promotion, salary_adjustment or transfer). The salary-increase benchmark is a payroll-wide budget that includes people with no raise. It matches this metric over salary_adjustment events because the generator writes one pay-review event for every person every year, 0% raises included.
 - **Glossary grain:** event date, by event type, site or department
 - **Computation:** `avg(pay_change_pct)`
-- **Always-on filters:** `pay_change_pct is not null`
-- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
+- **Always-on filters:** `pay_change_pct is not null`, `event_date >= CAST('2023-01-01' AS DATE)`
+- **Time:** `event_date` by day, 2023-01-01 to 2026-11-30
 - **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
 - **Dimensions outside the glossary's grain:** city, event_reason, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department, to_job, to_site
 - **Worked example:** `{"metric": "avg_pay_change_pct", "time_from": "2025-01-01", "time_to": "2025-02-28", "filters": [{"dimension": "event_type", "op": "eq", "values": ["transfer"]}, {"dimension": "to_department", "op": "eq", "values": ["ai_automation"]}]}`
@@ -623,16 +638,17 @@ SELECT
 FROM mart_fct_lifecycle_event
 WHERE
   NOT pay_change_pct IS NULL
+  AND event_date >= CAST('2023-01-01' AS DATE)
   AND event_type = 'transfer'
   AND to_department_id = 'ai_automation'
   AND event_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-28' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (event date, by event type, site or department): city, event_reason, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department, to_job, to_site; keep or drop at certification.
-  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just after the event; null for an exit. Rows with no to_job_id fall into the empty group for these dimensions; check the path.
-  - Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.
+- **Flags:** none
 - **Sources:** glossary `avg_pay_change_pct`; dbt `mart_fct_lifecycle_event`; columns event_date, event_type, pay_change_pct, to_department_id
+- **Corrected** `metrics.avg_pay_change_pct.filters`: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- **Corrected** `metrics.avg_pay_change_pct.time.first`: The metric's data starts on 1 January 2023, after the filter above.
+- **Corrected** `metrics.avg_pay_change_pct.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
 
 ### `promotion_rate`: Promotion rate
 
@@ -644,8 +660,8 @@ WHERE
 - **Computation:** `sum(case when is_promoted_this_month then 1 else 0 end)` ÷ `sum(case when is_active_at_month_end then 1 else 0 end) / count(distinct month_start_date)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Dimensions outside the glossary's grain:** city, current_overtime_streak_weeks, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months
 - **Worked example:** `{"metric": "promotion_rate", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 0.1429 against 0.1429 expected: matches
 
@@ -662,10 +678,10 @@ WHERE
   month_start_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-01' AS DATE)
 ```
 
-- **Flags:**
-  - Its denominator counts distinct month_start_date among the rows selected, so a group with no rows in some period divides by fewer periods than the request covers.
-  - Dimensions outside the glossary's grain (month, by site, department or pay basis): city, current_overtime_streak_weeks, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, site_kind, tenure_months; keep or drop at certification.
+- **Flags:** none
 - **Sources:** glossary `promotion_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_promoted_this_month, month_start_date
+- **Corrected** `metrics.promotion_rate.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.promotion_rate.flags`: Settled at certification: kept: exactly the glossary's worked example (average month-end headcount over the months in the selection); dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `promotions`: Promotions
 
@@ -675,10 +691,10 @@ WHERE
 - **Glossary filters:** Promotions only; a move to another department is a transfer, even with a higher level.
 - **Glossary grain:** event date, by site or department after the event
 - **Computation:** `count(*)`
-- **Always-on filters:** `event_type = 'promotion'`
-- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
-- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
-- **Dimensions outside the glossary's grain:** city, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department, to_job, to_site
+- **Always-on filters:** `event_type = 'promotion'`, `event_date >= CAST('2023-01-01' AS DATE)`
+- **Time:** `event_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, event_reason, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
+- **Dimensions outside the glossary's grain:** city, event_reason, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department, to_job, to_site
 - **Worked example:** `{"metric": "promotions", "time_from": "2025-01-01", "time_to": "2025-02-28"}`
 - **On the glossary fixture:** 1.0000 against 1 expected: matches
 
@@ -688,14 +704,16 @@ SELECT
 FROM mart_fct_lifecycle_event
 WHERE
   event_type = 'promotion'
+  AND event_date >= CAST('2023-01-01' AS DATE)
   AND event_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-28' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (event date, by site or department after the event): city, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_department, to_job, to_site; keep or drop at certification.
-  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just after the event; null for an exit. Rows with no to_job_id fall into the empty group for these dimensions; check the path.
-  - Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.
+- **Flags:** none
 - **Sources:** glossary `promotions`; dbt `mart_fct_lifecycle_event`; columns event_date, event_type
+- **Corrected** `metrics.promotions.dimensions`: Dropped event_type: already fixed by the metric's own filter.
+- **Corrected** `metrics.promotions.filters`: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- **Corrected** `metrics.promotions.time.first`: The metric's data starts on 1 January 2023, after the filter above.
+- **Corrected** `metrics.promotions.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
 
 ### `transfers`: Transfers
 
@@ -705,10 +723,10 @@ WHERE
 - **Glossary filters:** Transfers only; filter on to_department_id or from_department_id for moves into or out of a department.
 - **Glossary grain:** event date, by the department or site moved from or to
 - **Computation:** `count(*)`
-- **Always-on filters:** `event_type = 'transfer'`
-- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
-- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
-- **Dimensions outside the glossary's grain:** city, event_reason, event_type, from_job, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_job
+- **Always-on filters:** `event_type = 'transfer'`, `event_date >= CAST('2023-01-01' AS DATE)`
+- **Time:** `event_date` by day, 2023-01-01 to 2026-11-30
+- **Dimensions:** city, department, event_reason, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
+- **Dimensions outside the glossary's grain:** city, event_reason, from_job, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_job
 - **Worked example:** `{"metric": "transfers", "time_from": "2025-01-01", "time_to": "2025-02-28", "filters": [{"dimension": "to_department", "op": "eq", "values": ["ai_automation"]}]}`
 - **On the glossary fixture:** 2.0000 against 2 expected: matches
 
@@ -718,51 +736,17 @@ SELECT
 FROM mart_fct_lifecycle_event
 WHERE
   event_type = 'transfer'
+  AND event_date >= CAST('2023-01-01' AS DATE)
   AND to_department_id = 'ai_automation'
   AND event_date BETWEEN CAST('2025-01-01' AS DATE) AND CAST('2025-02-28' AS DATE)
 ```
 
-- **Flags:**
-  - Dimensions outside the glossary's grain (event date, by the department or site moved from or to): city, event_reason, event_type, from_job, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site_kind, tenure_months, to_job; keep or drop at certification.
-  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just after the event; null for an exit. Rows with no to_job_id fall into the empty group for these dimensions; check the path.
-  - Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.
+- **Flags:** none
 - **Sources:** glossary `transfers`; dbt `mart_fct_lifecycle_event`; columns event_date, event_type, to_department_id
-
-### `employee_month_count`: Employee month count
-
-- **Area** R1 · **unit** count · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
-- **Definition:** The number of rows of mart_fct_employee_month. The main analysis table: one row per person per month they were employed, with their placement at month end, whether they joined or left that month, tenure and promotion history, overtime streaks, hours, leave and pay.
-- **Computation:** `count(*)`
-- **Always-on filters:** none
-- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_month. Certify it only if HR uses this number.
-- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date
-
-### `sum_employed_days`: Total employed days
-
-- **Area** R1 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
-- **Definition:** Sum of employed_days in mart_fct_employee_month: Calendar days of the month the person was employed; divide by 7 for worker-weeks.
-- **Computation:** `sum(employed_days)`
-- **Always-on filters:** none
-- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.employed_days. Certify it only if HR uses this number.
-- **Sources:** dbt `mart_fct_employee_month`; columns employed_days, month_start_date
-
-### `department_month_count`: Department month count
-
-- **Area** R2 · **unit** count · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
-- **Definition:** The number of rows of mart_fct_department_month. Each department's month: budget against actual pay cost, and headcount, hires, exits and overtime.
-- **Computation:** `count(*)`
-- **Always-on filters:** none
-- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, department, parent_department_name, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_department_month. Certify it only if HR uses this number.
-- **Sources:** dbt `mart_fct_department_month`; columns month_start_date
+- **Corrected** `metrics.transfers.dimensions`: Dropped event_type: already fixed by the metric's own filter.
+- **Corrected** `metrics.transfers.filters`: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- **Corrected** `metrics.transfers.time.first`: The metric's data starts on 1 January 2023, after the filter above.
+- **Corrected** `metrics.transfers.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
 
 ### `sum_budget_usd`: Total budget in US dollars
 
@@ -772,9 +756,9 @@ WHERE
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
 - **Dimensions:** city, department, parent_department_name, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_usd. Certify it only if HR uses this number.
+- **Flags:** none
 - **Sources:** dbt `mart_fct_department_month`; columns budget_usd, month_start_date
+- **Corrected** `metrics.sum_budget_usd.flags`: Settled at certification: kept for certification: the planned pay budget.
 
 ### `sum_budget_variance_usd`: Total budget variance in US dollars
 
@@ -784,69 +768,9 @@ WHERE
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
 - **Dimensions:** city, department, parent_department_name, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.budget_variance_usd. Certify it only if HR uses this number.
+- **Flags:** none
 - **Sources:** dbt `mart_fct_department_month`; columns budget_variance_usd, month_start_date
-
-### `sum_pay_cost_usd`: Total pay cost in US dollars
-
-- **Area** R2 · **unit** usd · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
-- **Definition:** Sum of pay_cost_usd in mart_fct_employee_month: What the person cost in pay this month, in US dollars. For each employed day of the month, the yearly base pay in effect that day (hourly workers: hourly rate times 2,080) divided by 365, so a mid-month raise applies from its date. An unpaid leave day subtracts one working day's pay: the yearly base pay in effect that day divided by 260. Paid leave changes nothing. Hourly workers add each day's overtime hours times the hourly rate in effect that day times 1.5. A day with a missing clock-out adds no overtime pay; its base pay still counts.
-- **Computation:** `sum(pay_cost_usd)`
-- **Always-on filters:** `pay_cost_usd is not null`
-- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.pay_cost_usd. Certify it only if HR uses this number. The glossary's pay_cost_usd sums the same column on another table, so this may repeat it.
-- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, pay_cost_usd
-
-### `employee_day_count`: Employee day count
-
-- **Area** R3 · **unit** count · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
-- **Definition:** The number of rows of mart_fct_employee_day. Each person's working day: where they were placed, the shift they were scheduled for, when they actually clocked in and out, hours worked and overtime, the day's anomaly flags, and any leave taken.
-- **Computation:** `count(*)`
-- **Always-on filters:** none
-- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_employee_day. Certify it only if HR uses this number.
-- **Sources:** dbt `mart_fct_employee_day`; columns work_date
-
-### `sum_overtime_hours_department_month`: Total overtime hours (department month)
-
-- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_department_month` · **not certified**
-- **Definition:** Sum of overtime_hours in mart_fct_department_month: Overtime hours of the people placed in this department by the month-end rule: the sum of overtime_hours in mart_fct_employee_month, including hours worked earlier in the month in another department.
-- **Computation:** `sum(overtime_hours)`
-- **Always-on filters:** none
-- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, department, parent_department_name, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_department_month.overtime_hours. Certify it only if HR uses this number. The glossary's overtime_hours sums the same column on another table, so this may repeat it.
-- **Sources:** dbt `mart_fct_department_month`; columns month_start_date, overtime_hours
-
-### `sum_overtime_hours_employee_day`: Total overtime hours (employee day)
-
-- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
-- **Definition:** Sum of overtime_hours in mart_fct_employee_day: Hours worked beyond the scheduled hours that day (all worked hours on an unscheduled day), never below 0. Null when worked_hours is null.
-- **Computation:** `sum(overtime_hours)`
-- **Always-on filters:** none
-- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.overtime_hours. Certify it only if HR uses this number. The glossary's overtime_hours sums the same column on another table, so this may repeat it.
-- **Sources:** dbt `mart_fct_employee_day`; columns overtime_hours, work_date
-
-### `sum_scheduled_hours_employee_day`: Total scheduled hours (employee day)
-
-- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
-- **Definition:** Sum of scheduled_hours in mart_fct_employee_day: Paid hours scheduled that day; 0 when not scheduled.
-- **Computation:** `sum(scheduled_hours)`
-- **Always-on filters:** none
-- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.scheduled_hours. Certify it only if HR uses this number.
-- **Sources:** dbt `mart_fct_employee_day`; columns scheduled_hours, work_date
+- **Corrected** `metrics.sum_budget_variance_usd.flags`: Settled at certification: kept for certification: how far departments were over or under budget.
 
 ### `sum_scheduled_hours_employee_month`: Total scheduled hours (employee month)
 
@@ -855,34 +779,11 @@ WHERE
 - **Computation:** `sum(scheduled_hours)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_hours. Certify it only if HR uses this number.
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:** none
 - **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, scheduled_hours
-
-### `sum_scheduled_shift_days`: Total scheduled shift days
-
-- **Area** R3 · **unit** days · **origin** warehouse · **table** `mart_fct_employee_month` · **not certified**
-- **Definition:** Sum of scheduled_shift_days in mart_fct_employee_month: Days in the month with a scheduled shift (at most one shift per day); the base for an absence rate.
-- **Computation:** `sum(scheduled_shift_days)`
-- **Always-on filters:** none
-- **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.scheduled_shift_days. Certify it only if HR uses this number.
-- **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, scheduled_shift_days
-
-### `sum_worked_hours`: Total worked hours
-
-- **Area** R3 · **unit** hours · **origin** warehouse · **table** `mart_fct_employee_day` · **not certified**
-- **Definition:** Sum of worked_hours in mart_fct_employee_day: Paid hours worked: the time between each clock-in and its clock-out, summed over the day's pairs (repeated punches ignored), minus the scheduled break; no break is taken off on an unscheduled day. Null when a clock-out is missing, since the hours are unknown.
-- **Computation:** `sum(worked_hours)`
-- **Always-on filters:** none
-- **Time:** `work_date` by day, 2023-01-01 to 2026-11-30
-- **Dimensions:** city, department, job, job_family, job_level, leave_type, manager, parent_department_name, pay_basis, shift_planning_method, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_day.worked_hours. Certify it only if HR uses this number. The glossary's worked_hours sums the same column on another table, so this may repeat it.
-- **Sources:** dbt `mart_fct_employee_day`; columns work_date, worked_hours
+- **Corrected** `metrics.sum_scheduled_hours_employee_month.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.sum_scheduled_hours_employee_month.flags`: Settled at certification: kept for certification: the hours people were rostered for.
 
 ### `leave_day_count`: Leave day count
 
@@ -892,9 +793,9 @@ WHERE
 - **Always-on filters:** none
 - **Time:** `leave_date` by day, 2023-01-03 to 2026-11-30
 - **Dimensions:** city, department, leave_type, parent_department_name, pay_basis, site, site_kind
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_leave_day. Certify it only if HR uses this number.
+- **Flags:** none
 - **Sources:** dbt `mart_fct_leave_day`; columns leave_date
+- **Corrected** `metrics.leave_day_count.flags`: Settled at certification: kept for certification: leave days actually taken, by leave type.
 
 ### `sum_sick_leave_days`: Total sick leave days
 
@@ -903,10 +804,11 @@ WHERE
 - **Computation:** `sum(sick_leave_days)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.sick_leave_days. Certify it only if HR uses this number.
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:** none
 - **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, sick_leave_days
+- **Corrected** `metrics.sum_sick_leave_days.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.sum_sick_leave_days.flags`: Settled at certification: kept for certification: sick days in total, by any breakdown.
 
 ### `sum_unpaid_leave_days`: Total unpaid leave days
 
@@ -915,10 +817,11 @@ WHERE
 - **Computation:** `sum(unpaid_leave_days)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.unpaid_leave_days. Certify it only if HR uses this number.
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:** none
 - **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, unpaid_leave_days
+- **Corrected** `metrics.sum_unpaid_leave_days.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.sum_unpaid_leave_days.flags`: Settled at certification: kept for certification: unpaid leave days in total.
 
 ### `sum_vacation_leave_days`: Total vacation leave days
 
@@ -927,38 +830,25 @@ WHERE
 - **Computation:** `sum(vacation_leave_days)`
 - **Always-on filters:** none
 - **Time:** `month_start_date` by month, 2023-01-01 to 2026-11-01
-- **Dimensions:** city, current_overtime_streak_weeks, department, exit_reason, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_employee_month.vacation_leave_days. Certify it only if HR uses this number.
+- **Dimensions:** city, current_overtime_streak_weeks, department, job, job_family, job_level, longest_overtime_streak_weeks, manager, months_since_last_promotion, parent_department_name, pay_basis, site, site_kind, tenure_months
+- **Flags:** none
 - **Sources:** dbt `mart_fct_employee_month`; columns month_start_date, vacation_leave_days
+- **Corrected** `metrics.sum_vacation_leave_days.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- **Corrected** `metrics.sum_vacation_leave_days.flags`: Settled at certification: kept for certification: vacation days in total.
 
 ### `lifecycle_event_count`: Lifecycle event count
 
 - **Area** R5 · **unit** count · **origin** warehouse · **table** `mart_fct_lifecycle_event` · **not certified**
 - **Definition:** The number of rows of mart_fct_lifecycle_event. Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why.
 - **Computation:** `count(*)`
-- **Always-on filters:** none
-- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
+- **Always-on filters:** `event_date >= CAST('2023-01-01' AS DATE)`
+- **Time:** `event_date` by day, 2023-01-01 to 2026-11-30
 - **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as a row count of mart_fct_lifecycle_event. Certify it only if HR uses this number.
-  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just after the event; null for an exit. Rows with no to_job_id fall into the empty group for these dimensions; check the path.
-  - Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.
+- **Flags:** none
 - **Sources:** dbt `mart_fct_lifecycle_event`; columns event_date
-
-### `sum_pay_change_usd`: Total pay change in US dollars
-
-- **Area** R5 · **unit** usd · **origin** warehouse · **table** `mart_fct_lifecycle_event` · **not certified**
-- **Definition:** Sum of pay_change_usd in mart_fct_lifecycle_event: New minus old yearly base pay, in US dollars; null for a hire or an exit.
-- **Computation:** `sum(pay_change_usd)`
-- **Always-on filters:** `pay_change_usd is not null`
-- **Time:** `event_date` by day, 2010-03-01 to 2026-11-30
-- **Dimensions:** city, department, event_reason, event_type, from_department, from_job, from_site, job_family, job_level, manager, new_job_level, old_job_level, parent_department_name, pay_basis, site, site_kind, tenure_months, to_department, to_job, to_site
-- **Flags:**
-  - Not in the glossary: drafted from the warehouse as the sum of mart_fct_lifecycle_event.pay_change_usd. Certify it only if HR uses this number.
-  - Dimensions job_family, job_level, pay_basis reach mart_fct_lifecycle_event through to_job_id (not from_job_id), because mart_fct_lifecycle_event has no same-named key. to_job_id: Job just after the event; null for an exit. Rows with no to_job_id fall into the empty group for these dimensions; check the path.
-  - Data may be incomplete before 2023-01-01: mart_fct_lifecycle_event starts on 2010-03-01, the other facts on 2023-01-01, so a request with no range takes in the earlier years. Its description: Every hire, promotion, salary adjustment, transfer and exit, with the site, department, job level and pay before and after, and for exits whether the person resigned and why. Goes back to each person's hire date (before 2023 too). Before 1 January 2023 the data holds only the career history of people employed on that day; nobody who left earlier is included, so counts before 2023 are incomplete.
-- **Sources:** dbt `mart_fct_lifecycle_event`; columns event_date, pay_change_usd
+- **Corrected** `metrics.lifecycle_event_count.filters`: Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- **Corrected** `metrics.lifecycle_event_count.time.first`: The metric's data starts on 1 January 2023, after the filter above.
+- **Corrected** `metrics.lifecycle_event_count.flags`: Settled at certification: kept for certification: HR events by type (hires, promotions, transfers, pay reviews, exits); job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
 
 ## Privacy
 
@@ -1030,4 +920,78 @@ Paths a rule had to pick:
 
 ## Corrections
 
-0 corrections applied to the draft.
+73 corrections applied to the draft.
+
+- `metrics.department_month_count` (drop): Not certified by Itay: a technical row count; HR never asks for it.
+- `metrics.employee_day_count` (drop): Not certified by Itay: a technical row count; HR never asks for it.
+- `metrics.employee_month_count` (drop): Not certified by Itay: a technical row count; headcount is the HR number.
+- `metrics.sum_employed_days` (drop): Not certified by Itay: a building block of other metrics, not a number HR asks for.
+- `metrics.sum_overtime_hours_department_month` (drop): Not certified by Itay: duplicates the glossary's overtime_hours.
+- `metrics.sum_overtime_hours_employee_day` (drop): Not certified by Itay: duplicates the glossary's overtime_hours.
+- `metrics.sum_pay_change_usd` (drop): Not certified by Itay: a sum of individual raises in dollars; the glossary's avg_pay_change_pct is the approved pay-change number.
+- `metrics.sum_pay_cost_usd` (drop): Not certified by Itay: duplicates the glossary's pay_cost_usd (department-month pay cost).
+- `metrics.sum_scheduled_hours_employee_day` (drop): Not certified by Itay: duplicates the employee-month scheduled hours, which is kept.
+- `metrics.sum_scheduled_shift_days` (drop): Not certified by Itay: a roster building block, not a number HR asks for.
+- `metrics.sum_worked_hours` (drop): Not certified by Itay: duplicates the glossary's worked_hours.
+- `metrics.absence_rate_weekly.dimensions` (set): Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- `metrics.avg_span_of_control.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0); manager: a span of control per manager is just that manager's team size, not an average.
+- `metrics.avg_weekly_overtime_hours.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.double_punch_rate.dimensions` (set): Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- `metrics.headcount.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.hires.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.illness_absence_rate_weekly.dimensions` (set): Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- `metrics.involuntary_turnover_rate.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.late_arrival_rate.dimensions` (set): Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- `metrics.missing_clock_out_rate.dimensions` (set): Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
+- `metrics.overtime_hours.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.promotion_rate.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.promotions.dimensions` (set): Dropped event_type: already fixed by the metric's own filter.
+- `metrics.sick_days_per_employee_month.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.sum_scheduled_hours_employee_month.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.sum_sick_leave_days.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.sum_unpaid_leave_days.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.sum_vacation_leave_days.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.transfers.dimensions` (set): Dropped event_type: already fixed by the metric's own filter.
+- `metrics.turnover_rate.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.vacation_days_per_employee_year.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.voluntary_turnover_rate.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.worked_hours.dimensions` (set): Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
+- `metrics.promotions.filters` (set): Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- `metrics.promotions.time.first` (set): The metric's data starts on 1 January 2023, after the filter above.
+- `metrics.transfers.filters` (set): Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- `metrics.transfers.time.first` (set): The metric's data starts on 1 January 2023, after the filter above.
+- `metrics.avg_pay_change_pct.filters` (set): Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- `metrics.avg_pay_change_pct.time.first` (set): The metric's data starts on 1 January 2023, after the filter above.
+- `metrics.lifecycle_event_count.filters` (set): Lifecycle history before 2023 holds only people still employed in 2023, so all-time counts would understate those years; every other fact starts on 1 January 2023.
+- `metrics.lifecycle_event_count.time.first` (set): The metric's data starts on 1 January 2023, after the filter above.
+- `metrics.absence_rate_weekly.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.avg_pay_change_pct.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
+- `metrics.avg_span_of_control.flags` (set): Settled at certification: kept as a snapshot: a span of control is a point-in-time count, like headcount; dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.avg_weekly_overtime_hours.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.budget_used_rate.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.double_punch_rate.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.exits.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.headcount.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.hires.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.illness_absence_rate_weekly.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.involuntary_turnover_rate.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.late_arrival_rate.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.leave_day_count.flags` (set): Settled at certification: kept for certification: leave days actually taken, by leave type.
+- `metrics.lifecycle_event_count.flags` (set): Settled at certification: kept for certification: HR events by type (hires, promotions, transfers, pay reviews, exits); job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
+- `metrics.missing_clock_out_rate.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.overtime_hours.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.pay_cost_usd.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.promotion_rate.flags` (set): Settled at certification: kept: exactly the glossary's worked example (average month-end headcount over the months in the selection); dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.promotions.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
+- `metrics.sick_days_per_employee_month.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.sum_budget_usd.flags` (set): Settled at certification: kept for certification: the planned pay budget.
+- `metrics.sum_budget_variance_usd.flags` (set): Settled at certification: kept for certification: how far departments were over or under budget.
+- `metrics.sum_scheduled_hours_employee_month.flags` (set): Settled at certification: kept for certification: the hours people were rostered for.
+- `metrics.sum_sick_leave_days.flags` (set): Settled at certification: kept for certification: sick days in total, by any breakdown.
+- `metrics.sum_unpaid_leave_days.flags` (set): Settled at certification: kept for certification: unpaid leave days in total.
+- `metrics.sum_vacation_leave_days.flags` (set): Settled at certification: kept for certification: vacation days in total.
+- `metrics.transfers.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above; job attributes are the job after the event: promotions, transfers and pay reviews always have one; exits have none and fall into an empty group; early history settled by the 2023 filter above.
+- `metrics.turnover_rate.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.vacation_days_per_employee_year.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.voluntary_turnover_rate.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
+- `metrics.worked_hours.flags` (set): Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
