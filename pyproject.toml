@@ -24,6 +24,8 @@ dev = [
     "dbt-core==1.12.8",
     "dbt-snowflake==1.12.6",
     "matplotlib>=3.11.2",
+    # The P4 reference-SQL tests (tests/tableau/) parse each query with it.
+    "sqlglot>=26",
 ]
 
 [tool.uv]

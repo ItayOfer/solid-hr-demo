@@ -9,7 +9,7 @@ endef
 .PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd \
 	data load dbt dbt-build dbt-yaml pipeline truth check-warehouse row-counts qa-p2 \
 	semantic-inputs semantic-build semantic-live semantic-tableau certify layer-facts eval-questions \
-	fresh-clone \
+	fresh-clone tableau-check tableau-parity tableau-screenshots \
 	verify gate-p0 gate-p1 gate-p2 gate-p3 gate-p4 gate-p5 gate-p6 eval
 
 help: ## List the commands
@@ -107,6 +107,15 @@ BRANCH ?= dev
 fresh-clone: ## Clone BRANCH (default dev), follow the README quickstart, get an answer (G7)
 	uv run python scripts/gates/fresh_clone.py --branch $(BRANCH)
 
+tableau-check: ## The published workbook and extract against tableau/workbook.yml, 14 checks (G8)
+	$(call pending,P4-T4)
+
+tableau-parity: ## Every view's numbers against the reference SQL, in three states (G8)
+	$(call pending,P4-T4)
+
+tableau-screenshots: ## Both dashboards as PNG images in tableau/screenshots
+	$(call pending,P4-T4)
+
 verify: ## All local checks, including Snowflake
 	$(MAKE) -s lint test
 	$(MAKE) -s dbt ARGS=test
@@ -129,8 +138,8 @@ gate-p2: ## Gate G5 checks, writes docs/phases/P2-gate.md
 gate-p3: ## Gates G6-G7 checks, writes docs/phases/P3-gate.md
 	uv run python scripts/gates/gate_p3.py
 
-gate-p4: ## Gate G8 checks
-	$(call pending,P4)
+gate-p4: ## Gate G8 checks, writes docs/phases/P4-gate.md
+	uv run python scripts/gates/gate_p4.py
 
 gate-p5: ## Gates G9-G10 checks
 	$(call pending,P5)
