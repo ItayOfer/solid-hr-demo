@@ -23,8 +23,17 @@ Nobody commits to `main` or `dev` directly. The one exception is the initial com
 At each phase gate, after G<N> passes:
 
 1. The lead opens `release: v0.N.0 <phase name>` from `dev` into `main`, with the gate report and the CHANGELOG section in the body.
-2. Itay merges it (merge commit, so the history shows each release).
-3. The lead tags the merge commit `v0.N.0` and creates a GitHub release with the same notes.
+2. Itay merges it with a merge commit, so the history shows each release. GitHub's button defaults to squash (every PR into `dev` is squashed), so he picks "Create a merge commit" or runs `gh pr merge <n> --merge`.
+3. The lead checks that `main`'s new commit has two parents, tags it `v0.N.0` with its full SHA, and creates a GitHub release with the same notes.
+
+If a release goes in as a squash by mistake, `main`'s release commit is not in `dev`'s history, and the next release PR from `dev` conflicts. Don't use GitHub's "Resolve conflicts" button: it commits onto `dev`. Instead:
+
+1. Check that `main`'s files equal `dev`'s at the squashed release.
+2. Make `chore/p<N>-release-v0.N.0` from `dev` and merge `main` into it, keeping `dev`'s files (`git merge -s ours origin/main`).
+3. Check that the branch holds exactly `dev`'s files and merges into `main` with no conflict.
+4. Open the release PR from that branch and close the one from `dev`.
+
+Once that release is a true merge commit, later releases go from `dev` again. This happened at v0.3.0 (#70, #71).
 
 | Tag | Phase |
 | --- | --- |
