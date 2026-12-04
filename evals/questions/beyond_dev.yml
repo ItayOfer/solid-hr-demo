@@ -1,0 +1,242 @@
+# Beyond the dashboards, dev set (P3-T4; format: evals/README.md). Trends, breakdowns, rankings
+# and questions across areas that no dashboard tile shows. Used while tuning in P5.
+version: 1
+group: beyond
+questions:
+  - id: beyond_dev_01
+    area: R1
+    question: Rank the four sites by headcount at the end of November 2026.
+    glossary_metric: headcount
+    reference_sql: |
+      select site_id, count(*) as headcount
+      from mart_fct_employee_month
+      where month_start_date = date '2026-11-01'
+        and is_active_at_month_end
+      group by site_id
+      order by headcount desc
+    answer:
+      rows:
+        - [north, 343]
+        - [south, 335]
+        - [head_office, 158]
+        - [support, 63]
+      tolerance: 0
+
+  - id: beyond_dev_02
+    area: R1
+    question: How many people did Parcelo hire each year, from 2023 to 2026 (2026 up to November)?
+    glossary_metric: hires
+    reference_sql: |
+      select year(month_start_date) as calendar_year,
+             sum(case when is_hired_this_month then 1 else 0 end) as hires
+      from mart_fct_employee_month
+      group by year(month_start_date)
+      order by calendar_year
+    answer:
+      rows:
+        - [2023, 438]
+        - [2024, 450]
+        - [2025, 423]
+        - [2026, 380]
+      tolerance: 0
+
+  - id: beyond_dev_03
+    area: R1
+    question: What was the monthly voluntary turnover rate in 2025 for each job family?
+    glossary_metric: voluntary_turnover_rate
+    reference_sql: |
+      select j.job_family,
+             sum(case when m.is_voluntary_exit then 1 else 0 end)
+               / ((sum(case when m.is_active_at_month_start then 1 else 0 end)
+                 + sum(case when m.is_active_at_month_end then 1 else 0 end)) / 2.0) as voluntary_turnover_rate
+      from mart_fct_employee_month as m
+      join mart_dim_job as j on j.job_id = m.job_id
+      where m.month_start_date between date '2025-01-01' and date '2025-12-01'
+      group by j.job_family
+      order by j.job_family
+    answer:
+      rows:
+        - [ai_automation, 0.01087]
+        - [executive, 0.0]
+        - [finance, 0.037037]
+        - [fulfilment, 0.030315]
+        - [operations, 0.024316]
+        - [people, 0.031008]
+        - [sales, 0.029181]
+        - [support, 0.019973]
+        - [technology, 0.035052]
+      tolerance: 0.0001
+
+  - id: beyond_dev_04
+    area: R1
+    question: In January and February 2025, what was the monthly voluntary turnover rate of South's hourly workers with an overtime streak of 6 weeks or more and no promotion for 24 months or more?
+    glossary_metric: voluntary_turnover_rate
+    reference_sql: |
+      select sum(case when is_voluntary_exit then 1 else 0 end)
+           / ((sum(case when is_active_at_month_start then 1 else 0 end)
+             + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and pay_basis = 'hourly'
+        and current_overtime_streak_weeks >= 6
+        and months_since_last_promotion >= 24
+        and month_start_date between date '2025-01-01' and date '2025-02-01'
+    answer: {value: 0.149351, tolerance: 0.0001}
+
+  - id: beyond_dev_05
+    area: R2
+    question: What was the average span of control at the end of November 2026?
+    glossary_metric: avg_span_of_control
+    reference_sql: |
+      select count(*) / count(distinct manager_employee_id)
+      from mart_fct_employee_month
+      where month_start_date = date '2026-11-01'
+        and is_active_at_month_end
+        and manager_employee_id is not null
+    answer: {value: 18.3265, tolerance: 0.01}
+
+  - id: beyond_dev_06
+    area: R2
+    question: Which department used the largest share of its pay budget over 2025?
+    glossary_metric: budget_used_rate
+    reference_sql: |
+      select department_id, sum(pay_cost_usd) / sum(budget_usd) as budget_used_rate
+      from mart_fct_department_month
+      where month_start_date between date '2025-01-01' and date '2025-12-01'
+        and budget_usd is not null
+      group by department_id
+      order by budget_used_rate desc
+      limit 1
+    answer: {value: ai_automation, tolerance: 0}
+
+  - id: beyond_dev_07
+    area: R2
+    question: How has the AI and Automation team grown? Give its headcount at the end of 2024, at the end of 2025 and at the end of November 2026.
+    glossary_metric: headcount
+    reference_sql: |
+      select month_start_date, count(*) as headcount
+      from mart_fct_employee_month
+      where department_id = 'ai_automation'
+        and is_active_at_month_end
+        and month_start_date in (date '2024-12-01', date '2025-12-01', date '2026-11-01')
+      group by month_start_date
+      order by month_start_date
+    answer:
+      rows:
+        - ['2024-12-01', 11]
+        - ['2025-12-01', 18]
+        - ['2026-11-01', 24]
+      tolerance: 0
+
+  - id: beyond_dev_08
+    area: R3
+    question: How many hours did North's people work in 2025, from the time clocks?
+    glossary_metric: worked_hours
+    reference_sql: |
+      select sum(worked_hours)
+      from mart_fct_employee_month
+      where site_id = 'north'
+        and month_start_date between date '2025-01-01' and date '2025-12-01'
+    answer: {value: 697484.28, tolerance: 0.01}
+
+  - id: beyond_dev_09
+    area: R3
+    question: Rank the three rostered sites by double-punch rate in 2025.
+    glossary_metric: double_punch_rate
+    reference_sql: |
+      select site_id,
+             sum(case when is_double_punch then 1 else 0 end)
+               / sum(case when punch_count > 0 then 1 else 0 end) as double_punch_rate
+      from mart_fct_employee_day
+      where site_id in ('north', 'south', 'support')
+        and work_date between date '2025-01-01' and date '2025-12-31'
+      group by site_id
+      order by double_punch_rate desc
+    answer:
+      rows:
+        - [south, 0.006213]
+        - [north, 0.006045]
+        - [support, 0.004966]
+      tolerance: 0.0001
+
+  - id: beyond_dev_10
+    area: R4
+    question: How many working days of leave were taken in 2025, by leave type?
+    reference_sql: |
+      select leave_type_id, count(*) as leave_days
+      from mart_fct_leave_day
+      where leave_date between date '2025-01-01' and date '2025-12-31'
+      group by leave_type_id
+      order by leave_type_id
+    answer:
+      rows:
+        - [sick, 2597]
+        - [unpaid, 357]
+        - [vacation, 9566]
+      tolerance: 0
+
+  - id: beyond_dev_11
+    area: R4
+    question: How many sick days did the average person take per month, year by year from 2023 to 2026?
+    glossary_metric: sick_days_per_employee_month
+    reference_sql: |
+      select year(month_start_date) as calendar_year,
+             sum(sick_leave_days) / count(*) as sick_days_per_employee_month
+      from mart_fct_employee_month
+      group by year(month_start_date)
+      order by calendar_year
+    answer:
+      rows:
+        - [2023, 0.2294]
+        - [2024, 0.2472]
+        - [2025, 0.2347]
+        - [2026, 0.2184]
+      tolerance: 0.01
+
+  - id: beyond_dev_12
+    area: R5
+    question: How many promotions were there at each site in 2025?
+    glossary_metric: promotions
+    reference_sql: |
+      select site_id, count(*) as promotions
+      from mart_fct_lifecycle_event
+      where event_type = 'promotion'
+        and event_date between date '2025-01-01' and date '2025-12-31'
+      group by site_id
+      order by site_id
+    answer:
+      rows:
+        - [head_office, 9]
+        - [north, 29]
+        - [south, 21]
+        - [support, 4]
+      tolerance: 0
+
+  - id: beyond_dev_13
+    area: R5
+    question: What was the average raise from the 2025 pay reviews?
+    glossary_metric: avg_pay_change_pct
+    reference_sql: |
+      select avg(pay_change_pct)
+      from mart_fct_lifecycle_event
+      where event_type = 'salary_adjustment'
+        and event_date between date '2025-01-01' and date '2025-12-31'
+    answer: {value: 0.037995, tolerance: 0.0001}
+
+  - id: beyond_dev_14
+    area: R5
+    question: Over the whole history, how many people moved into the AI and Automation team, by the department they came from?
+    glossary_metric: transfers
+    reference_sql: |
+      select from_department_id, count(*) as transfers
+      from mart_fct_lifecycle_event
+      where event_type = 'transfer'
+        and to_department_id = 'ai_automation'
+      group by from_department_id
+      order by from_department_id
+    answer:
+      rows:
+        - [customer_support, 10]
+        - [operations, 3]
+        - [technology, 3]
+      tolerance: 0
