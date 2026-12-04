@@ -8,7 +8,7 @@ generator's invented ones (emails end in `.example`, phone numbers use the 555 r
 Reading notes:
 
 - Chronic overtime: some hourly workers, mostly at South, work overtime every week for a long
-  time. The longest streak is 133 weeks (the largest current one is
+  time. The longest streak is 130 weeks (the largest current one is
   130). It is planted (the story's cost beat), not an error.
 - A month's opening headcount need not equal the previous month's closing headcount: exits on
   a month's last day, and hires on the 1st, fall between them by the spec's definitions.
@@ -32,15 +32,15 @@ should? The story: growth in 2023; North's peak overtime falling after July 2024
 spikes; South's resignations in January and February 2025; the AI team filling partly by
 transfers; support shrinking in 2025; South's missing clock-outs in March and April 2025.
 
-- [r1_headcount_hires_exits.png](charts/r1_headcount_hires_exits.png) (R1): Headcount by site, with hires and exits per month. Should show 830 people in January 2023 growing to 893 in November 2026, North and South creeping up, and support shrinking from January 2025. Exits spike in January 2025 (56).
-- [r1_voluntary_turnover.png](charts/r1_voluntary_turnover.png) (R1): Voluntary turnover by site, and for employee 4012's direct reports. In January 2025 it should show South at 8.7% against North at 3.4%, support at 2.7% and head office at 1.4%, and 4012's team at 17.7%.
-- [r2_headcount_by_department.png](charts/r2_headcount_by_department.png) (R2): Headcount of each department. Should show the AI and Automation team appearing in May 2024 (3 people) and growing to 24 by November 2026, and customer support holding at 112 in December 2024, then falling to 61.
-- [r2_span_of_control.png](charts/r2_span_of_control.png) (R2): Average people per manager at month end. In November 2026: North 28.4, South 27.7, support 6.8, head office 7.5, company 17.5. The fulfilment sites run wide.
-- [r3_overtime_by_site.png](charts/r3_overtime_by_site.png) (R3): Average weekly overtime per hourly worker at North and South. Should show equal peaks over November and December 2023 (North 7.5, South 7.5). North's everyday level falls after its planner (1 July 2024) from 4.0 (January to June 2024) to 3.4 (July to October) and 3.0 (January to May 2025); its 2024 peak is 4.5. South, still planning by hand, goes from 3.6 (January to June 2024) to 4.7 (July to October), with a 2024 peak of 9.4; after its planner (2 June 2025) it falls from 4.3 (January to May 2025) to 3.6 (June to October).
-- [r3_south_missing_clock_outs.png](charts/r3_south_missing_clock_outs.png) (R3): Missing clock-outs by week. Should show South at 8.0% in the week of its clock replacement (10 March 2025), falling through April, and 0.6% from 21 April; North stays flat.
+- [r1_headcount_hires_exits.png](charts/r1_headcount_hires_exits.png) (R1): Headcount by site, with hires and exits per month. Should show 830 people in January 2023 growing to 899 in November 2026, North and South creeping up, and support shrinking from January 2025. Exits spike in January 2025 (55).
+- [r1_voluntary_turnover.png](charts/r1_voluntary_turnover.png) (R1): Voluntary turnover by site, and for employee 4012's direct reports. In January 2025 it should show South at 8.6% against North at 3.4%, support at 2.7% and head office at 1.4%, and 4012's team at 17.9%.
+- [r2_headcount_by_department.png](charts/r2_headcount_by_department.png) (R2): Headcount of each department. Should show the AI and Automation team appearing in May 2024 (3 people) and growing to 24 by November 2026, and customer support holding at 115 in December 2024, then falling to 63.
+- [r2_span_of_control.png](charts/r2_span_of_control.png) (R2): Average people per manager at month end. In November 2026: North 28.6, South 27.9, support 9.0, head office 7.5, company 18.3. The fulfilment sites run wide.
+- [r3_overtime_by_site.png](charts/r3_overtime_by_site.png) (R3): Average weekly overtime per hourly worker at North and South. Should show equal peaks over November and December 2023 (North 7.5, South 7.5). North's everyday level falls after its planner (1 July 2024) from 4.0 (January to June 2024) to 3.4 (July to October) and 3.0 (January to May 2025); its 2024 peak is 4.5. South, still planning by hand, goes from 3.6 (January to June 2024) to 4.7 (July to October), with a 2024 peak of 9.4; after its planner (2 June 2025) it falls from 4.2 (January to May 2025) to 3.6 (June to October).
+- [r3_south_missing_clock_outs.png](charts/r3_south_missing_clock_outs.png) (R3): Missing clock-outs by week. Should show South at 7.6% in the week of its clock replacement (10 March 2025), falling through April, and 0.7% from 21 April; North stays flat.
 - [r4_sick_leave_and_absence.png](charts/r4_sick_leave_and_absence.png) (R4): Sick days per employee, and weekly absence and illness rates, by month. Should show winter highs and summer lows, with the long-run averages inside the orange (absence) and blue (illness) bands.
 - [r5_promotions_and_transfers.png](charts/r5_promotions_and_transfers.png) (R5): Promotions and transfers per month. Should show 5.8 promotions a month on average (January 2023 to November 2026), and transfers into the AI team from May 2024, mostly from support.
-- [r5_raises_by_event_type.png](charts/r5_raises_by_event_type.png) (R5): Pay change by event type, for events from 1 January 2023 to 30 November 2026 (the salary-budget rate's period). Should show salary adjustments averaging 3.8% (3,169 events), promotions 11.1% (272), transfers into the AI team 12.1% (16), and other transfers 0.0% (72).
+- [r5_raises_by_event_type.png](charts/r5_raises_by_event_type.png) (R5): Pay change by event type, for events from 1 January 2023 to 30 November 2026 (the salary-budget rate's period). Should show salary adjustments averaging 3.8% (3,176 events), promotions 11.2% (272), transfers into the AI team 12.1% (16), and other transfers 0.0% (77).
 - [rates.png](charts/rates.png) (all): each of the 10 rates by month against its G1 band. The
   orange line is the whole-history average the gate checks (ADR-002). Should be inside the
   band on every panel; the monthly line moves around it, seasons and the planted waves included.
