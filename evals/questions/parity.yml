@@ -107,7 +107,7 @@ questions:
 
   - id: parity_07
     area: R3
-    question: Across all sites, what share of shifts started with a late arrival in 2024?
+    question: What was the late-arrival rate across all sites in 2024?
     glossary_metric: late_arrival_rate
     source: {dashboard: attendance_anomalies, element: late_tile}
     reference_sql: |

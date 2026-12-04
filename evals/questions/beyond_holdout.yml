@@ -84,7 +84,7 @@ questions:
 
   - id: beyond_holdout_07
     area: R2
-    question: How many people did the average manager at South directly manage at the end of January 2025?
+    question: "What was the average span of control over South's people at the end of January 2025: how many direct reports per manager they report to?"
     glossary_metric: avg_span_of_control
     reference_sql: |
       select count(*) / count(distinct manager_employee_id)
@@ -93,7 +93,7 @@ questions:
         and month_start_date = date '2025-01-01'
         and is_active_at_month_end
         and manager_employee_id is not null
-    answer: {value: 25.6667, tolerance: 0.01}
+    answer: {value: 25.6667, tolerance: 0.001}
 
   - id: beyond_holdout_08
     area: R3
@@ -189,7 +189,7 @@ questions:
       rows:
         - [hourly, 0.2489]
         - [salaried, 0.2002]
-      tolerance: 0.01
+      tolerance: 0.001
 
   - id: beyond_holdout_14
     area: R5

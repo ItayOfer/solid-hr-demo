@@ -69,7 +69,7 @@ questions:
 
   - id: beyond_dev_04
     area: R1
-    question: In January and February 2025, what was the monthly voluntary turnover rate of South's hourly workers with an overtime streak of 6 weeks or more and no promotion for 24 months or more?
+    question: In January and February 2025, what was the monthly voluntary turnover rate of South's hourly workers whose current overtime streak was 6 weeks or more and who had had no promotion for 24 months or more?
     glossary_metric: voluntary_turnover_rate
     reference_sql: |
       select sum(case when is_voluntary_exit then 1 else 0 end)
@@ -93,7 +93,7 @@ questions:
       where month_start_date = date '2026-11-01'
         and is_active_at_month_end
         and manager_employee_id is not null
-    answer: {value: 18.3265, tolerance: 0.01}
+    answer: {value: 18.3265, tolerance: 0.001}
 
   - id: beyond_dev_06
     area: R2
@@ -191,7 +191,7 @@ questions:
         - [2024, 0.2472]
         - [2025, 0.2347]
         - [2026, 0.2184]
-      tolerance: 0.01
+      tolerance: 0.001
 
   - id: beyond_dev_12
     area: R5
