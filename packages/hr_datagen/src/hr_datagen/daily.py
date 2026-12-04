@@ -50,6 +50,7 @@ OTHER_PEAKS = {(NORTH, 2025): 4.4, (NORTH, 2026): 4.3, (SOUTH, 2026): 4.5}
 # South, still planning by hand after North's planner, runs higher until its own.
 OT_LEVEL = {"by_hand": {NORTH: 4.0, SOUTH: 3.85}, "by_hand_after_north": 4.2, "planner": 3.2}
 OT_SEASON = (0.92, 0.94, 0.98, 0.99, 1.0, 1.01, 1.0, 1.02, 1.04, 1.1)
+PLANNER_SEASON_CAP = 1.02  # under the planner, no overtime build-up from August to October
 SICK_SEASON_AMPLITUDE = 0.2713  # winter about 1.66 times summer
 # Days off for rotating rosters (Monday 0): a pair per week, rotating every two weeks.
 OFF_PAIRS = ((5, 6), (6, 0), (0, 1), (1, 2), (2, 3), (3, 4), (4, 5))
@@ -734,15 +735,15 @@ class Daily:
             if month.month >= 11:
                 continue
             live = month.toordinal() >= self.planner[site] - 14
+            season = OT_SEASON[month.month - 1]
             if live:
-                level = OT_LEVEL["planner"]
+                # The planner staffs for forecast demand: no overtime build-up to the peak.
+                level, season = OT_LEVEL["planner"], min(season, PLANNER_SEASON_CAP)
             elif site == SOUTH and month.toordinal() >= self.planner[NORTH]:
                 level = OT_LEVEL["by_hand_after_north"]
             else:
                 level = OT_LEVEL["by_hand"][site]
-            targets[(site, month)] = (
-                level * OT_SEASON[month.month - 1] * noise.lognormvariate(0, 0.07)
-            )
+            targets[(site, month)] = level * season * noise.lognormvariate(0, 0.07)
         weeks = sum(planned[k] for k in targets)
         hours = sum(targets[k] * planned[k] for k in targets)
         for k in targets:

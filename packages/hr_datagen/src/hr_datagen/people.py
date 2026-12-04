@@ -64,6 +64,8 @@ PROMOTION_SEASON = (1.2, 0.75, 0.75, 1.8, 0.75, 0.75, 1.2, 0.75, 0.75, 1.0, 0.75
 PROMOTION_RAISE = (0.08, 0.20)  # a promotion's raise, toward the new job's pay band
 # A promotion needs a year in the job: 12 whole months since the last hire, promotion or transfer.
 MONTHS_BEFORE_PROMOTION = 12
+# Before 2023, after the first year in a job: promotions per person-year (the backfilled career).
+BACKFILL_PROMOTION_HAZARD = 0.13
 MOVES = ("hire", "promotion", "transfer")
 
 # The AI and Automation team fills partly by transfers: weeks after the team is formed, the
@@ -273,7 +275,48 @@ class Window:
                         ):
                             counts[a] -= 1
                             counts[b] += 1
+            shares = [total * m / sum(mass) for m in mass] if sum(mass) else [0.0] * len(mass)
+            limit = [math.floor(c) for c in caps] if caps is not None else None
+            counts = self.bounded(counts, shares, limit)
             self.counts = dict(zip(months, counts, strict=True))
+
+    @staticmethod
+    def bounded(counts: list[int], shares: list[float], caps: list[int] | None) -> list[int]:
+        """Keep the drawn counts plausible at the edges, keeping the total: no month where about
+        3 or more are expected reads 0, and the last month (the last of the data, for windows
+        that end there) stays within 80% and 125% of its expected share."""
+        counts = list(counts)
+        n = len(counts)
+        last = n - 1
+        floor = [1 if s >= 3 else 0 for s in shares]
+        room = caps or [10**9] * n
+
+        def move(source: int | None, target: int | None) -> bool:
+            if source is None or target is None:
+                return False
+            counts[source] -= 1
+            counts[target] += 1
+            return True
+
+        def donor(skip: int) -> int | None:
+            found = [j for j in range(n) if j != skip and counts[j] > max(floor[j], 1)]
+            return max(found, key=lambda j: (counts[j] - shares[j], -j)) if found else None
+
+        def taker(skip: int) -> int | None:
+            found = [j for j in range(n) if j != skip and counts[j] < room[j]]
+            return max(found, key=lambda j: (shares[j] - counts[j], -j)) if found else None
+
+        for i in range(n):
+            while counts[i] < floor[i] and move(donor(i), i):
+                pass
+        if n > 1:
+            low = max(floor[last], round(0.8 * shares[last]))
+            high = max(low, round(1.25 * shares[last]))
+            while counts[last] < low and move(donor(last), last):
+                pass
+            while counts[last] > high and move(last, taker(last)):
+                pass
+        return counts
 
     @staticmethod
     def capped(counts: list[int], caps: list[int]) -> list[int]:
@@ -295,11 +338,14 @@ class Window:
         if self.counts is not None and self.expected is not None:
             # The drawn count, plus this month's share of any difference between the window's
             # target (on the realized denominators so far and the expected ones ahead) and what
-            # is planned, so the last month only absorbs what remains.
+            # is planned. The month before the last settles the whole difference, so the last
+            # month keeps its drawn count, give or take its own denominator's error.
             ahead = sum(self.expected[m] for m in left)
             target = round(self.rate * (self.past + ahead)) - self.done
             planned = sum(self.counts[m] for m in left)
             share = self.counts[month] / planned if planned else 1 / len(left)
+            if month == self.months[-2]:
+                share = 1.0
             n = max(0, self.counts[month] + round((target - planned) * share))
             return min(n, self.caps[month]) if self.caps is not None else n
         remaining = max(0, round(self.rate * (self.past + count * len(left))) - self.done)
@@ -662,11 +708,6 @@ class Careers:
             for _ in range(ics):
                 hire = self.tenure_hire(mean)
                 level = 1
-                tenure = (D.START - hire).days / 365.25
-                if tenure >= 1.0 and rng.random() < 0.45:
-                    level = 2
-                    if tenure >= 2.5 and rng.random() < 0.4:
-                        level = 3
                 job = job_at(family, level)
                 assert job is not None
                 person = self.new_person(hire, dept, job, "ic")
@@ -686,30 +727,27 @@ class Careers:
             self.build_history(person)
 
     def build_history(self, person: Person) -> None:
-        """The career before 2023: promotions to today's level, yearly pay reviews, and
-        managers who were already employed at the time (only people still employed on
-        1 January 2023 are in the data, so a period's manager is the nearest one up the
-        2023 chain who was already hired)."""
+        """The career before 2023: promotions, yearly pay reviews, and managers who were
+        already employed at the time (only people still employed on 1 January 2023 are in the
+        data, so a period's manager is the nearest one up the 2023 chain who was already
+        hired). An individual contributor's promotions are simulated forward from the hire: after
+        a year in the job, each year brings one with the backfill's hazard, so promotions per year
+        follow the people employed at the time, as they do from 2023."""
         rng = self.rng
-        level = person.job.level
         family = person.job.family
         promos: list[dt.date] = []
-        if person.role == "ic" and level > 1:
-            for _ in range(20):
-                earliest = person.hire + dt.timedelta(days=366)
-                span = (dt.date(2022, 12, 15) - earliest).days
-                if span <= 0:
+        if person.role == "ic":
+            day, level = person.hire, person.job.level
+            while level < 3 and job_at(family, level + 1) is not None:
+                wait = 366 + int(rng.expovariate(BACKFILL_PROMOTION_HAZARD) * 365.25)
+                day += dt.timedelta(days=wait)
+                if day.month == 4 and day.day == 1:
+                    day += D.DAY
+                if day > dt.date(2022, 12, 15):
                     break
-                picks = sorted(
-                    earliest + dt.timedelta(days=rng.randrange(span)) for _ in range(level - 1)
-                )
-                gaps = all((b - a).days >= 366 for a, b in zip(picks, picks[1:], strict=False))
-                if gaps and all(p.month != 4 or p.day != 1 for p in picks):
-                    promos = picks
-                    break
-            if len(promos) != level - 1:
-                level = 1 + len(promos)
-                person.job = job_at(family, level) or person.job
+                promos.append(day)
+                level += 1
+            person.job = job_at(family, level) or person.job
         first_level = person.job.level - len(promos)
         jobs = [job_at(family, first_level + i) for i in range(len(promos) + 1)]
         if person.role != "ic":

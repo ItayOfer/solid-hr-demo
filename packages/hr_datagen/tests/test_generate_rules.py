@@ -950,3 +950,41 @@ def test_promotions_wait_a_year_after_a_move() -> None:
         """
     )
     assert not found, f"{len(found)} promotions within a year of a move: {found[:5]}"
+
+
+def test_no_empty_months_and_no_last_month_outlier() -> None:
+    """#63 review: company-wide promotions, resignations and dismissals never read 0 in a
+    month (each expects 3 or more), and the last month of data is in line with the 12 before."""
+    em = employee_month()
+    for name, flag in (
+        ("promotions", "is_promoted_this_month"),
+        ("resignations", "is_voluntary_exit"),
+        ("dismissals", "is_voluntary_exit = false"),
+    ):
+        counts = monthly(
+            f"select month_start_date, sum(case when {flag} then 1 else 0 end) "
+            f"from {em} group by 1 order by 1"
+        )
+        assert min(counts) > 0, f"{name}: a month with none"
+        previous = sorted(counts[-13:-1])
+        median = (previous[5] + previous[6]) / 2
+        assert 0.5 * median <= counts[-1] <= 1.5 * median, (name, counts[-1], previous)
+
+
+def test_planner_year_sits_below_the_months_before() -> None:
+    """#63 review: every January-to-October month of a site's first year with the AI planner
+    sits below the average of its six January-to-October months before go-live."""
+    _, run = generated()
+    em = employee_month()
+    for site in ("north", "south"):
+        start = run.careers.story.event(f"{site}_planner_live").replace(day=1)
+        months = rows(
+            f"select month_start_date, sum(overtime_hours) / (sum(employed_days) / 7.0) "
+            f"from {em} where site_id = '{site}' and pay_basis = 'hourly' "
+            f"and month(month_start_date) <= 10 group by 1 order by 1"
+        )
+        before = [float(v) for m, v in months if m < start][-6:]
+        year = [(m, float(v)) for m, v in months if start <= m < D.add_months(start, 12)]
+        average = sum(before) / len(before)
+        high = [(m, round(v, 2)) for m, v in year if v >= average]
+        assert not high, f"{site}: planner months at or above {average:.2f}: {high}"
