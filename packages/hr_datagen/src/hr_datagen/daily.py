@@ -868,6 +868,16 @@ class Daily:
 
     # --- shifts and punches ----------------------------------------------------------------
 
+    @staticmethod
+    def jitter(rng: random.Random) -> int:
+        """Seconds to move an overtime day's clock-out off the planted minute: -17 to 17, so
+        worked hours rounded to 2 decimals are unchanged. 0 (same seconds as the clock-in) comes
+        up about as often as on other days, not one time in 35."""
+        seconds = rng.randint(-17, 17)
+        if seconds == 0 and rng.random() < 0.4:
+            seconds = rng.choice((-1, 1)) * rng.randint(1, 17)
+        return seconds
+
     def emit(self, day_csv: Path) -> None:
         """Make the rosters and punches (packed into integers, sorted when written) and the
         day-level facts the self-check needs: mart_fct_employee_day's columns to `day_csv`,
@@ -920,7 +930,10 @@ class Daily:
                         units = cal.overtime.get(o, 0) if hourly and not missing else 0
                         if units:
                             t_in = start * 60 - rng.randint(60, 420)
-                            t_out = t_in + (end - start) * 60 + units * 180
+                            # The planted hours, give or take up to 17 seconds: worked hours are
+                            # rounded to 2 decimals (0.01 h is 36 s), so they still come out
+                            # exactly as planted, and the clock-out's seconds are its own.
+                            t_out = t_in + (end - start) * 60 + units * 180 + self.jitter(rng)
                         elif rng.random() < (0.06 if hourly else 0.03):  # a late arrival
                             t_in = start * 60 + rng.randint(6, 28) * 60 + rng.randint(0, 59)
                             t_out = end * 60 + rng.randint(-180, 180)

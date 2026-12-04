@@ -1014,3 +1014,55 @@ def test_seniority_mix_holds_steady() -> None:
             for year in range(2023, 2027)
         ]
         assert all(abs(s - shares[0]) <= 0.04 for s in shares), (basis, shares)
+
+
+def test_clock_out_seconds_are_their_own() -> None:
+    """#65: on overtime days the clock-out's seconds match the clock-in's no more often than
+    on other days (they used to match every time)."""
+    found = dict(
+        (bool(overtime), float(share))
+        for overtime, share in rows(
+            f"""
+            with days as (
+                select employee_id, work_date,
+                       min(case when punch_type = 'in' then punch_local_at end) as first_in,
+                       min(case when punch_type = 'out' then punch_local_at end) as first_out
+                from core_clock_punches group by 1, 2
+            )
+            select h.extra_hours > 0,
+                   avg(case when second(d.first_in) = second(d.first_out) then 1.0 else 0 end)
+            from days as d
+            join ({DAY_HOURS}) as h using (employee_id, work_date)
+            group by 1
+            """
+        )
+    )
+    assert found[True] <= found[False] + 0.005, found
+    assert found[True] < 0.03, found
+
+
+def test_key_team_settles_after_the_planner() -> None:
+    """#65: from the month after South's planner, the key person's team resigns at about the
+    rate of the rest of South's hourly workers (within half a point a month)."""
+    _, run = generated()
+    em = employee_month()
+    first = run.careers.settled_from
+    rate = (
+        "sum(case when is_voluntary_exit then 1 else 0 end)"
+        " / ((sum(case when is_active_at_month_start then 1 else 0 end)"
+        " + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)"
+    )
+    key = run.careers.story.key_id
+    team = float(
+        value(
+            f"select {rate} from {em} where manager_employee_id = {key} "
+            f"and month_start_date >= date '{first}'"
+        )
+    )
+    rest = float(
+        value(
+            f"select {rate} from {em} where site_id = 'south' and pay_basis = 'hourly' "
+            f"and coalesce(manager_employee_id, 0) <> {key} and month_start_date >= date '{first}'"
+        )
+    )
+    assert abs(team - rest) <= 0.005, (team, rest)
