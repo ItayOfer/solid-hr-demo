@@ -24,8 +24,6 @@ from __future__ import annotations
 
 import pytest
 
-pytestmark = pytest.mark.xfail(strict=True)
-
 LIFECYCLE = [
     "lifecycle_event_id",
     "employee_id",

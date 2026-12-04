@@ -9,8 +9,6 @@ import uuid
 
 import pytest
 
-pytestmark = pytest.mark.xfail(strict=True)
-
 DATABASE, SCHEMA = "TEST_SANDBOX", "ASSIGNMENT_ITAY"
 
 
