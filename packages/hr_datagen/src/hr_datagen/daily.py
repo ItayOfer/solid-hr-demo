@@ -44,9 +44,13 @@ MAX_UNITS_PER_DAY = 68  # 3.4 hours: a late shift still ends before midnight
 HEAVY_FLOOR = 30  # 1.5 hours: a heavy worker's overtime week always counts as one
 # The generator's choices for the peaks the scenario plants no fact for.
 OTHER_PEAKS = {(NORTH, 2025): 4.4, (NORTH, 2026): 4.3, (SOUTH, 2026): 4.5}
-# January to October overtime level by site and period, and by month (January's hangover, the
-# build-up to the peak); scaled so the whole period lands on the scenario's rate.
-OT_SEASON = (0.82, 0.86, 0.95, 0.97, 1.0, 1.03, 1.0, 1.04, 1.08, 1.2)
+# January to October overtime per worker-week, before the whole period is scaled to the
+# scenario's rate: by site and period, then by month. The AI planner cuts everyday overtime by
+# about a fifth, more than the gentle build-up to the peak, so the drop shows month by month;
+# South, still planning by hand after North's planner, runs higher until its own.
+OT_LEVEL = {"by_hand": {NORTH: 4.0, SOUTH: 3.85}, "by_hand_after_north": 4.2, "planner": 3.2}
+OT_SEASON = (0.92, 0.94, 0.98, 0.99, 1.0, 1.01, 1.0, 1.02, 1.04, 1.1)
+PLANNER_SEASON_CAP = 1.02  # under the planner, no overtime build-up from August to October
 SICK_SEASON_AMPLITUDE = 0.2713  # winter about 1.66 times summer
 # Days off for rotating rosters (Monday 0): a pair per week, rotating every two weeks.
 OFF_PAIRS = ((5, 6), (6, 0), (0, 1), (1, 2), (2, 3), (3, 4), (4, 5))
@@ -730,18 +734,16 @@ class Daily:
         for site, month in sorted(planned):
             if month.month >= 11:
                 continue
-            ordinal = month.toordinal()
-            live = ordinal >= self.planner[site] - 14
-            level = {NORTH: 3.85, SOUTH: 3.85}[site]
-            if site == NORTH and live:
-                level = 3.45
-            elif site == SOUTH and live:
-                level = 3.55
-            elif site == SOUTH and month >= dt.date(2024, 7, 1):
-                level = 4.05
-            targets[(site, month)] = (
-                level * OT_SEASON[month.month - 1] * noise.lognormvariate(0, 0.07)
-            )
+            live = month.toordinal() >= self.planner[site] - 14
+            season = OT_SEASON[month.month - 1]
+            if live:
+                # The planner staffs for forecast demand: no overtime build-up to the peak.
+                level, season = OT_LEVEL["planner"], min(season, PLANNER_SEASON_CAP)
+            elif site == SOUTH and month.toordinal() >= self.planner[NORTH]:
+                level = OT_LEVEL["by_hand_after_north"]
+            else:
+                level = OT_LEVEL["by_hand"][site]
+            targets[(site, month)] = level * season * noise.lognormvariate(0, 0.07)
         weeks = sum(planned[k] for k in targets)
         hours = sum(targets[k] * planned[k] for k in targets)
         for k in targets:

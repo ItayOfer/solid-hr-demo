@@ -62,6 +62,20 @@ DISMISSAL_SEASON = {
 }
 PROMOTION_SEASON = (1.2, 0.75, 0.75, 1.8, 0.75, 0.75, 1.2, 0.75, 0.75, 1.0, 0.75, 0.75)
 PROMOTION_RAISE = (0.08, 0.20)  # a promotion's raise, toward the new job's pay band
+# A promotion needs a year in the job: 12 whole months since the last hire, promotion or transfer.
+MONTHS_BEFORE_PROMOTION = 12
+# Before 2023, after the first year in a job: promotions per person-year (the backfilled career),
+# by job family, set so each family's share above level 1 in 2023 is the one its turnover and
+# promotions keep up from 2023 on (office families for the rest).
+BACKFILL_PROMOTION_HAZARD = {"fulfilment": 0.165, "support": 0.35, "office": 0.14}
+# A frozen department (support in 2025) promotes less: a third of the usual chance.
+FROZEN_PROMOTION_WEIGHT = 0.33
+# How strongly promotions pull each pay basis's share above level 1 back to its 2023 level: a
+# drift of 5 points up halves (about) its promotion weight.
+SENIORITY_PULL = 14.0
+# A new individual contributor's chance to start at level 2, by job family (default 20%).
+ENTRY_LEVEL_2 = {"fulfilment": 0.08, "support": 0.0}
+MOVES = ("hire", "promotion", "transfer")
 
 # The AI and Automation team fills partly by transfers: weeks after the team is formed, the
 # department they come from, and their raise (support agents average the scenario's figure).
@@ -189,6 +203,11 @@ class Person:
         found = [p for p in self.promotions if p <= day]
         return max(found) if found else self.hire
 
+    def last_move(self, day: dt.date) -> dt.date:
+        """The latest hire, promotion or transfer on or before `day`."""
+        found = [d for d, kind, _, _ in self.events if kind in MOVES and d <= day]
+        return max(found) if found else self.hire
+
     def employed_on(self, day: dt.date) -> bool:
         return self.hire <= day and (self.exit is None or self.exit >= day)
 
@@ -265,7 +284,48 @@ class Window:
                         ):
                             counts[a] -= 1
                             counts[b] += 1
+            shares = [total * m / sum(mass) for m in mass] if sum(mass) else [0.0] * len(mass)
+            limit = [math.floor(c) for c in caps] if caps is not None else None
+            counts = self.bounded(counts, shares, limit)
             self.counts = dict(zip(months, counts, strict=True))
+
+    @staticmethod
+    def bounded(counts: list[int], shares: list[float], caps: list[int] | None) -> list[int]:
+        """Keep the drawn counts plausible at the edges, keeping the total: no month where about
+        3 or more are expected reads 0, and the last month (the last of the data, for windows
+        that end there) stays within 80% and 125% of its expected share."""
+        counts = list(counts)
+        n = len(counts)
+        last = n - 1
+        floor = [1 if s >= 3 else 0 for s in shares]
+        room = caps or [10**9] * n
+
+        def move(source: int | None, target: int | None) -> bool:
+            if source is None or target is None:
+                return False
+            counts[source] -= 1
+            counts[target] += 1
+            return True
+
+        def donor(skip: int) -> int | None:
+            found = [j for j in range(n) if j != skip and counts[j] > max(floor[j], 1)]
+            return max(found, key=lambda j: (counts[j] - shares[j], -j)) if found else None
+
+        def taker(skip: int) -> int | None:
+            found = [j for j in range(n) if j != skip and counts[j] < room[j]]
+            return max(found, key=lambda j: (shares[j] - counts[j], -j)) if found else None
+
+        for i in range(n):
+            while counts[i] < floor[i] and move(donor(i), i):
+                pass
+        if n > 1:
+            low = max(floor[last], round(0.8 * shares[last]))
+            high = max(low, round(1.25 * shares[last]))
+            while counts[last] < low and move(donor(last), last):
+                pass
+            while counts[last] > high and move(last, taker(last)):
+                pass
+        return counts
 
     @staticmethod
     def capped(counts: list[int], caps: list[int]) -> list[int]:
@@ -287,11 +347,14 @@ class Window:
         if self.counts is not None and self.expected is not None:
             # The drawn count, plus this month's share of any difference between the window's
             # target (on the realized denominators so far and the expected ones ahead) and what
-            # is planned, so the last month only absorbs what remains.
+            # is planned. The month before the last settles the whole difference, so the last
+            # month keeps its drawn count, give or take its own denominator's error.
             ahead = sum(self.expected[m] for m in left)
             target = round(self.rate * (self.past + ahead)) - self.done
             planned = sum(self.counts[m] for m in left)
             share = self.counts[month] / planned if planned else 1 / len(left)
+            if month == self.months[-2]:
+                share = 1.0
             n = max(0, self.counts[month] + round((target - planned) * share))
             return min(n, self.caps[month]) if self.caps is not None else n
         remaining = max(0, round(self.rate * (self.past + count * len(left))) - self.done)
@@ -369,6 +432,7 @@ class Careers:
         # Denominators per window key and month: expected (from a dry run) and realized.
         self.expected: dict[Any, dict[dt.date, float]] | None = None
         self.realized: dict[Any, dict[dt.date, float]] = {}
+        self.seniority_start: dict[str, float] | None = None
         self.streak_carry = 0.0
         self._story_values()
 
@@ -397,12 +461,15 @@ class Careers:
         assert s.months("streak_no_promotion_voluntary_turnover_jan_feb_2025") == self.wave_months
         assert self.wave_months == self.quarter[: len(self.wave_months)]
         self.after_wave = self.quarter[len(self.wave_months) :]
+        # The key person's team: each quarter month's resignation rate (the quarter's rate,
+        # spread 42/42/16 over the months), applied to the team's size at the month's start.
         team_rate = s.fact("manager_teams_voluntary_turnover_q1_2025")
-        team_total = round(team_rate * s.key_team * len(self.quarter))
         shares = [0.42, 0.42, 0.16][: len(self.quarter)]
-        team = [math.floor(team_total * w / sum(shares)) for w in shares]
-        team[0] += team_total - sum(team)
-        self.key_team_quits = dict(zip(self.quarter, team, strict=True))
+        self.key_team_rates = {
+            m: team_rate * len(self.quarter) * w / sum(shares)
+            for m, w in zip(self.quarter, shares, strict=True)
+        }
+        self.key_team_carry = 0.0
         self.streak_rate = s.fact("streak_no_promotion_voluntary_turnover_jan_feb_2025")
         self.streak_weeks = s.filter(
             "streak_no_promotion_voluntary_turnover_jan_feb_2025", "current_overtime_streak_weeks"
@@ -653,12 +720,7 @@ class Careers:
             mean = {"fulfilment": 2.6, "support": 2.3}.get(family, 3.6)
             for _ in range(ics):
                 hire = self.tenure_hire(mean)
-                level = 1
-                tenure = (D.START - hire).days / 365.25
-                if tenure >= 1.0 and rng.random() < 0.45:
-                    level = 2
-                    if tenure >= 2.5 and rng.random() < 0.4:
-                        level = 3
+                level = self.entry_level(family)
                 job = job_at(family, level)
                 assert job is not None
                 person = self.new_person(hire, dept, job, "ic")
@@ -678,30 +740,28 @@ class Careers:
             self.build_history(person)
 
     def build_history(self, person: Person) -> None:
-        """The career before 2023: promotions to today's level, yearly pay reviews, and
-        managers who were already employed at the time (only people still employed on
-        1 January 2023 are in the data, so a period's manager is the nearest one up the
-        2023 chain who was already hired)."""
+        """The career before 2023: promotions, yearly pay reviews, and managers who were
+        already employed at the time (only people still employed on 1 January 2023 are in the
+        data, so a period's manager is the nearest one up the 2023 chain who was already
+        hired). An individual contributor's promotions are simulated forward from the hire: after
+        a year in the job, each year brings one with the backfill's hazard, so promotions per year
+        follow the people employed at the time, as they do from 2023."""
         rng = self.rng
-        level = person.job.level
         family = person.job.family
         promos: list[dt.date] = []
-        if person.role == "ic" and level > 1:
-            for _ in range(20):
-                earliest = person.hire + dt.timedelta(days=270)
-                span = (dt.date(2022, 12, 15) - earliest).days
-                if span <= 0:
+        if person.role == "ic":
+            day, level = person.hire, person.job.level
+            while level < 3 and job_at(family, level + 1) is not None:
+                hazard = BACKFILL_PROMOTION_HAZARD.get(family, BACKFILL_PROMOTION_HAZARD["office"])
+                wait = 366 + int(rng.expovariate(hazard) * 365.25)
+                day += dt.timedelta(days=wait)
+                if day.month == 4 and day.day == 1:
+                    day += D.DAY
+                if day > dt.date(2022, 12, 15):
                     break
-                picks = sorted(
-                    earliest + dt.timedelta(days=rng.randrange(span)) for _ in range(level - 1)
-                )
-                gaps = all((b - a).days >= 240 for a, b in zip(picks, picks[1:], strict=False))
-                if gaps and all(p.month != 4 or p.day != 1 for p in picks):
-                    promos = picks
-                    break
-            if len(promos) != level - 1:
-                level = 1 + len(promos)
-                person.job = job_at(family, level) or person.job
+                promos.append(day)
+                level += 1
+            person.job = job_at(family, level) or person.job
         first_level = person.job.level - len(promos)
         jobs = [job_at(family, first_level + i) for i in range(len(promos) + 1)]
         if person.role != "ic":
@@ -948,6 +1008,32 @@ class Careers:
     def window_for(self, kind: str, seg: Any, month: dt.date) -> Window:
         return next(w for w in self.windows[(kind, seg)] if month in w.weights)
 
+    @staticmethod
+    def seniority_group(person: Person) -> str:
+        """Hourly workers, support agents, the AI team (new, left to itself) and other office
+        staff: the groups whose seniority mix is kept."""
+        if person.hourly:
+            return "hourly"
+        if person.dept in ("customer_support", "ai_automation"):
+            return person.dept
+        return "office"
+
+    def seniority_balance(self) -> dict[str, float]:
+        """A promotion weight per group that pulls its share above level 1 back towards its
+        share on 1 January 2023 (set the first time this is called, at the start)."""
+        levels: dict[str, list[int]] = {}
+        for p in self.active.values():
+            levels.setdefault(self.seniority_group(p), []).append(p.job.level)
+        shares = {g: sum(1 for v in ls if v > 1) / len(ls) for g, ls in levels.items()}
+        if self.seniority_start is None:
+            self.seniority_start = shares
+        return {
+            group: min(5.0, max(0.2, math.exp(SENIORITY_PULL * (self.seniority_start[group] - s))))
+            if group in self.seniority_start
+            else 1.0
+            for group, s in shares.items()
+        }
+
     def headcount(self, month: dt.date) -> int:
         """People employed on the last day of a month (the headcount metric)."""
         end = D.month_end(month)
@@ -1183,7 +1269,7 @@ class Careers:
             people = [p for p in by_segment.get(seg, []) if p.planned_exit is None]
             window = self.window_for("quit", seg, month)
             n = window.draw(rng, month, counts[seg])
-            if seg == key_seg and month in self.key_team_quits:
+            if seg == key_seg and month in self.key_team_rates:
                 chosen = self.wave(month, last, people, n, protected)
             else:
                 chosen = _weighted_pick(rng, people, self.balanced_weights(people, month), n)
@@ -1218,7 +1304,10 @@ class Careers:
         for action in self.agenda.get(month, []):
             if action[0] == "manager_gone" and not self.frozen(action[1].dept, month):
                 moves[action[1].dept] += 1
-        # 4. Promotions by quota.
+        # 4. Promotions by quota. Each pay basis's share above level 1 is kept near January
+        # 2023's: a basis that has drifted up is promoted less this month, one that drifted
+        # down more, so the seniority mix holds while teams grow, shrink and turn over.
+        balance = self.seniority_balance()
         window = self.window_for("promotion", None, month)
         n = window.draw(rng, month, len(self.active))
         pool = [
@@ -1229,14 +1318,20 @@ class Careers:
             and job_at(p.job.family, p.job.level + 1) is not None
             and p.busy_month != month
             and p.planned_exit is None
-            and D.whole_months(p.last_promotion(month), month) >= 9
+            and D.whole_months(p.last_move(month), month) >= MONTHS_BEFORE_PROMOTION
             and not (
                 p.heavy
                 and p.site_key == key_seg[0]
                 and self.streak_window[0].replace(day=1) <= month <= self.wave_months[-1]
             )
         ]
-        weights = [(0.35 if p.heavy else 1.0) * (0.6 if p.job.level == 2 else 1.0) for p in pool]
+        weights = [
+            (0.35 if p.heavy else 1.0)
+            * (0.6 if p.job.level == 2 else 1.0)
+            * (FROZEN_PROMOTION_WEIGHT if self.frozen(p.dept, month) else 1.0)
+            * balance.get(self.seniority_group(p), 1.0)
+            for p in pool
+        ]
         chosen = _weighted_pick(rng, pool, weights, n)
         window.record(len(chosen))
         for p in chosen:
@@ -1365,7 +1460,13 @@ class Careers:
         team = [p for p in people if p.team is not None and p.team.pinned is not None]
         team_safe = [p for p in team if p.key in safe]
         team_other = [p for p in team if p.key not in group_keys]
-        want = self.key_team_quits[month]
+        # The team's average size this month is about its size now, less a quarter of its
+        # leavers (replacements trail them), so q = rate * (size - q / 4).
+        pinned = next(t for t in self.teams[self.story.key_department] if t.pinned is not None)
+        rate = self.key_team_rates[month]
+        expected = rate * len(pinned.members) / (1 + rate / 4)
+        want = math.floor(expected + self.key_team_carry + 0.5)
+        self.key_team_carry += expected - want
         chosen: list[Person] = []
         if in_window:
             from_group = min(
@@ -1435,14 +1536,14 @@ class Careers:
         self.set_pay(person, day, self.hire_pay(person.job, day), "hire")
         self.add_event(person, day, "hire", reason)
 
+    def entry_level(self, family: str) -> int:
+        """The level a new individual contributor starts at: some experienced hires start one
+        level up (none in support). The same odds for every hire, before 2023 too."""
+        return 2 if self.rng.random() < ENTRY_LEVEL_2.get(family, 0.2) else 1
+
     def do_hire(self, day: dt.date, dept: str, reason: str) -> None:
         family = FAMILY[dept]
-        level = 1
-        if family not in ("fulfilment", "support") and self.rng.random() < 0.2:
-            level = 2
-        elif family == "fulfilment" and self.rng.random() < 0.08:
-            level = 2
-        job = job_at(family, level)
+        job = job_at(family, self.entry_level(family))
         assert job is not None
         person = self.new_person(day, dept, job, "ic")
         self.join_team(person)
