@@ -3,9 +3,10 @@ the committed `semantic/inputs/tableau.json` and the layer; `make semantic-table
 compares the views' numbers for real.
 
 The contract: `tableau.json` has `dashboards: [{name, worksheets: [names]}]`,
-`worksheets: [{name, fields, filters}]` and `calculated_fields: [{name, caption, formula,
-glossary_id, used_by: [worksheet names]}]`, with no server, site, token, user or connection
-details."""
+`worksheets: [{name, fields, filters}]`, `parameters: [{name, default}]` and
+`calculated_fields: [{name, caption, formula, kind, glossary_id, used_by: [worksheet names]}]`,
+where `kind` is glossary, band or helper (from the formula's first line; docs/phases/P3.md, "What
+P3 needs from P4"), with no server, site, token, user or connection details."""
 
 from __future__ import annotations
 
@@ -55,6 +56,7 @@ def test_tableau_input_committed_and_clean():
     data = load()
     assert len(data["dashboards"]) == 2
     assert data["calculated_fields"]
+    assert {"date_from", "date_to"} <= {p["name"] for p in data["parameters"]}
     for key, value in walk(data):
         if key is not None:
             assert key.lower() not in FORBIDDEN_KEYS, key
@@ -74,7 +76,17 @@ def test_calculated_fields_mapped():
         mapped |= set((item.get("sources") or {}).get("tableau") or [])
         for flag in item.get("flags") or []:
             assert "tableau" not in flag.lower(), (item["id"], flag)
-    unmapped = [
-        f["caption"] for f in used if f["caption"] not in mapped and f["name"] not in mapped
+    kinds = {"glossary", "band", "helper"}
+    assert all(f.get("kind") in kinds for f in used), [
+        f["caption"] for f in used if f.get("kind") not in kinds
     ]
+
+    def is_mapped(field) -> bool:
+        return field["caption"] in mapped or field["name"] in mapped
+
+    needed = [f for f in used if f["kind"] in {"glossary", "band"}]
+    assert needed, "no glossary or band field on the dashboards"
+    unmapped = [f["caption"] for f in needed if not is_mapped(f)]
     assert not unmapped, unmapped
+    helpers = [f["caption"] for f in used if f["kind"] == "helper" and is_mapped(f)]
+    assert not helpers, f"helper fields mapped to the layer: {helpers}"
