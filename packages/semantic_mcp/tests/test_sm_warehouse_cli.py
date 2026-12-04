@@ -65,6 +65,54 @@ def test_sign_in_output_goes_to_stderr(monkeypatch, capfd):
     backend.close()
 
 
+def test_session_settings(monkeypatch):
+    import snowflake.connector
+
+    seen: dict = {}
+
+    def connect(**kwargs):
+        seen.update(kwargs)
+        return Connection()
+
+    monkeypatch.setattr(snowflake.connector, "connect", connect)
+    warehouse.connect("name", "TEST_SANDBOX", "ASSIGNMENT_ITAY").close()
+    assert seen["session_parameters"] == {
+        "QUERY_TAG": "semantic_mcp",
+        "WEEK_START": 1,
+        "STATEMENT_TIMEOUT_IN_SECONDS": 60,
+        "MULTI_STATEMENT_COUNT": 1,
+    }
+
+
+@pytest.mark.parametrize(
+    ("errno", "shown", "hidden"),
+    [
+        (2003, "002003: Object 'X' does not exist", None),
+        (250001, "OperationalError 250001", "host.example"),
+        (-1, "OperationalError", "host.example"),
+    ],
+)
+def test_statement_error_text(errno, shown, hidden):
+    from snowflake.connector.errors import OperationalError
+
+    class Failing(Connection):
+        def cursor(self):
+            cursor = Cursor(self)
+
+            def execute(sql, *args, **kwargs):
+                text = "Object 'X' does not exist" if errno < 250000 and errno > 0 else ""
+                raise OperationalError(msg=text or "could not reach host.example", errno=errno)
+
+            cursor.execute = execute
+            return cursor
+
+    with pytest.raises(warehouse.WarehouseError) as failed:
+        warehouse.execute(warehouse.Snowflake(Failing()), "select 1")
+    assert str(failed.value).startswith(shown)
+    if hidden:
+        assert hidden not in str(failed.value)
+
+
 def test_sign_in_failure_hides_the_message(monkeypatch):
     import snowflake.connector
 

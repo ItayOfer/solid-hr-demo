@@ -6,17 +6,25 @@ Anything it can't prove safe raises `Refused` with a one-line reason.
 
 What passes: exactly one SELECT, or a UNION of SELECTs, with at most one trailing `;`, that reads
 only tables named `<queryable_prefix>…`, unqualified or qualified with exactly the policy's
-database and schema (CTE names are resolved first, by scope).
+database and schema (CTE names are resolved first, by scope). When the policy lists tables
+(`columns`), only those.
+
+Names resolve the way Snowflake resolves them: an unquoted name is upper-cased, a quoted one keeps
+its exact case. Names in a policy are unquoted names. Protected column names are the exception:
+they are refused in any case, quoted or not, so the guard fails closed.
 
 What is refused, wherever it appears in the tree:
 - writes, commands, `select … into`, and anything sqlglot can only parse as a command;
 - table functions (`table(…)`, `lateral flatten(…)`), stages (`@…`), `identifier(…)`, and
   positional or session references (`$1`, `$x`);
+- sequence references (`….nextval`, `….currval`), which advance or read a sequence;
 - `system$…` and qualified function calls, functions sqlglot doesn't know that are not listed as
   Snowflake built-ins below (they could be user-defined), and the identity functions;
 - protected columns by name (personal and contact always, pay too when `fallback` is on);
 - any `*` other than `count(*)` when a table the statement reads has a protected column, or has
   columns the policy doesn't know.
+
+Anything the guard can't check (an unexpected error while walking the tree) is refused too.
 """
 
 from __future__ import annotations
@@ -95,6 +103,7 @@ KNOWN_BUILTINS = frozenset(
     year yearofweek yearofweekiso zeroifnull
     """.split()
 )
+BUILTINS_RESOLVED = frozenset(name.upper() for name in KNOWN_BUILTINS)
 
 
 class Refused(Exception):
@@ -115,7 +124,9 @@ class Policy:
 
     `protected` maps a column name to its privacy (`personal`, `contact` or `pay`); `columns` maps
     a table name to its column names, so `*` can be checked. `fallback=True` also refuses pay
-    columns (the `run_sql` tool). Names compare case-insensitively.
+    columns (the `run_sql` tool). Table, database and schema names are unquoted names (compared
+    in upper case, as Snowflake does); protected names are refused in any case. When `columns`
+    is not empty, only the tables it lists can be read.
     """
 
     database: str
@@ -127,8 +138,9 @@ class Policy:
 
     @classmethod
     def from_layer(cls, layer: Any, fallback: bool) -> Policy:
-        """The policy for a layer: its warehouse settings and every column whose privacy isn't
-        `none`. The layer may be the parsed model or the plain YAML mapping."""
+        """The policy for a layer: its warehouse settings, every table with its columns, and every
+        column whose privacy isn't `none`. The layer may be the parsed model or the plain YAML
+        mapping."""
         warehouse = _get(layer, "warehouse")
         protected: dict[str, str] = {}
         columns: dict[str, list[str]] = {}
@@ -177,14 +189,29 @@ def check(sql: str, policy: Policy) -> str:
     """The SQL to run, regenerated from the checked tree, or `Refused` with the reason."""
     if not isinstance(sql, str) or not sql.strip():
         raise Refused("empty statement")
-    tree = _parse_one(sql)
-    _check_shape(tree)
-    protected = policy.protected_names()
-    tables = _check_tables(tree, policy)
-    _check_functions(tree)
-    _check_names(tree, protected)
-    _check_stars(tree, tables, policy, protected)
-    return tree.sql(dialect=DIALECT, comments=False)
+    try:
+        tree = _parse_one(sql)
+        _check_shape(tree)
+        protected = policy.protected_names()
+        tables = _check_tables(tree, policy)
+        _check_functions(tree)
+        _check_names(tree, protected)
+        _check_stars(tree, tables, policy, protected)
+        return tree.sql(dialect=DIALECT, comments=False)
+    except Refused:
+        raise
+    except Exception:
+        # Fail closed: what the guard can't check doesn't run.
+        raise Refused("the statement could not be checked") from None
+
+
+def _resolve(name: exp.Identifier | str) -> str:
+    """A name as Snowflake resolves it: unquoted upper-cased, quoted kept as written. A plain
+    string (a name from the policy) counts as unquoted."""
+    if isinstance(name, exp.Identifier):
+        text = str(name.this)
+        return text if name.quoted else text.upper()
+    return str(name).upper()
 
 
 def _parse_one(sql: str) -> exp.Expression:
@@ -227,9 +254,9 @@ def _with_of(node: exp.Expression) -> exp.With | None:
 
 def _cte_in_scope(table: exp.Table) -> bool:
     """Whether an unqualified table name refers to a CTE visible where it is used."""
-    if table.args.get("db") or table.args.get("catalog"):
+    if table.args.get("db") is not None or table.args.get("catalog") is not None:
         return False
-    name = table.name.lower()
+    name = _resolve(table.this)
     grandchild: exp.Expression | None = None
     child: exp.Expression = table
     parent = table.parent
@@ -242,16 +269,24 @@ def _cte_in_scope(table: exp.Table) -> bool:
                 # Inside the WITH: a CTE sees the ones before it (and itself, if recursive).
                 index = next((i for i, c in enumerate(ctes) if c is grandchild), len(ctes))
                 visible = ctes[: index + 1] if with_.args.get("recursive") else ctes[:index]
-            if any(c.alias_or_name.lower() == name for c in visible):
+            if any(_cte_name(c) == name for c in visible):
                 return True
         grandchild, child, parent = child, parent, parent.parent
     return False
 
 
+def _cte_name(cte: exp.Expression) -> str | None:
+    alias = cte.args.get("alias")
+    ident = alias.this if isinstance(alias, exp.TableAlias) else None
+    return _resolve(ident) if isinstance(ident, exp.Identifier) else None
+
+
 def _check_tables(tree: exp.Expression, policy: Policy) -> set[str]:
-    """Check every table read; return the names of the real (non-CTE) tables."""
-    database, schema = policy.database.lower(), policy.schema.lower()
-    prefix = policy.queryable_prefix.lower()
+    """Check every table read; return the resolved names of the real (non-CTE) tables."""
+    database, schema = _resolve(policy.database), _resolve(policy.schema)
+    prefix = _resolve(policy.queryable_prefix)
+    listed = {_resolve(t) for t in policy.columns}
+    where = f"{policy.database}.{policy.schema}"
     real: set[str] = set()
     for node in tree.walk():
         if isinstance(node, exp.TableFromRows | exp.Lateral | exp.Unnest | exp.Explode):
@@ -266,15 +301,16 @@ def _check_tables(tree: exp.Expression, policy: Policy) -> set[str]:
             raise Refused(f"only plain table names can be read, not {node.sql(DIALECT)[:80]}")
         if _cte_in_scope(node):
             continue
-        name = node.name.lower()
-        db = node.args.get("db")
-        catalog = node.args.get("catalog")
-        if catalog is not None and catalog.name.lower() != database:
-            raise Refused(f"only tables in {policy.database}.{policy.schema} can be read")
-        if db is not None and db.name.lower() != schema:
-            raise Refused(f"only tables in {policy.database}.{policy.schema} can be read")
+        name = _resolve(node.this)
+        for part, wanted in ((node.args.get("catalog"), database), (node.args.get("db"), schema)):
+            if part is None:
+                continue
+            if not isinstance(part, exp.Identifier) or _resolve(part) != wanted:
+                raise Refused(f"only tables in {where} can be read")
         if not name.startswith(prefix):
             raise Refused(f"only {policy.queryable_prefix} tables can be read, not {name}")
+        if listed and name not in listed:
+            raise Refused(f"{name} is not a table in the layer")
         real.add(name)
     return real
 
@@ -298,16 +334,24 @@ def _check_functions(tree: exp.Expression) -> None:
             node, exp.CurrentUser | exp.CurrentRole | exp.CurrentAccount
         ):
             raise Refused(f"{name}() is not allowed")
-        if isinstance(node, exp.Anonymous) and name not in KNOWN_BUILTINS:
-            raise Refused(f"unknown function {name}() is not allowed")
+        if isinstance(node, exp.Anonymous):
+            # A quoted name keeps its case, so `"hash"(…)` could name a UDF, not HASH.
+            ident = node.this
+            resolved = _resolve(ident) if isinstance(ident, exp.Identifier) else name.upper()
+            if resolved not in BUILTINS_RESOLVED:
+                raise Refused(f"unknown function {name}() is not allowed")
+
+
+SEQUENCE_PARTS = frozenset({"nextval", "currval"})
 
 
 def _check_names(tree: exp.Expression, protected: frozenset[str]) -> None:
-    if not protected:
-        return
+    """Protected columns and sequence references, by name in any case, quoted or not."""
     for node in tree.walk():
         if isinstance(node, exp.Identifier | exp.Var):
             name = str(node.this).lower()
+            if name in SEQUENCE_PARTS:
+                raise Refused("sequence references (nextval, currval) are not allowed")
             if name in protected:
                 raise Refused(f"column {name} is protected")
 
@@ -323,7 +367,7 @@ def _check_stars(
     ]
     if not stars or not protected:
         return
-    known = {t: {str(c).lower() for c in cols} for t, cols in _lower_keys(policy.columns).items()}
+    known = {_resolve(t): {str(c).lower() for c in cols} for t, cols in policy.columns.items()}
     for table in sorted(tables):
         if table not in known:
             raise Refused(f"* is not allowed over {table}: its columns are not known")

@@ -74,6 +74,86 @@ def test_allowed(sql):
     assert reason(sql) is None
 
 
+# Snowflake upper-cases an unquoted name and keeps a quoted one as written.
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # A quoted lower-case CTE doesn't hide the real CORE_EMPLOYEES.
+        'with "core_employees" as (select site_id from mart_dim_site) select * from core_employees',
+        'with "core_employees" as (select site_id from mart_dim_site) '
+        "select site_id from core_employees",
+        'with "Core_Employees" as (select site_id from mart_dim_site) '
+        "select site_id from core_employees",
+        # The reference resolves to the real MART_FCT_PAY, whose * shows a protected column.
+        'with "mart_fct_pay" as (select 1 as x) select * from mart_fct_pay',
+        'select site_id from "test_sandbox"."assignment_itay".mart_dim_site',
+        'select site_id from "mart_dim_site"',  # a different, lower-case table
+        'select "email" from mart_dim_site',  # protected in any case: fail closed
+        'select "Salary" from mart_fct_pay',
+        'select "hash"(site_id) from mart_dim_site',  # a quoted lower-case name could be a UDF
+        "select site_id from mart_other",  # a mart the layer doesn't list
+    ],
+)
+def test_refused_by_snowflake_name_resolution(sql):
+    assert reason(sql) is not None
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        'select "SITE_ID" from "MART_DIM_SITE"',
+        'select site_id from "TEST_SANDBOX"."ASSIGNMENT_ITAY"."MART_DIM_SITE"',
+        # Judged as the real MART_DIM_SITE, which has no protected column.
+        "with \"mart_dim_site\" as (select 'x' as site_id) select * from mart_dim_site",
+        # A quoted upper-case CTE is the one an unquoted reference finds.
+        'with "MART_X" as (select site_id from mart_dim_site) select site_id from mart_x',
+        'with "core_x" as (select site_id from mart_dim_site) select site_id from "core_x"',
+        'select "HASH"(site_id) from mart_dim_site',
+    ],
+)
+def test_allowed_by_snowflake_name_resolution(sql):
+    assert reason(sql) is None
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select my_seq.nextval",
+        "select my_seq.NEXTVAL from mart_dim_site",
+        "select OTHER_DB.OTHER_SCHEMA.SEQ.nextval",
+        'select s."NEXTVAL" from mart_dim_site s',
+        "select my_seq.currval",
+    ],
+)
+def test_refuses_sequences(sql):
+    assert "sequence" in reason(sql)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select site_id from TEST_SANDBOX..core_employees",
+        "select site_id from TEST_SANDBOX..mart_dim_site",
+        'select site_id from TEST_SANDBOX."".mart_dim_site',
+    ],
+)
+def test_empty_qualifiers_are_refused(sql):
+    assert reason(sql) is not None
+
+
+def test_fails_closed_on_unexpected_errors(monkeypatch):
+    def broken(tree, policy):
+        raise AttributeError("boom")
+
+    monkeypatch.setattr(guard, "_check_tables", broken)
+    assert reason("select site_id from mart_dim_site") == "the statement could not be checked"
+
+
+def test_unlisted_tables_pass_without_a_column_list():
+    open_policy = guard.Policy(database="TEST_SANDBOX", schema="ASSIGNMENT_ITAY")
+    assert reason("select site_id from mart_other", open_policy) is None
+
+
 def test_pay_only_in_fallback():
     served = guard.Policy(**{**POLICY.__dict__, "fallback": False})
     assert reason("select avg(salary) from mart_fct_pay", served) is None
