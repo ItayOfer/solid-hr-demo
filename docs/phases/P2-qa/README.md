@@ -1,9 +1,9 @@
 # P2 G5 evidence
 
 Written by `make qa-p2` (`scripts/qa/p2_qa.py`) from the tables in `TEST_SANDBOX.ASSIGNMENT_ITAY`.
-Every measured number in this README is read from the warehouse by that run; rerun it and the Markdown
-comes out identical. Parcelo is fictional. All names, emails, phone numbers and addresses are the
-generator's invented ones (emails end in `.example`, phone numbers use the 555 range).
+Every measured number in this README is read from the warehouse by that run; rerun it and the
+Markdown comes out identical. Parcelo is fictional. All names, emails, phone numbers and addresses
+are the generator's invented ones (emails end in `.example`, phone numbers use the 555 range).
 
 Reading notes:
 
