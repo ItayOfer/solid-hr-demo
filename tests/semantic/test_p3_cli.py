@@ -9,8 +9,6 @@ import subprocess
 
 import pytest
 
-pytestmark = pytest.mark.xfail(strict=True)
-
 SUBCOMMANDS = ("introspect", "build", "validate", "compile", "certify", "serve")
 
 

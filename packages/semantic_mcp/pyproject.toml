@@ -12,6 +12,9 @@ dependencies = [
     "snowflake-connector-python>=3.14",
 ]
 
+[project.scripts]
+semantic-mcp = "semantic_mcp.cli:main"
+
 [build-system]
 requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
