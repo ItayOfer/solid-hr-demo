@@ -141,7 +141,9 @@ def describe(layer: Layer, metric: Metric, status: str) -> str:
         except Exception as error:
             sql = f"(does not compile: {error})"
         out.append(f"  SQL: {sql}")
-        out.append(f"  Expected: {metric.example.expected}")
+        out.append(
+            f"  Expected: {metric.example.expected} (the fixture result is on semantic/review.md)"
+        )
     else:
         out.append("Worked example: none")
     out.append("Flags: " + ("; ".join(metric.flags) or "none"))
