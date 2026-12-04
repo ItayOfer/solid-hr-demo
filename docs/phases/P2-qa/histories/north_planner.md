@@ -1,12 +1,12 @@
 # A North hourly worker before and after the AI shift planner
 
-employee_id **1767**. Fictional person; contact details left out.
+employee_id **3731**. Fictional person; contact details left out.
 
 ## In plain words
 
-Amelia Wilson was hired on 23 September 2012 and works as a senior fulfilment associate in North picking and packing at North fulfilment centre. Pay started at $12.55 an hour ($26,104 a year) and ended at $49,837 a year, after 14 changes. Amelia is still employed.
+Mohammed Washington was hired on 16 November 2018 and works as a lead fulfilment associate in North picking and packing at North fulfilment centre. Pay started at $16.35 an hour ($34,008 a year) and ended at $51,022 a year, after 9 changes. Mohammed left on 24 July 2026.
 
-Shifts were planned by hand until 30 June 2024 and by the AI planner from 1 July 2024. In the November-December peak of 2023 Amelia averaged 10.2 overtime hours a week, against 7.5 for North's hourly staff. In the peak of 2024, with the planner, it was 4.5 against 4.5.
+Shifts were planned by hand until 30 June 2024 and by the AI planner from 1 July 2024. In the November-December peak of 2023 Mohammed averaged 5.9 overtime hours a week, against 7.5 for North's hourly staff. In the peak of 2024, with the planner, it was 4.2 against 4.5.
 
 ## How it fits the story
 
@@ -67,235 +67,222 @@ limit 1
 
 | employee_id | first_name | last_name | gender | birth_date | hire_date | exit_date | exit_type | exit_reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1767 | Amelia | Wilson | female | 1968-01-29 | 2012-09-23 | NULL | NULL | NULL |
+| 3731 | Mohammed | Washington | male | 1989-12-13 | 2018-11-16 | 2026-07-24 | voluntary | better_pay |
 
 ```sql
-select employee_id, first_name, last_name, gender, birth_date, hire_date, exit_date, exit_type, exit_reason from core_employees where employee_id = 1767
+select employee_id, first_name, last_name, gender, birth_date, hire_date, exit_date, exit_type, exit_reason from core_employees where employee_id = 3731
 ```
 
 ### Assignments
 
 | assignment_id | department_id | site_id | job_id | job_title | job_level | pay_basis | manager_employee_id | valid_from_date | valid_to_date |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 33 | north_picking | north | fulfilment_associate_1 | Fulfilment associate | 1 | hourly | 1123 | 2012-09-23 | 2016-08-15 |
-| 127 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 1123 | 2016-08-16 | 2023-10-03 |
-| 2291 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 5634 | 2023-10-04 | 2024-01-29 |
-| 2554 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 5789 | 2024-01-30 | 2025-01-31 |
-| 3537 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 6237 | 2025-02-01 | 2025-04-20 |
-| 3803 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 6344 | 2025-04-21 | 2025-07-09 |
-| 4102 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 6433 | 2025-07-10 | 2026-06-17 |
-| 4981 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 6818 | 2026-06-18 | NULL |
+| 313 | north_picking | north | fulfilment_associate_1 | Fulfilment associate | 1 | hourly | 1672 | 2018-11-16 | 2022-04-23 |
+| 1100 | north_picking | north | fulfilment_associate_1 | Fulfilment associate | 1 | hourly | 5027 | 2022-04-24 | 2022-10-24 |
+| 1322 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 5027 | 2022-10-25 | 2023-01-13 |
+| 1428 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 5357 | 2023-01-14 | 2023-07-25 |
+| 1932 | north_picking | north | fulfilment_associate_2 | Senior fulfilment associate | 2 | hourly | 5557 | 2023-07-26 | 2024-04-24 |
+| 2693 | north_picking | north | fulfilment_associate_3 | Lead fulfilment associate | 3 | hourly | 5557 | 2024-04-25 | 2024-07-30 |
+| 2950 | north_picking | north | fulfilment_associate_3 | Lead fulfilment associate | 3 | hourly | 6028 | 2024-07-31 | 2026-04-04 |
+| 4550 | north_picking | north | fulfilment_associate_3 | Lead fulfilment associate | 3 | hourly | 6735 | 2026-04-05 | 2026-07-24 |
 
 ```sql
-select a.assignment_id, a.department_id, d.site_id, a.job_id, j.job_title, j.job_level, j.pay_basis, a.manager_employee_id, a.valid_from_date, a.valid_to_date from core_assignments as a join core_departments as d on d.department_id = a.department_id join core_jobs as j on j.job_id = a.job_id where a.employee_id = 1767 order by a.valid_from_date, a.assignment_id
+select a.assignment_id, a.department_id, d.site_id, a.job_id, j.job_title, j.job_level, j.pay_basis, a.manager_employee_id, a.valid_from_date, a.valid_to_date from core_assignments as a join core_departments as d on d.department_id = a.department_id join core_jobs as j on j.job_id = a.job_id where a.employee_id = 3731 order by a.valid_from_date, a.assignment_id
 ```
 
 ### Pay periods
 
 | compensation_id | hourly_rate_usd | annual_salary_usd | annualized_pay_usd | change_reason | valid_from_date | valid_to_date |
 | --- | --- | --- | --- | --- | --- | --- |
-| 52 | 12.55 | NULL | 26104.00 | hire | 2012-09-23 | 2013-03-31 |
-| 82 | 13.19 | NULL | 27435.20 | merit_increase | 2013-04-01 | 2014-03-31 |
-| 121 | 13.53 | NULL | 28142.40 | merit_increase | 2014-04-01 | 2015-03-31 |
-| 188 | 14.09 | NULL | 29307.20 | merit_increase | 2015-04-01 | 2016-03-31 |
-| 256 | 14.63 | NULL | 30430.40 | merit_increase | 2016-04-01 | 2016-08-15 |
-| 317 | 16.27 | NULL | 33841.60 | promotion | 2016-08-16 | 2017-03-31 |
-| 379 | 16.94 | NULL | 35235.20 | merit_increase | 2017-04-01 | 2018-03-31 |
-| 533 | 18.06 | NULL | 37564.80 | market_adjustment | 2018-04-01 | 2020-03-31 |
-| 1072 | 18.94 | NULL | 39395.20 | market_adjustment | 2020-04-01 | 2021-03-31 |
-| 1534 | 19.39 | NULL | 40331.20 | merit_increase | 2021-04-01 | 2022-03-31 |
-| 2212 | 20.58 | NULL | 42806.40 | market_adjustment | 2022-04-01 | 2023-03-31 |
-| 3222 | 21.21 | NULL | 44116.80 | merit_increase | 2023-04-01 | 2024-03-31 |
-| 4439 | 22.39 | NULL | 46571.20 | market_adjustment | 2024-04-01 | 2025-03-31 |
-| 5733 | 23.24 | NULL | 48339.20 | merit_increase | 2025-04-01 | 2026-03-31 |
-| 6942 | 23.96 | NULL | 49836.80 | merit_increase | 2026-04-01 | NULL |
+| 681 | 16.35 | NULL | 34008.00 | hire | 2018-11-16 | 2019-03-31 |
+| 895 | 17.08 | NULL | 35526.40 | merit_increase | 2019-04-01 | 2020-03-31 |
+| 1201 | 17.69 | NULL | 36795.20 | merit_increase | 2020-04-01 | 2021-03-31 |
+| 1649 | 18.25 | NULL | 37960.00 | merit_increase | 2021-04-01 | 2022-03-31 |
+| 2266 | 18.66 | NULL | 38812.80 | merit_increase | 2022-04-01 | 2022-10-24 |
+| 2844 | 20.02 | NULL | 41641.60 | promotion | 2022-10-25 | 2023-03-31 |
+| 3180 | 20.81 | NULL | 43284.80 | merit_increase | 2023-04-01 | 2024-03-31 |
+| 4397 | 22.06 | NULL | 45884.80 | market_adjustment | 2024-04-01 | 2024-04-24 |
+| 5042 | 23.89 | NULL | 49691.20 | promotion | 2024-04-25 | 2025-03-31 |
+| 5644 | 24.53 | NULL | 51022.40 | merit_increase | 2025-04-01 | 2026-07-24 |
 
 ```sql
-select compensation_id, hourly_rate_usd, annual_salary_usd, annualized_pay_usd, change_reason, valid_from_date, valid_to_date from core_compensation where employee_id = 1767 order by valid_from_date, compensation_id
+select compensation_id, hourly_rate_usd, annual_salary_usd, annualized_pay_usd, change_reason, valid_from_date, valid_to_date from core_compensation where employee_id = 3731 order by valid_from_date, compensation_id
 ```
 
 ### Lifecycle events
 
 | lifecycle_event_id | event_date | event_type | event_reason | is_voluntary_exit | site_id | department_id | manager_employee_id | from_department_id | to_department_id | old_job_level | new_job_level | old_annualized_pay_usd | new_annualized_pay_usd | pay_change_pct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 54 | 2012-09-23 | hire | new_position | NULL | north | north_picking | 1123 | NULL | north_picking | NULL | 1 | NULL | 26104.00 | NULL |
-| 84 | 2013-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 1 | 1 | 26104.00 | 27435.20 | 0.0510 |
-| 126 | 2014-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 1 | 1 | 27435.20 | 28142.40 | 0.0258 |
-| 194 | 2015-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 1 | 1 | 28142.40 | 29307.20 | 0.0414 |
-| 269 | 2016-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 1 | 1 | 29307.20 | 30430.40 | 0.0383 |
-| 331 | 2016-08-16 | promotion | career_progression | NULL | north | north_picking | 1123 | north_picking | north_picking | 1 | 2 | 30430.40 | 33841.60 | 0.1121 |
-| 394 | 2017-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 2 | 2 | 33841.60 | 35235.20 | 0.0412 |
-| 557 | 2018-04-01 | salary_adjustment | market_adjustment | NULL | north | north_picking | 1123 | north_picking | north_picking | 2 | 2 | 35235.20 | 37564.80 | 0.0661 |
-| 791 | 2019-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 2 | 2 | 37564.80 | 37564.80 | 0.0000 |
-| 1117 | 2020-04-01 | salary_adjustment | market_adjustment | NULL | north | north_picking | 1123 | north_picking | north_picking | 2 | 2 | 37564.80 | 39395.20 | 0.0487 |
-| 1600 | 2021-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 2 | 2 | 39395.20 | 40331.20 | 0.0238 |
-| 2302 | 2022-04-01 | salary_adjustment | market_adjustment | NULL | north | north_picking | 1123 | north_picking | north_picking | 2 | 2 | 40331.20 | 42806.40 | 0.0614 |
-| 3452 | 2023-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1123 | north_picking | north_picking | 2 | 2 | 42806.40 | 44116.80 | 0.0306 |
-| 5163 | 2024-04-01 | salary_adjustment | market_adjustment | NULL | north | north_picking | 5789 | north_picking | north_picking | 2 | 2 | 44116.80 | 46571.20 | 0.0556 |
-| 6950 | 2025-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 6237 | north_picking | north_picking | 2 | 2 | 46571.20 | 48339.20 | 0.0380 |
-| 8627 | 2026-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 6433 | north_picking | north_picking | 2 | 2 | 48339.20 | 49836.80 | 0.0310 |
+| 717 | 2018-11-16 | hire | new_position | NULL | north | north_picking | 1672 | NULL | north_picking | NULL | 1 | NULL | 34008.00 | NULL |
+| 938 | 2019-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1672 | north_picking | north_picking | 1 | 1 | 34008.00 | 35526.40 | 0.0446 |
+| 1253 | 2020-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1672 | north_picking | north_picking | 1 | 1 | 35526.40 | 36795.20 | 0.0357 |
+| 1723 | 2021-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1672 | north_picking | north_picking | 1 | 1 | 36795.20 | 37960.00 | 0.0317 |
+| 2371 | 2022-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 1672 | north_picking | north_picking | 1 | 1 | 37960.00 | 38812.80 | 0.0225 |
+| 2970 | 2022-10-25 | promotion | career_progression | NULL | north | north_picking | 5027 | north_picking | north_picking | 1 | 2 | 38812.80 | 41641.60 | 0.0729 |
+| 3426 | 2023-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 5357 | north_picking | north_picking | 2 | 2 | 41641.60 | 43284.80 | 0.0395 |
+| 5123 | 2024-04-01 | salary_adjustment | market_adjustment | NULL | north | north_picking | 5557 | north_picking | north_picking | 2 | 2 | 43284.80 | 45884.80 | 0.0601 |
+| 5826 | 2024-04-25 | promotion | career_progression | NULL | north | north_picking | 5557 | north_picking | north_picking | 2 | 3 | 45884.80 | 49691.20 | 0.0830 |
+| 6869 | 2025-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 6028 | north_picking | north_picking | 3 | 3 | 49691.20 | 51022.40 | 0.0268 |
+| 8521 | 2026-04-01 | salary_adjustment | merit_increase | NULL | north | north_picking | 6028 | north_picking | north_picking | 3 | 3 | 51022.40 | 51022.40 | 0.0000 |
+| 9551 | 2026-07-24 | exit | better_pay | true | north | north_picking | 6735 | north_picking | NULL | 3 | NULL | 51022.40 | NULL | NULL |
 
 ```sql
-select lifecycle_event_id, event_date, event_type, event_reason, is_voluntary_exit, site_id, department_id, manager_employee_id, from_department_id, to_department_id, old_job_level, new_job_level, old_annualized_pay_usd, new_annualized_pay_usd, pay_change_pct from mart_fct_lifecycle_event where employee_id = 1767 order by event_date, lifecycle_event_id
+select lifecycle_event_id, event_date, event_type, event_reason, is_voluntary_exit, site_id, department_id, manager_employee_id, from_department_id, to_department_id, old_job_level, new_job_level, old_annualized_pay_usd, new_annualized_pay_usd, pay_change_pct from mart_fct_lifecycle_event where employee_id = 3731 order by event_date, lifecycle_event_id
 ```
 
 ### Leave requests
 
 | leave_request_id | leave_type_id | start_date | end_date | leave_days | request_status |
 | --- | --- | --- | --- | --- | --- |
-| 14 | vacation | 2023-01-13 | 2023-01-13 | 1 | approved |
-| 1269 | vacation | 2023-05-03 | 2023-05-08 | 4 | rejected |
-| 2540 | vacation | 2023-08-14 | 2023-08-14 | 1 | approved |
-| 2867 | vacation | 2023-09-05 | 2023-09-15 | 9 | approved |
-| 3288 | vacation | 2023-10-25 | 2023-10-26 | 2 | approved |
-| 4467 | sick | 2023-12-11 | 2023-12-12 | 2 | approved |
-| 4882 | sick | 2024-01-08 | 2024-01-09 | 2 | approved |
-| 4574 | vacation | 2024-02-12 | 2024-02-16 | 5 | approved |
-| 5402 | vacation | 2024-03-05 | 2024-03-05 | 1 | approved |
-| 5580 | vacation | 2024-03-25 | 2024-03-26 | 2 | approved |
-| 6830 | vacation | 2024-06-17 | 2024-06-21 | 4 | approved |
-| 9043 | unpaid | 2025-01-08 | 2025-01-09 | 2 | approved |
-| 9949 | vacation | 2025-04-07 | 2025-04-07 | 1 | approved |
-| 9834 | vacation | 2025-04-14 | 2025-04-18 | 5 | approved |
-| 11088 | sick | 2025-05-07 | 2025-05-13 | 5 | approved |
-| 12585 | vacation | 2025-09-17 | 2025-09-18 | 2 | approved |
-| 12305 | vacation | 2025-09-22 | 2025-09-22 | 1 | approved |
-| 12593 | vacation | 2025-10-20 | 2025-10-24 | 5 | approved |
-| 16157 | sick | 2026-06-17 | 2026-06-24 | 5 | approved |
-| 15959 | vacation | 2026-07-06 | 2026-07-08 | 3 | approved |
-| 17511 | vacation | 2026-10-26 | 2026-11-06 | 10 | approved |
+| 650 | vacation | 2023-02-15 | 2023-02-21 | 4 | rejected |
+| 1964 | vacation | 2023-07-03 | 2023-07-07 | 4 | approved |
+| 2581 | vacation | 2023-07-31 | 2023-08-04 | 5 | approved |
+| 3197 | vacation | 2023-10-20 | 2023-10-23 | 2 | approved |
+| 4904 | sick | 2024-01-08 | 2024-01-09 | 2 | approved |
+| 5691 | vacation | 2024-04-08 | 2024-04-12 | 5 | approved |
+| 5805 | vacation | 2024-04-22 | 2024-04-23 | 2 | approved |
+| 6624 | unpaid | 2024-05-17 | 2024-05-17 | 1 | approved |
+| 7436 | unpaid | 2024-08-08 | 2024-08-09 | 2 | approved |
+| 7822 | sick | 2024-08-21 | 2024-08-22 | 2 | approved |
+| 7096 | vacation | 2024-09-03 | 2024-09-06 | 4 | approved |
+| 7656 | vacation | 2024-10-14 | 2024-10-14 | 1 | approved |
+| 8489 | sick | 2024-10-15 | 2024-10-17 | 3 | approved |
+| 8460 | vacation | 2024-10-31 | 2024-10-31 | 1 | approved |
+| 9184 | vacation | 2025-01-27 | 2025-01-27 | 1 | approved |
+| 9967 | vacation | 2025-03-31 | 2025-04-01 | 2 | approved |
+| 10777 | vacation | 2025-05-12 | 2025-05-16 | 5 | approved |
+| 10600 | vacation | 2025-05-27 | 2025-05-30 | 4 | approved |
+| 11841 | vacation | 2025-08-25 | 2025-08-26 | 2 | approved |
+| 14003 | vacation | 2026-02-02 | 2026-02-06 | 5 | approved |
+| 14794 | vacation | 2026-04-21 | 2026-04-22 | 2 | approved |
 
 ```sql
-select leave_request_id, leave_type_id, start_date, end_date, leave_days, request_status from core_leave_requests where employee_id = 1767 order by start_date, leave_request_id
+select leave_request_id, leave_type_id, start_date, end_date, leave_days, request_status from core_leave_requests where employee_id = 3731 order by start_date, leave_request_id
 ```
 
 ### Hours, overtime and leave by month
 
 | month_start_date | site_id | department_id | job_id | manager_employee_id | employed_days | scheduled_shift_days | scheduled_hours | worked_hours | overtime_hours | sick_leave_days | vacation_leave_days | unpaid_leave_days | current_overtime_streak_weeks | months_since_last_promotion | annualized_pay_usd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2023-01-01 | north | north_picking | fulfilment_associate_2 | 1123 | 31 | 20 | 160.00 | 190.20 | 30.20 | 0 | 1 | 0 | 4 | 77 | 42806.40 |
-| 2023-02-01 | north | north_picking | fulfilment_associate_2 | 1123 | 28 | 20 | 160.00 | 188.25 | 28.25 | 0 | 0 | 0 | 8 | 78 | 42806.40 |
-| 2023-03-01 | north | north_picking | fulfilment_associate_2 | 1123 | 31 | 23 | 184.00 | 214.65 | 30.65 | 0 | 0 | 0 | 12 | 79 | 42806.40 |
-| 2023-04-01 | north | north_picking | fulfilment_associate_2 | 1123 | 30 | 20 | 160.00 | 191.10 | 31.10 | 0 | 0 | 0 | 17 | 80 | 44116.80 |
-| 2023-05-01 | north | north_picking | fulfilment_associate_2 | 1123 | 31 | 22 | 176.00 | 212.50 | 36.50 | 0 | 0 | 0 | 21 | 81 | 44116.80 |
-| 2023-06-01 | north | north_picking | fulfilment_associate_2 | 1123 | 30 | 21 | 168.00 | 201.85 | 33.85 | 0 | 0 | 0 | 25 | 82 | 44116.80 |
-| 2023-07-01 | north | north_picking | fulfilment_associate_2 | 1123 | 31 | 19 | 152.00 | 182.95 | 30.95 | 0 | 0 | 0 | 30 | 83 | 44116.80 |
-| 2023-08-01 | north | north_picking | fulfilment_associate_2 | 1123 | 31 | 21 | 168.00 | 199.30 | 31.30 | 0 | 1 | 0 | 34 | 84 | 44116.80 |
-| 2023-09-01 | north | north_picking | fulfilment_associate_2 | 1123 | 30 | 14 | 112.00 | 134.40 | 22.40 | 0 | 9 | 0 | 2 | 85 | 44116.80 |
-| 2023-10-01 | north | north_picking | fulfilment_associate_2 | 5634 | 31 | 19 | 152.00 | 184.00 | 32.00 | 0 | 2 | 0 | 7 | 86 | 44116.80 |
-| 2023-11-01 | north | north_picking | fulfilment_associate_2 | 5634 | 30 | 20 | 160.00 | 199.40 | 39.40 | 0 | 0 | 0 | 11 | 87 | 44116.80 |
-| 2023-12-01 | north | north_picking | fulfilment_associate_2 | 5634 | 31 | 25 | 200.00 | 233.35 | 49.35 | 2 | 0 | 0 | 16 | 88 | 44116.80 |
-| 2024-01-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 20 | 160.00 | 170.95 | 26.95 | 2 | 0 | 0 | 20 | 89 | 44116.80 |
-| 2024-02-01 | north | north_picking | fulfilment_associate_2 | 5789 | 29 | 16 | 128.00 | 151.75 | 23.75 | 0 | 5 | 0 | 24 | 90 | 44116.80 |
-| 2024-03-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 20 | 160.00 | 189.40 | 29.40 | 0 | 3 | 0 | 29 | 91 | 44116.80 |
-| 2024-04-01 | north | north_picking | fulfilment_associate_2 | 5789 | 30 | 21 | 168.00 | 202.55 | 34.55 | 0 | 0 | 0 | 33 | 92 | 46571.20 |
-| 2024-05-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 21 | 168.00 | 205.15 | 37.15 | 0 | 0 | 0 | 37 | 93 | 46571.20 |
-| 2024-06-01 | north | north_picking | fulfilment_associate_2 | 5789 | 30 | 19 | 152.00 | 174.90 | 30.90 | 0 | 4 | 0 | 42 | 94 | 46571.20 |
-| 2024-07-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 23 | 184.00 | 191.13 | 8.15 | 0 | 0 | 0 | 1 | 95 | 46571.20 |
-| 2024-08-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 21 | 168.00 | 174.82 | 7.40 | 0 | 0 | 0 | 0 | 96 | 46571.20 |
-| 2024-09-01 | north | north_picking | fulfilment_associate_2 | 5789 | 30 | 21 | 168.00 | 172.84 | 13.20 | 0 | 0 | 0 | 0 | 97 | 46571.20 |
-| 2024-10-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 23 | 184.00 | 204.38 | 21.15 | 0 | 0 | 0 | 1 | 98 | 46571.20 |
-| 2024-11-01 | north | north_picking | fulfilment_associate_2 | 5789 | 30 | 20 | 160.00 | 174.27 | 14.45 | 0 | 0 | 0 | 0 | 99 | 46571.20 |
-| 2024-12-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 24 | 192.00 | 216.55 | 24.55 | 0 | 0 | 0 | 5 | 100 | 46571.20 |
-| 2025-01-01 | north | north_picking | fulfilment_associate_2 | 5789 | 31 | 20 | 160.00 | 186.05 | 26.05 | 0 | 0 | 2 | 9 | 101 | 46571.20 |
-| 2025-02-01 | north | north_picking | fulfilment_associate_2 | 6237 | 28 | 20 | 160.00 | 192.20 | 32.20 | 0 | 0 | 0 | 13 | 102 | 46571.20 |
-| 2025-03-01 | north | north_picking | fulfilment_associate_2 | 6237 | 31 | 22 | 176.00 | 183.74 | 9.35 | 0 | 0 | 0 | 0 | 103 | 46571.20 |
-| 2025-04-01 | north | north_picking | fulfilment_associate_2 | 6344 | 30 | 18 | 144.00 | 166.95 | 22.95 | 0 | 6 | 0 | 4 | 104 | 48339.20 |
-| 2025-05-01 | north | north_picking | fulfilment_associate_2 | 6344 | 31 | 21 | 168.00 | 161.75 | 25.75 | 5 | 0 | 0 | 8 | 105 | 48339.20 |
-| 2025-06-01 | north | north_picking | fulfilment_associate_2 | 6344 | 30 | 20 | 160.00 | 173.88 | 14.75 | 0 | 0 | 0 | 0 | 106 | 48339.20 |
-| 2025-07-01 | north | north_picking | fulfilment_associate_2 | 6433 | 31 | 21 | 168.00 | 186.53 | 18.85 | 0 | 0 | 0 | 1 | 107 | 48339.20 |
-| 2025-08-01 | north | north_picking | fulfilment_associate_2 | 6433 | 31 | 22 | 176.00 | 206.26 | 30.55 | 0 | 0 | 0 | 1 | 108 | 48339.20 |
-| 2025-09-01 | north | north_picking | fulfilment_associate_2 | 6433 | 30 | 19 | 152.00 | 182.64 | 30.65 | 0 | 3 | 0 | 5 | 109 | 48339.20 |
-| 2025-10-01 | north | north_picking | fulfilment_associate_2 | 6433 | 31 | 19 | 152.00 | 153.00 | 2.85 | 0 | 5 | 0 | 1 | 110 | 48339.20 |
-| 2025-11-01 | north | north_picking | fulfilment_associate_2 | 6433 | 30 | 21 | 168.00 | 187.58 | 19.65 | 0 | 0 | 0 | 4 | 111 | 48339.20 |
-| 2025-12-01 | north | north_picking | fulfilment_associate_2 | 6433 | 31 | 22 | 176.00 | 191.02 | 15.30 | 0 | 0 | 0 | 2 | 112 | 48339.20 |
-| 2026-01-01 | north | north_picking | fulfilment_associate_2 | 6433 | 31 | 21 | 168.00 | 181.71 | 14.20 | 0 | 0 | 0 | 0 | 113 | 48339.20 |
-| 2026-02-01 | north | north_picking | fulfilment_associate_2 | 6433 | 28 | 19 | 152.00 | 173.09 | 21.50 | 0 | 0 | 0 | 0 | 114 | 48339.20 |
-| 2026-03-01 | north | north_picking | fulfilment_associate_2 | 6433 | 31 | 21 | 168.00 | 175.90 | 8.50 | 0 | 0 | 0 | 0 | 115 | 48339.20 |
-| 2026-04-01 | north | north_picking | fulfilment_associate_2 | 6433 | 30 | 22 | 176.00 | 199.73 | 24.10 | 0 | 0 | 0 | 2 | 116 | 49836.80 |
-| 2026-05-01 | north | north_picking | fulfilment_associate_2 | 6433 | 31 | 22 | 176.00 | 196.98 | 21.25 | 0 | 0 | 0 | 3 | 117 | 49836.80 |
-| 2026-06-01 | north | north_picking | fulfilment_associate_2 | 6818 | 30 | 20 | 160.00 | 126.74 | 7.00 | 5 | 0 | 0 | 0 | 118 | 49836.80 |
-| 2026-07-01 | north | north_picking | fulfilment_associate_2 | 6818 | 31 | 20 | 160.00 | 177.91 | 18.20 | 0 | 3 | 0 | 1 | 119 | 49836.80 |
-| 2026-08-01 | north | north_picking | fulfilment_associate_2 | 6818 | 31 | 23 | 184.00 | 202.60 | 18.95 | 0 | 0 | 0 | 1 | 120 | 49836.80 |
-| 2026-09-01 | north | north_picking | fulfilment_associate_2 | 6818 | 30 | 20 | 160.00 | 170.24 | 18.85 | 0 | 0 | 0 | 0 | 121 | 49836.80 |
-| 2026-10-01 | north | north_picking | fulfilment_associate_2 | 6818 | 31 | 18 | 144.00 | 170.81 | 26.90 | 0 | 5 | 0 | 3 | 122 | 49836.80 |
-| 2026-11-01 | north | north_picking | fulfilment_associate_2 | 6818 | 30 | 20 | 160.00 | 172.95 | 20.95 | 0 | 5 | 0 | 4 | 123 | 49836.80 |
+| 2023-01-01 | north | north_picking | fulfilment_associate_2 | 5357 | 31 | 21 | 168.00 | 180.36 | 13.25 | 0 | 0 | 0 | 2 | 3 | 41641.60 |
+| 2023-02-01 | north | north_picking | fulfilment_associate_2 | 5357 | 28 | 20 | 160.00 | 164.91 | 5.35 | 0 | 0 | 0 | 0 | 4 | 41641.60 |
+| 2023-03-01 | north | north_picking | fulfilment_associate_2 | 5357 | 31 | 23 | 184.00 | 189.60 | 6.00 | 0 | 0 | 0 | 0 | 5 | 41641.60 |
+| 2023-04-01 | north | north_picking | fulfilment_associate_2 | 5357 | 30 | 20 | 160.00 | 168.75 | 9.55 | 0 | 0 | 0 | 0 | 6 | 43284.80 |
+| 2023-05-01 | north | north_picking | fulfilment_associate_2 | 5357 | 31 | 22 | 176.00 | 175.33 | 0.00 | 0 | 0 | 0 | 0 | 7 | 43284.80 |
+| 2023-06-01 | north | north_picking | fulfilment_associate_2 | 5357 | 30 | 21 | 168.00 | 177.25 | 9.55 | 0 | 0 | 0 | 0 | 8 | 43284.80 |
+| 2023-07-01 | north | north_picking | fulfilment_associate_2 | 5557 | 31 | 15 | 120.00 | 119.03 | 0.00 | 0 | 5 | 0 | 0 | 9 | 43284.80 |
+| 2023-08-01 | north | north_picking | fulfilment_associate_2 | 5557 | 31 | 19 | 152.00 | 147.54 | 4.45 | 0 | 4 | 0 | 0 | 10 | 43284.80 |
+| 2023-09-01 | north | north_picking | fulfilment_associate_2 | 5557 | 30 | 21 | 168.00 | 171.50 | 4.85 | 0 | 0 | 0 | 0 | 11 | 43284.80 |
+| 2023-10-01 | north | north_picking | fulfilment_associate_2 | 5557 | 31 | 19 | 152.00 | 148.42 | 5.25 | 0 | 2 | 0 | 1 | 12 | 43284.80 |
+| 2023-11-01 | north | north_picking | fulfilment_associate_2 | 5557 | 30 | 21 | 168.00 | 192.55 | 24.55 | 0 | 0 | 0 | 5 | 13 | 43284.80 |
+| 2023-12-01 | north | north_picking | fulfilment_associate_2 | 5557 | 31 | 25 | 200.00 | 226.99 | 27.15 | 0 | 0 | 0 | 3 | 14 | 43284.80 |
+| 2024-01-01 | north | north_picking | fulfilment_associate_2 | 5557 | 31 | 20 | 160.00 | 150.36 | 6.65 | 2 | 0 | 0 | 1 | 15 | 43284.80 |
+| 2024-02-01 | north | north_picking | fulfilment_associate_2 | 5557 | 29 | 19 | 152.00 | 162.94 | 11.15 | 0 | 0 | 0 | 1 | 16 | 43284.80 |
+| 2024-03-01 | north | north_picking | fulfilment_associate_2 | 5557 | 31 | 23 | 184.00 | 195.80 | 12.75 | 0 | 0 | 0 | 0 | 17 | 43284.80 |
+| 2024-04-01 | north | north_picking | fulfilment_associate_3 | 5557 | 30 | 15 | 120.00 | 126.75 | 7.35 | 0 | 7 | 0 | 0 | 0 | 49691.20 |
+| 2024-05-01 | north | north_picking | fulfilment_associate_3 | 5557 | 31 | 20 | 160.00 | 170.46 | 11.30 | 0 | 0 | 1 | 1 | 1 | 49691.20 |
+| 2024-06-01 | north | north_picking | fulfilment_associate_3 | 5557 | 30 | 22 | 176.00 | 187.50 | 11.80 | 0 | 0 | 0 | 0 | 2 | 49691.20 |
+| 2024-07-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 23 | 184.00 | 191.01 | 8.20 | 0 | 0 | 0 | 1 | 3 | 49691.20 |
+| 2024-08-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 19 | 152.00 | 127.26 | 0.00 | 2 | 0 | 2 | 0 | 4 | 49691.20 |
+| 2024-09-01 | north | north_picking | fulfilment_associate_3 | 6028 | 30 | 19 | 152.00 | 167.56 | 16.00 | 0 | 4 | 0 | 1 | 5 | 49691.20 |
+| 2024-10-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 21 | 168.00 | 145.03 | 9.80 | 3 | 2 | 0 | 1 | 6 | 49691.20 |
+| 2024-11-01 | north | north_picking | fulfilment_associate_3 | 6028 | 30 | 20 | 160.00 | 177.85 | 18.00 | 0 | 0 | 0 | 3 | 7 | 49691.20 |
+| 2024-12-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 25 | 200.00 | 218.75 | 19.00 | 0 | 0 | 0 | 3 | 8 | 49691.20 |
+| 2025-01-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 20 | 160.00 | 172.47 | 12.75 | 0 | 1 | 0 | 1 | 9 | 49691.20 |
+| 2025-02-01 | north | north_picking | fulfilment_associate_3 | 6028 | 28 | 20 | 160.00 | 184.83 | 24.95 | 0 | 0 | 0 | 5 | 10 | 49691.20 |
+| 2025-03-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 21 | 168.00 | 182.33 | 15.25 | 0 | 1 | 0 | 2 | 11 | 49691.20 |
+| 2025-04-01 | north | north_picking | fulfilment_associate_3 | 6028 | 30 | 21 | 168.00 | 179.48 | 12.25 | 0 | 1 | 0 | 1 | 12 | 51022.40 |
+| 2025-05-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 13 | 104.00 | 103.12 | 0.00 | 0 | 9 | 0 | 0 | 13 | 51022.40 |
+| 2025-06-01 | north | north_picking | fulfilment_associate_3 | 6028 | 30 | 20 | 160.00 | 151.32 | 0.00 | 0 | 0 | 0 | 0 | 14 | 51022.40 |
+| 2025-07-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 21 | 168.00 | 175.15 | 7.95 | 0 | 0 | 0 | 1 | 15 | 51022.40 |
+| 2025-08-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 20 | 160.00 | 167.72 | 8.30 | 0 | 2 | 0 | 0 | 16 | 51022.40 |
+| 2025-09-01 | north | north_picking | fulfilment_associate_3 | 6028 | 30 | 21 | 168.00 | 173.47 | 14.25 | 0 | 0 | 0 | 1 | 17 | 51022.40 |
+| 2025-10-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 22 | 176.00 | 179.57 | 4.50 | 0 | 0 | 0 | 0 | 18 | 51022.40 |
+| 2025-11-01 | north | north_picking | fulfilment_associate_3 | 6028 | 30 | 21 | 168.00 | 180.65 | 20.65 | 0 | 0 | 0 | 5 | 19 | 51022.40 |
+| 2025-12-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 22 | 176.00 | 184.47 | 9.15 | 0 | 0 | 0 | 1 | 20 | 51022.40 |
+| 2026-01-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 21 | 168.00 | 159.40 | 0.00 | 0 | 0 | 0 | 0 | 21 | 51022.40 |
+| 2026-02-01 | north | north_picking | fulfilment_associate_3 | 6028 | 28 | 16 | 128.00 | 140.52 | 12.75 | 0 | 5 | 0 | 1 | 22 | 51022.40 |
+| 2026-03-01 | north | north_picking | fulfilment_associate_3 | 6028 | 31 | 21 | 168.00 | 183.22 | 16.05 | 0 | 0 | 0 | 1 | 23 | 51022.40 |
+| 2026-04-01 | north | north_picking | fulfilment_associate_3 | 6735 | 30 | 22 | 176.00 | 175.55 | 16.15 | 0 | 2 | 0 | 0 | 24 | 51022.40 |
+| 2026-05-01 | north | north_picking | fulfilment_associate_3 | 6735 | 31 | 22 | 176.00 | 188.92 | 21.10 | 0 | 0 | 0 | 1 | 25 | 51022.40 |
+| 2026-06-01 | north | north_picking | fulfilment_associate_3 | 6735 | 30 | 20 | 160.00 | 166.65 | 7.90 | 0 | 0 | 0 | 0 | 26 | 51022.40 |
+| 2026-07-01 | north | north_picking | fulfilment_associate_3 | 6735 | 24 | 16 | 128.00 | 143.50 | 15.70 | 0 | 0 | 0 | 0 | 26 | 51022.40 |
 
 ```sql
-select month_start_date, site_id, department_id, job_id, manager_employee_id, employed_days, scheduled_shift_days, scheduled_hours, worked_hours, overtime_hours, sick_leave_days, vacation_leave_days, unpaid_leave_days, current_overtime_streak_weeks, months_since_last_promotion, annualized_pay_usd from mart_fct_employee_month where employee_id = 1767 order by month_start_date
+select month_start_date, site_id, department_id, job_id, manager_employee_id, employed_days, scheduled_shift_days, scheduled_hours, worked_hours, overtime_hours, sick_leave_days, vacation_leave_days, unpaid_leave_days, current_overtime_streak_weeks, months_since_last_promotion, annualized_pay_usd from mart_fct_employee_month where employee_id = 3731 order by month_start_date
 ```
 
 ### Overtime before and after the planner (average weekly overtime hours)
 
 | period | this_person | north_hourly_average |
 | --- | --- | --- |
-| Jan-Oct 2023 | 7.07 | 4.02 |
-| Nov-Dec 2023 peak, before the planner | 10.18 | 7.50 |
-| Jan-Jun 2024, before the planner | 7.03 | 4.01 |
-| Aug-Oct 2024, with the planner | 3.18 | 3.61 |
-| Nov-Dec 2024 peak, with the planner | 4.48 | 4.50 |
-| Jan-Oct 2025, with the planner | 4.93 | 3.25 |
-| Nov-Dec 2025 peak, with the planner | 4.01 | 4.40 |
+| Jan-Oct 2023 | 1.34 | 4.05 |
+| Nov-Dec 2023 peak, before the planner | 5.93 | 7.50 |
+| Jan-Jun 2024, before the planner | 2.35 | 4.03 |
+| Aug-Oct 2024, with the planner | 1.96 | 3.51 |
+| Nov-Dec 2024 peak, with the planner | 4.25 | 4.50 |
+| Jan-Oct 2025, with the planner | 2.31 | 3.23 |
+| Nov-Dec 2025 peak, with the planner | 3.42 | 4.40 |
 
 ```sql
-select p.period, round(sum(case when m.employee_id = 1767 then m.overtime_hours end) / (sum(case when m.employee_id = 1767 then m.employed_days end) / 7.0), 2) as this_person, round(sum(m.overtime_hours) / (sum(m.employed_days) / 7.0), 2) as north_hourly_average from (values ('Jan-Oct 2023', date '2023-01-01', date '2023-10-01'), ('Nov-Dec 2023 peak, before the planner', date '2023-11-01', date '2023-12-01'), ('Jan-Jun 2024, before the planner', date '2024-01-01', date '2024-06-01'), ('Aug-Oct 2024, with the planner', date '2024-08-01', date '2024-10-01'), ('Nov-Dec 2024 peak, with the planner', date '2024-11-01', date '2024-12-01'), ('Jan-Oct 2025, with the planner', date '2025-01-01', date '2025-10-01'), ('Nov-Dec 2025 peak, with the planner', date '2025-11-01', date '2025-12-01')) as p(period, from_month, to_month) join mart_fct_employee_month as m on m.month_start_date between p.from_month and p.to_month and m.site_id = 'north' and m.pay_basis = 'hourly' group by p.period, p.from_month order by p.from_month
+select p.period, round(sum(case when m.employee_id = 3731 then m.overtime_hours end) / (sum(case when m.employee_id = 3731 then m.employed_days end) / 7.0), 2) as this_person, round(sum(m.overtime_hours) / (sum(m.employed_days) / 7.0), 2) as north_hourly_average from (values ('Jan-Oct 2023', date '2023-01-01', date '2023-10-01'), ('Nov-Dec 2023 peak, before the planner', date '2023-11-01', date '2023-12-01'), ('Jan-Jun 2024, before the planner', date '2024-01-01', date '2024-06-01'), ('Aug-Oct 2024, with the planner', date '2024-08-01', date '2024-10-01'), ('Nov-Dec 2024 peak, with the planner', date '2024-11-01', date '2024-12-01'), ('Jan-Oct 2025, with the planner', date '2025-01-01', date '2025-10-01'), ('Nov-Dec 2025 peak, with the planner', date '2025-11-01', date '2025-12-01')) as p(period, from_month, to_month) join mart_fct_employee_month as m on m.month_start_date between p.from_month and p.to_month and m.site_id = 'north' and m.pay_basis = 'hourly' group by p.period, p.from_month order by p.from_month
 ```
 
 ### Shifts by planning method
 
 | planning_method | shifts | first_shift | last_shift | avg_scheduled_hours |
 | --- | --- | --- | --- | --- |
-| manual | 361 | 2023-01-03 | 2024-06-30 | 8.00 |
-| ai_planner | 603 | 2024-07-01 | 2026-11-30 | 8.00 |
+| manual | 366 | 2023-01-03 | 2024-06-30 | 8.00 |
+| ai_planner | 507 | 2024-07-01 | 2026-07-24 | 8.00 |
 
 ```sql
-select planning_method, count(*) as shifts, min(shift_date) as first_shift, max(shift_date) as last_shift, round(avg(scheduled_hours), 2) as avg_scheduled_hours from core_scheduled_shifts where employee_id = 1767 group by planning_method order by first_shift, planning_method
+select planning_method, count(*) as shifts, min(shift_date) as first_shift, max(shift_date) as last_shift, round(avg(scheduled_hours), 2) as avg_scheduled_hours from core_scheduled_shifts where employee_id = 3731 group by planning_method order by first_shift, planning_method
 ```
 
 ### Days 2024-06-24 to 2024-07-07
 
 | work_date | site_id | department_id | is_scheduled | shift_planning_method | scheduled_hours | first_clock_in_time | last_clock_out_time | punch_count | worked_hours | overtime_hours | late_minutes | is_missing_clock_out | is_on_leave | leave_type_id |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2024-06-24 | north | north_picking | true | manual | 8.00 | 11:53:17 | 22:59:17 | 2 | 10.60 | 2.60 | 0 | false | false | NULL |
-| 2024-06-25 | north | north_picking | true | manual | 8.00 | 11:53:08 | 22:53:08 | 2 | 10.50 | 2.50 | 0 | false | false | NULL |
-| 2024-06-26 | north | north_picking | true | manual | 8.00 | 11:55:27 | 21:10:27 | 2 | 8.75 | 0.75 | 0 | false | false | NULL |
-| 2024-06-29 | north | north_picking | true | manual | 8.00 | 11:56:25 | 21:38:25 | 2 | 9.20 | 1.20 | 0 | false | false | NULL |
-| 2024-06-30 | north | north_picking | true | manual | 8.00 | 11:58:20 | 22:34:20 | 2 | 10.10 | 2.10 | 0 | false | false | NULL |
-| 2024-07-01 | north | north_picking | true | ai_planner | 8.00 | 11:53:14 | 20:22:20 | 2 | 7.99 | 0.00 | 0 | false | false | NULL |
-| 2024-07-02 | north | north_picking | true | ai_planner | 8.00 | 11:53:15 | 20:23:12 | 2 | 8.00 | 0.00 | 0 | false | false | NULL |
-| 2024-07-03 | north | north_picking | true | ai_planner | 8.00 | 12:21:08 | 20:27:38 | 2 | 7.61 | 0.00 | 21 | false | false | NULL |
-| 2024-07-06 | north | north_picking | true | ai_planner | 8.00 | 11:57:41 | 20:24:10 | 2 | 7.94 | 0.00 | 0 | false | false | NULL |
-| 2024-07-07 | north | north_picking | true | ai_planner | 8.00 | 11:53:23 | 20:21:17 | 2 | 7.97 | 0.00 | 0 | false | false | NULL |
+| 2024-06-24 | north | north_picking | true | manual | 8.00 | 11:55:27 | 20:24:43 | 2 | 7.99 | 0.00 | 0 | false | false | NULL |
+| 2024-06-25 | north | north_picking | true | manual | 8.00 | 11:56:12 | 20:23:28 | 2 | 7.95 | 0.00 | 0 | false | false | NULL |
+| 2024-06-26 | north | north_picking | true | manual | 8.00 | 11:55:03 | 20:21:14 | 2 | 7.94 | 0.00 | 0 | false | false | NULL |
+| 2024-06-29 | north | north_picking | true | manual | 8.00 | 11:54:44 | 20:23:07 | 2 | 7.97 | 0.00 | 0 | false | false | NULL |
+| 2024-06-30 | north | north_picking | true | manual | 8.00 | 11:57:18 | 20:26:50 | 2 | 7.99 | 0.00 | 0 | false | false | NULL |
+| 2024-07-01 | north | north_picking | true | ai_planner | 8.00 | 11:58:27 | 20:24:53 | 2 | 7.94 | 0.00 | 0 | false | false | NULL |
+| 2024-07-02 | north | north_picking | true | ai_planner | 8.00 | 12:09:27 | 20:29:35 | 2 | 7.84 | 0.00 | 9 | false | false | NULL |
+| 2024-07-03 | north | north_picking | true | ai_planner | 8.00 | 12:25:37 | 20:30:05 | 2 | 7.57 | 0.00 | 25 | false | false | NULL |
+| 2024-07-06 | north | north_picking | true | ai_planner | 8.00 | 11:55:22 | 20:21:51 | 2 | 7.94 | 0.00 | 0 | false | false | NULL |
+| 2024-07-07 | north | north_picking | true | ai_planner | 8.00 | 11:57:51 | 20:26:16 | 2 | 7.97 | 0.00 | 0 | false | false | NULL |
 
 ```sql
-select work_date, site_id, department_id, is_scheduled, shift_planning_method, scheduled_hours, first_clock_in_time, last_clock_out_time, punch_count, worked_hours, overtime_hours, late_minutes, is_missing_clock_out, is_on_leave, leave_type_id from mart_fct_employee_day where employee_id = 1767 and work_date between date '2024-06-24' and date '2024-07-07' order by work_date
+select work_date, site_id, department_id, is_scheduled, shift_planning_method, scheduled_hours, first_clock_in_time, last_clock_out_time, punch_count, worked_hours, overtime_hours, late_minutes, is_missing_clock_out, is_on_leave, leave_type_id from mart_fct_employee_day where employee_id = 3731 and work_date between date '2024-06-24' and date '2024-07-07' order by work_date
 ```
 
 ### Punches 2024-06-24 to 2024-07-07
 
 | punch_id | site_id | shift_id | device_id | punch_type | punch_local_at | is_double_punch | is_missing_clock_out | is_late_arrival |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 517096 | north | 261661 | N-TC-02 | in | 2024-06-24 11:53:17 | false | false | false |
-| 517792 | north | 261661 | N-TC-03 | out | 2024-06-24 22:59:17 | false | false | false |
-| 518169 | north | 262205 | N-TC-02 | in | 2024-06-25 11:53:08 | false | false | false |
-| 518853 | north | 262205 | N-TC-01 | out | 2024-06-25 22:53:08 | false | false | false |
-| 519277 | north | 262743 | N-TC-04 | in | 2024-06-26 11:55:27 | false | false | false |
-| 519828 | north | 262743 | N-TC-02 | out | 2024-06-26 21:10:27 | false | false | false |
-| 522434 | north | 264381 | N-TC-03 | in | 2024-06-29 11:56:25 | false | false | false |
-| 522847 | north | 264381 | N-TC-02 | out | 2024-06-29 21:38:25 | false | false | false |
-| 523324 | north | 264792 | N-TC-03 | in | 2024-06-30 11:58:20 | false | false | false |
-| 523746 | north | 264792 | N-TC-03 | out | 2024-06-30 22:34:20 | false | false | false |
-| 524130 | north | 265219 | N-TC-03 | in | 2024-07-01 11:53:14 | false | false | false |
-| 524672 | north | 265219 | N-TC-01 | out | 2024-07-01 20:22:20 | false | false | false |
-| 525185 | north | 265760 | N-TC-02 | in | 2024-07-02 11:53:15 | false | false | false |
-| 525726 | north | 265760 | N-TC-04 | out | 2024-07-02 20:23:12 | false | false | false |
-| 526379 | north | 266289 | N-TC-01 | in | 2024-07-03 12:21:08 | false | false | true |
-| 526807 | north | 266289 | N-TC-04 | out | 2024-07-03 20:27:38 | false | false | false |
-| 528329 | north | 267345 | N-TC-03 | in | 2024-07-06 11:57:41 | false | false | false |
-| 528659 | north | 267345 | N-TC-03 | out | 2024-07-06 20:24:10 | false | false | false |
-| 529067 | north | 267758 | N-TC-04 | in | 2024-07-07 11:53:23 | false | false | false |
-| 529487 | north | 267758 | N-TC-01 | out | 2024-07-07 20:21:17 | false | false | false |
+| 516234 | north | 261228 | N-TC-02 | in | 2024-06-24 11:55:27 | false | false | false |
+| 516736 | north | 261228 | N-TC-02 | out | 2024-06-24 20:24:43 | false | false | false |
+| 517333 | north | 261769 | N-TC-04 | in | 2024-06-25 11:56:12 | false | false | false |
+| 517803 | north | 261769 | N-TC-02 | out | 2024-06-25 20:23:28 | false | false | false |
+| 518378 | north | 262314 | N-TC-04 | in | 2024-06-26 11:55:03 | false | false | false |
+| 518847 | north | 262314 | N-TC-04 | out | 2024-06-26 20:21:14 | false | false | false |
+| 521429 | north | 263898 | N-TC-01 | in | 2024-06-29 11:54:44 | false | false | false |
+| 521808 | north | 263898 | N-TC-04 | out | 2024-06-29 20:23:07 | false | false | false |
+| 522313 | north | 264313 | N-TC-04 | in | 2024-06-30 11:57:18 | false | false | false |
+| 522643 | north | 264313 | N-TC-02 | out | 2024-06-30 20:26:50 | false | false | false |
+| 523270 | north | 264738 | N-TC-04 | in | 2024-07-01 11:58:27 | false | false | false |
+| 523692 | north | 264738 | N-TC-04 | out | 2024-07-01 20:24:53 | false | false | false |
+| 524333 | north | 265269 | N-TC-01 | in | 2024-07-02 12:09:27 | false | false | true |
+| 524788 | north | 265269 | N-TC-01 | out | 2024-07-02 20:29:35 | false | false | false |
+| 525412 | north | 265806 | N-TC-02 | in | 2024-07-03 12:25:37 | false | false | true |
+| 525858 | north | 265806 | N-TC-04 | out | 2024-07-03 20:30:05 | false | false | false |
+| 527323 | north | 266857 | N-TC-02 | in | 2024-07-06 11:55:22 | false | false | false |
+| 527682 | north | 266857 | N-TC-04 | out | 2024-07-06 20:21:51 | false | false | false |
+| 528196 | north | 267272 | N-TC-01 | in | 2024-07-07 11:57:51 | false | false | false |
+| 528524 | north | 267272 | N-TC-04 | out | 2024-07-07 20:26:16 | false | false | false |
 
 ```sql
-select punch_id, site_id, shift_id, device_id, punch_type, punch_local_at, is_double_punch, is_missing_clock_out, is_late_arrival from core_clock_punches where employee_id = 1767 and work_date between date '2024-06-24' and date '2024-07-07' order by punch_local_at, punch_id
+select punch_id, site_id, shift_id, device_id, punch_type, punch_local_at, is_double_punch, is_missing_clock_out, is_late_arrival from core_clock_punches where employee_id = 3731 and work_date between date '2024-06-24' and date '2024-07-07' order by punch_local_at, punch_id
 ```

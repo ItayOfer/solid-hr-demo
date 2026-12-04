@@ -7,22 +7,22 @@ CHART_NOTES = (
         "r1_headcount_hires_exits.png",
         "R1",
         "Headcount by site, with hires and exits per month. Should show 830 people in "
-        "January 2023 growing to about 895 by November 2026, North and South creeping up, and "
+        "January 2023 growing to 893 by November 2026, North and South creeping up, and "
         "support shrinking from late 2024. Exits spike in January and February 2025.",
     ),
     (
         "r1_voluntary_turnover.png",
         "R1",
         "Voluntary turnover by site, and for employee 4012's direct reports. Should show South "
-        "at about 8% in January 2025 against 3.7% at North and under 3% elsewhere, and 4012's "
-        "team at about 20%.",
+        "at about 8.7% in January 2025 against 3.4% at North and under 3% elsewhere, and 4012's "
+        "team at about 18%.",
     ),
     (
         "r2_headcount_by_department.png",
         "R2",
         "Headcount of each department. Should show the AI and Automation team appearing in May "
         "2024 (3 people) and growing to 24 by November 2026, and customer support holding at "
-        "about 112 until early 2025, then falling to 60.",
+        "about 110 until early 2025, then falling to 60.",
     ),
     (
         "r2_span_of_control.png",
@@ -35,10 +35,10 @@ CHART_NOTES = (
         "R3",
         "Average weekly overtime per hourly worker at North and South. Should show equal peaks "
         "of 7.5 over November and December 2023. North's everyday level drops from about 4.0 "
-        "(January to June 2024) to about 3.5 (July to October) after its planner (1 July 2024), "
-        "and its 2024 peak is 4.5, while South's peak rises to 9.4. South's everyday level "
-        "drops from about 4.2 (January to May 2025) to about 3.6 (June to October) after its "
-        "planner (2 June 2025).",
+        "(January to June 2024) to about 3.4 (July to October), and about 3.0 in early 2025, "
+        "after its planner (1 July 2024); its 2024 peak is 4.5. South's peak rises to 9.4 and "
+        "its everyday level rises to about 4.7 in 2024; after its planner (2 June 2025) it "
+        "falls from about 4.3 (January to May 2025) to about 3.6 (June to October).",
     ),
     (
         "r3_south_missing_clock_outs.png",
@@ -62,7 +62,7 @@ CHART_NOTES = (
         "r5_raises_by_event_type.png",
         "R5",
         "Pay change by event type. Should show yearly salary adjustments averaging 3.7%, "
-        "promotions 10.8%, and transfers into the AI team 12.3%.",
+        "promotions 10.9%, and transfers into the AI team 12.1%.",
     ),
 )
 
