@@ -8,6 +8,8 @@ endef
 
 .PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd \
 	data load dbt dbt-build dbt-yaml pipeline truth check-warehouse row-counts qa-p2 \
+	semantic-inputs semantic-build semantic-live semantic-tableau certify layer-facts eval-questions \
+	fresh-clone \
 	verify gate-p0 gate-p1 gate-p2 gate-p3 gate-p4 gate-p5 gate-p6 eval
 
 help: ## List the commands
@@ -78,6 +80,31 @@ row-counts: ## Every table's row count against the phase spec's rules (G5)
 qa-p2: ## Write the G5 evidence in docs/phases/P2-qa from the warehouse
 	uv run python scripts/qa/p2_qa.py
 
+semantic-inputs: ## Introspect the warehouse and the dbt manifest into semantic/inputs (P3-T5)
+	$(call pending,P3-T5)
+
+semantic-build: ## Draft the semantic layer, apply corrections and certifications (P3-T5)
+	$(call pending,P3-T5)
+
+semantic-live: ## Compile and run every metric of the layer on Snowflake (P3-T5)
+	$(call pending,P3-T5)
+
+certify: ## Itay only, in his own terminal: certify metrics of the layer (P3-T6)
+	$(call pending,P3-T6)
+
+semantic-tableau: ## Read the published workbook and check its views against the layer (P3-T9)
+	$(call pending,P3-T9)
+
+layer-facts: ## The 21 planted facts, compiled from the semantic layer (G6)
+	uv run python scripts/gates/layer_facts.py
+
+eval-questions: ## Every question's reference SQL against its recorded answer
+	uv run python scripts/gates/eval_questions.py
+
+BRANCH ?= dev
+fresh-clone: ## Clone BRANCH (default dev), follow the README quickstart, get an answer (G7)
+	uv run python scripts/gates/fresh_clone.py --branch $(BRANCH)
+
 verify: ## All local checks, including Snowflake
 	$(MAKE) -s lint test
 	$(MAKE) -s dbt ARGS=test
@@ -94,8 +121,8 @@ gate-p1: ## Gates G1-G4 checks, writes docs/phases/P1-gate.md
 gate-p2: ## Gate G5 checks, writes docs/phases/P2-gate.md
 	uv run python scripts/gates/gate_p2.py
 
-gate-p3: ## Gates G6-G7 checks
-	$(call pending,P3)
+gate-p3: ## Gates G6-G7 checks, writes docs/phases/P3-gate.md
+	uv run python scripts/gates/gate_p3.py
 
 gate-p4: ## Gate G8 checks
 	$(call pending,P4)

@@ -4,7 +4,7 @@
 
 **Phase.** P3.
 
-**Owns.** The server, CLI and guardrail modules of `packages/semantic_mcp/`, `.mcp.json`, and the README quickstart.
+**Owns.** The server, CLI (certify included) and guardrail modules of `packages/semantic_mcp/`, and the README quickstart with the MCP client set-up. There is no `.mcp.json` at the repo root: a project server would expose the layer to the build sessions and the eval-author (ADR-013).
 
 **Done means.**
 

@@ -1,0 +1,42 @@
+# The 12 compile requests for P3-T2's compiler tests (docs/phases/P3.md), on the mini layer
+# (mini.semantic.yml) and the glossary fixture plus dims/. Each id has a hand-written oracle SQL in
+# tests/semantic/oracle.py and a snapshot of the compiled SQL in tests/semantic/snapshots/<id>.sql.
+# privacy: false compiles with enforce_privacy=False; every other request uses the default (on).
+version: 1
+requests:
+  - id: r01_headcount_by_site
+    request: {metric: headcount, group_by: [site], time_from: 2025-01-01, time_to: 2025-02-28}
+  - id: r02_headcount_by_month
+    request: {metric: headcount, time_from: 2025-01-01, time_to: 2025-02-28, time_grain: month}
+  - id: r03_headcount_by_quarter
+    request: {metric: headcount, time_from: 2025-01-01, time_to: 2025-03-31, time_grain: quarter}
+  - id: r04_voluntary_turnover_by_site_and_month
+    request: {metric: voluntary_turnover_rate, group_by: [site], time_from: 2025-01-01, time_to: 2025-02-28, time_grain: month}
+  - id: r05_overtime_by_department_at_two_sites
+    request:
+      metric: overtime_hours
+      group_by: [department]
+      filters: [{dimension: site, op: in, values: [north, south]}]
+      time_from: 2025-01-01
+      time_to: 2025-02-28
+  - id: r06_weekly_overtime_by_manager
+    request: {metric: avg_weekly_overtime_hours, group_by: [manager], time_from: 2025-01-01, time_to: 2025-01-31}
+  - id: r07_absence_by_week
+    request: {metric: absence_rate_weekly, time_grain: week}
+  - id: r08_absence_at_south_by_month
+    request:
+      metric: absence_rate_weekly
+      filters: [{dimension: site, op: eq, values: [south]}]
+      time_grain: month
+  - id: r09_budget_used_by_site
+    request: {metric: budget_used_rate, group_by: [site], time_from: 2025-01-01, time_to: 2025-01-31}
+  - id: r10_pay_change_by_event_type_privacy_off
+    privacy: false
+    request:
+      metric: avg_pay_change_pct
+      group_by: [event_type]
+      filters: [{dimension: event_type, op: in, values: [promotion, salary_adjustment, transfer]}]
+  - id: r11_pay_change_total_privacy_on
+    request: {metric: avg_pay_change_pct}
+  - id: r12_late_arrivals_by_site_name
+    request: {metric: late_arrival_rate, group_by: [site_name]}
