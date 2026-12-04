@@ -410,6 +410,9 @@ def test_the_connection_lists_tables_in_tableaus_tree_order():
         if parent not in parents:
             parents.append(parent)
     assert parents == walk
+    ids = {o.get("id"): o.get("caption") for o in root.iter("object")}
+    children = [ids[r.find("second-end-point").get("object-id")] for r in root.iter("relationship")]
+    assert children == walk[1:]  # listed in the walk's order too
     # the field names still follow the spec's data-source order (decision 2)
     assert build.table_order(SPEC)[1] == "mart_fct_employee_month"
 

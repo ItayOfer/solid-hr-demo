@@ -409,7 +409,11 @@ def datasource_xml(spec: dict[str, Any], connection: dict[str, Any]) -> str:
         props = _el(obj, "properties", {"context": ""})
         _el(props, "relation", _relation(table, named))
     relationships = _el(graph, "relationships")
-    for rel in spec["data_source"]["relationships"]:
+    # in the walk's order too, so that a walk in the listed order is the same walk
+    in_order = sorted(
+        spec["data_source"]["relationships"], key=lambda r: walk.index(r["child"].split(".")[0])
+    )
+    for rel in in_order:
         parent, child = m.by_qualified[rel["parent"]], m.by_qualified[rel["child"]]
         item = _el(relationships, "relationship")
         expression = _el(item, "expression", {"op": "="})
