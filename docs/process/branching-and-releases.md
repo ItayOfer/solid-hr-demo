@@ -28,9 +28,9 @@ At each phase gate, after G<N> passes:
 
 If a release goes in as a squash by mistake, `main`'s release commit is not in `dev`'s history. The next release PR from `dev` may conflict, and even a clean merge can bring back files or lines that `dev` has since removed. So after a squashed release, the next release goes through a release branch. Don't fix it with GitHub's "Resolve conflicts" button: that means picking a side by hand in every file, with no check that the result equals `dev`.
 
-1. Check that `main`'s files equal the squashed release PR's head: `git diff --quiet <head sha> origin/main`, with the head from `gh pr view <n> --json headRefOid`. If they differ, stop and ask Itay: the next step would drop the difference.
-2. Run `git fetch`, make `chore/p<phase>-release-v<version>` (for example `chore/p2-release-v0.3.0`) from `origin/dev`, and merge `main` into it, keeping `dev`'s files: `git merge -s ours origin/main`. Use `-s ours`, not `-X ours`, which still takes `main`'s other changes.
-3. Check that the branch holds exactly `dev`'s files (`git diff --quiet origin/dev HEAD`) and merges into `main` with no conflict.
+1. Run `git fetch`, then check that `main`'s files equal the squashed release PR's head: `git diff --quiet <head sha> origin/main`, with the head from `gh pr view <n> --json headRefOid`. If they differ, stop and ask Itay: the next step would drop the difference.
+2. Make `chore/p<phase>-release-v<version>` (for example `chore/p2-release-v0.3.0`) from `origin/dev`, and merge `main` into it, keeping `dev`'s files: `git merge -s ours origin/main`. Use `-s ours`, not `-X ours`, which still takes `main`'s other changes.
+3. Check that the branch holds exactly `dev`'s files (`git diff --quiet origin/dev HEAD`) and that `main` is one of its parents, so it merges with no conflict (`git merge-base --is-ancestor origin/main HEAD`).
 4. Open the release PR from that branch and close the one from `dev`.
 
 Once that release is a true merge commit, later releases go from `dev` again. This happened at v0.3.0 ([#70](https://github.com/ItayOfer/solid-hr-demo/pull/70), [#71](https://github.com/ItayOfer/solid-hr-demo/pull/71)).
