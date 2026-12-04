@@ -36,6 +36,13 @@ data/out/
 
 # Tableau downloads (screenshots and exports under tableau/ are committed)
 *.twbx
+# Generated Tableau files name the Tableau host and site and the Snowflake server (ADR-015):
+# they live only in temporary folders.
+*.twb
+*.tds
+*.tdsx
+!tests/fixtures/tab/*.twb
+!tests/fixtures/tab/*.tds
 tableau/downloads/
 
 # Claude Code local files

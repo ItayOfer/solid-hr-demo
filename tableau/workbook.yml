@@ -1,4 +1,4 @@
-# Everything Itay builds in Tableau Cloud for P4 (format version 1, docs/phases/P4.md).
+# Everything the build produces in Tableau Cloud for P4 (format version 1, docs/phases/P4.md).
 # The design is ADR-014. The click-by-click steps are in tableau/guide/.
 # make tableau-check (P4-T4) compares the published workbook and data source with this file.
 #

@@ -1,4 +1,4 @@
-"""P4-T2 acceptance: `tableau/workbook.yml`, everything Itay builds in Tableau Cloud
+"""P4-T2 acceptance: `tableau/workbook.yml`, everything the build produces in Tableau Cloud
 (docs/phases/P4.md, "tableau/workbook.yml"; ADR-014). No Tableau: `make tableau-check` (P4-T4)
 compares the published workbook with this file."""
 

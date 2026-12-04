@@ -8,7 +8,7 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 
 - `packages/hr_datagen`: simulates a fictional company ("Parcelo") and writes the files its source systems would export.
 - `pipeline/`: a dbt project that models the data in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, inside `TEST_SANDBOX.ASSIGNMENT_ITAY`.
-- Tableau Cloud: one published extract on the marts and exactly two dashboards, built by Itay.
+- Tableau Cloud: one published extract on the marts and exactly two dashboards, generated from the spec in `tableau/` by script and checked by Itay (ADR-015).
 - `packages/semantic_mcp`: the reusable part. It reads what a client already has (warehouse metadata, dbt code, the Tableau workbook, an approved glossary, optionally query history), drafts a semantic layer, lets a human certify it, and serves the certified layer to any agent over MCP.
 - `evals/`: proves the agent matches the dashboards exactly and handles questions beyond them.
 
