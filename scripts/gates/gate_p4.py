@@ -2,13 +2,14 @@
 
 The report is docs/phases/P4-gate.md.
 
-The 19 rows other than T1.9 run in task order. T4.3 and T4.4 rewrite the committed parity export and
-screenshots from the live workbook. Each first requires its folder to be clean (so a gate run never
-wipes work in progress) and fails without running if it isn't; T4.3 then checks that the export is
-reproduced exactly; afterwards both folders are restored as committed, untracked files included, so
-the tree is never left dirty. Then the report is written, T1.9 scans everything (that fresh report
-included) for account identifiers, the report is rewritten with T1.9's result, and the gate exits 1
-if any of the 20 rows failed. Hand checks (G8) are listed, not run.
+The 19 rows other than T1.9 run in task order. T4.4 rewrites the committed screenshots from the
+live workbook. It first requires their folder to be clean (so a gate run never wipes work in
+progress) and fails without running if it isn't; afterwards the folder is restored as committed,
+untracked files included, so the tree is never left dirty. T4.3's parity export is git-ignored.
+
+Then the report is written, T1.9 scans everything (that fresh report included) for account
+identifiers, the report is rewritten with T1.9's result, and the gate exits 1 if any of the 20 rows
+failed. Hand checks (G8) are listed, not run.
 
 Usage: make gate-p4
 """
@@ -39,7 +40,6 @@ from sfconn import ROOT  # noqa: E402
 REPORT = ROOT / "docs" / "phases" / "P4-gate.md"
 ADR014 = "docs/decisions/ADR-014-tableau-data-model.md"
 ADR015 = "docs/decisions/ADR-015-tableau-built-by-script.md"
-EXPORT = "tableau/parity/export"
 SCREENSHOTS = "tableau/screenshots"
 PNGS = [f"{SCREENSHOTS}/attendance_anomalies.png", f"{SCREENSHOTS}/retention_risk.png"]
 PNG_SIGNATURE = "89504e470d0a1a0a"
@@ -147,19 +147,6 @@ def scan() -> tuple[bool, str]:
 # --- T4 ---------------------------------------------------------------------------------------
 
 
-def parity_and_export() -> tuple[bool, str]:
-    """T4.3: every view equals its reference in the three states; the export is reproduced."""
-    before = dirty(EXPORT)
-    if before:
-        return False, f"{EXPORT} has uncommitted changes, so the row did not run:\n{before}"
-    code, last, text = run_target("tableau-parity")
-    left = sh(f"git status --porcelain -- {EXPORT} | wc -l | tr -d ' '").out.strip()
-    note = restore(EXPORT)
-    ok = code == 0 and last == "views: 51 ok of 51" and left == "0"
-    shown = f"exit {code}; last line: {last or '(none)'}; export files changed or new: {left}"
-    return ok, f"{shown}\n{note}\n{text}"
-
-
 def screenshots() -> tuple[bool, str]:
     """T4.4: both dashboards rendered afresh as PNGs; then the committed images are restored."""
     before = dirty(SCREENSHOTS)
@@ -259,9 +246,8 @@ ROWS = [
     Row(
         "T4.3",
         "G8: every number in every view equals its reference SQL, in three states",
-        "make -s tableau-parity < /dev/null  → last line: views: 51 ok of 51; "
-        f"git status --porcelain -- {EXPORT} | wc -l  → 0",
-        parity_and_export,
+        "make -s tableau-parity < /dev/null  → last line: views: 51 ok of 51",
+        last_line_is("tableau-parity", "views: 51 ok of 51"),
     ),
     Row(
         "T4.4",
