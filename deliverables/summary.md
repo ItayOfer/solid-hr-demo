@@ -19,18 +19,36 @@ The layers live in one schema and are told apart by their prefix.
 
 ![Core tables by subject area](erd_core.png)
 
-| Area | Tables (grain) |
-| --- | --- |
-| Organization | `core_sites`, `core_departments` (a tree) and `core_jobs`: one row each. `core_department_budgets`: one row per department per month. `core_company_events`: one row per event. |
-| People and careers | `core_employees`: one row per employee. `core_assignments` and `core_compensation`: one row per employee per period. `core_lifecycle_events`: one row per event. |
-| Time and attendance | `core_scheduled_shifts`: one row per scheduled shift, at most one per person per day. `core_clock_punches`: one row per punch. `core_public_holidays`: one row per date; it joins no table and feeds the date dimension. |
-| Leave | `core_leave_types`: one row per type. `core_leave_requests`: one row per request. |
+**Organization**
 
-**History is kept by effective dates.** Assignments (department, job and manager; the site comes through the department) and compensation have one row per period, with `valid_from_date` and `valid_to_date`. The end date is empty while the row is current. Lifecycle events, punches, shifts and leave requests are one row per event, with its date. Reference tables are not versioned. Contact details exist only in `core_employees`, and no mart holds them.
+- `core_sites`, `core_departments` (a tree) and `core_jobs`: one row each.
+- `core_department_budgets`: one row per department per month.
+- `core_company_events`: one row per event.
+
+**People and careers**
+
+- `core_employees`: one row per employee.
+- `core_assignments` and `core_compensation`: one row per employee per period.
+- `core_lifecycle_events`: one row per event.
+
+**Time and attendance**
+
+- `core_scheduled_shifts`: one row per scheduled shift, at most one per person per day.
+- `core_clock_punches`: one row per punch.
+- `core_public_holidays`: one row per date; it joins no table and feeds the date dimension.
+
+**Leave**
+
+- `core_leave_types`: one row per type.
+- `core_leave_requests`: one row per request.
+
+**History is kept by effective dates.**
+
+- Assignments (department, job and manager; the site comes through the department) and compensation have one row per period, with `valid_from_date` and `valid_to_date`. The end date is empty while the row is current.
+- Lifecycle events, punches, shifts and leave requests are one row per event, with its date.
+- Reference tables are not versioned. Contact details exist only in `core_employees`, and no mart holds them.
 
 **Marts: 5 facts and 8 dimensions.** Facts hold the measurements. Dimensions hold what they are filtered and grouped by.
-
-![The star schema](erd_marts.png)
 
 | Fact | Grain |
 | --- | --- |
@@ -41,6 +59,8 @@ The layers live in one schema and are told apart by their prefix.
 | `mart_fct_department_month` | One row per department per calendar month that has a budget or anyone employed |
 
 The 8 dimensions are `date`, `month`, `site`, `department`, `job`, `employee`, `leave_type` and `company_event`. Both pictures are drawn from [`spec/schema.yml`](../spec/schema.yml) by `make erd-image`. The bus matrix, the other diagrams and every column with its comment are in [`docs/erd.md`](../docs/erd.md).
+
+![The star schema](erd_marts.png)
 
 ## D2 Dashboards
 
