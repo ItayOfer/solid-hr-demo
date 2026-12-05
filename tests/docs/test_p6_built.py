@@ -1,6 +1,6 @@
 """P6-T5 acceptance: the "How it was built" page and the two pictures (docs/phases/P6.md, T5.2).
 
-Marked `xfail(strict=True)` until P6-T5's cleanup PR adds them. No network.
+No network.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ PICTURES = {
     "scripts/docs/process_image.py": "process.png",
 }
 LINK = re.compile(r"\]\(([^)\s]+)\)")
-T5 = pytest.mark.xfail(strict=True, reason="P6-T5's cleanup PR removes this mark")
 
 
 def page() -> str:
@@ -53,13 +52,11 @@ def tracked() -> set[str]:
     return set(out.stdout.split())
 
 
-@T5
 def test_page_has_its_sections():
     for name in SECTIONS:
         assert f"\n## {name}" in page(), name
 
 
-@T5
 def test_every_agent_is_listed_with_its_model_and_effort():
     header, *rows = [cells(line) for line in section("Agents").splitlines() if line.startswith("|")]
     name, model, effort = (header.index(c) for c in ("Agent", "Model", "Effort"))
@@ -72,7 +69,6 @@ def test_every_agent_is_listed_with_its_model_and_effort():
         assert row[effort] == meta["effort"], meta["name"]
 
 
-@T5
 def test_every_make_target_is_listed():
     targets = re.findall(r"^([a-z0-9-]+):.*## ", (ROOT / "Makefile").read_text(), re.M)
     table = section("Make commands")
@@ -80,7 +76,6 @@ def test_every_make_target_is_listed():
     assert missing == []
 
 
-@T5
 def test_key_decisions_name_existing_records():
     records = re.findall(r"ADR-\d{3}", section("Key decisions"))
     assert records, "no decision record named"
@@ -89,7 +84,7 @@ def test_key_decisions_name_existing_records():
 
 
 @pytest.mark.parametrize(
-    "path", [pytest.param(PAGE, marks=T5, id="page"), pytest.param(ARCHITECTURE, id="architecture")]
+    "path", [pytest.param(PAGE, id="page"), pytest.param(ARCHITECTURE, id="architecture")]
 )
 def test_relative_links_resolve(path):
     files = tracked()
@@ -101,12 +96,10 @@ def test_relative_links_resolve(path):
         assert rel in files or any(f.startswith(rel.rstrip("/") + "/") for f in files), target
 
 
-@T5
 def test_readme_links_the_page():
     assert "](docs/how-it-was-built.md)" in (ROOT / "README.md").read_text()
 
 
-@T5
 @pytest.mark.parametrize("script", sorted(PICTURES))
 def test_pictures_are_repeatable(script, tmp_path):
     out = {}

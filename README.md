@@ -117,6 +117,8 @@ See `docs/architecture.md` for the full picture and `docs/traceability.md` for h
 
 It was built with Claude Code, in phases, by a small team of AI agents with a person at every checkpoint.
 
+**The full story, with pictures:** [`docs/how-it-was-built.md`](docs/how-it-was-built.md): the lifecycle, the agents and their models, every `make` command, and the key decisions. The system design is in [`docs/architecture.md`](docs/architecture.md).
+
 - **Agents with one job each.** A lead session ran each phase. Specialist agents built the parts in their own worktrees: data engineer, semantic engineer, MCP engineer, Tableau guide, eval author, data QA and docs writer. A reviewer agent read every pull request without the builder's reasoning, and a phase auditor checked each phase at its start and its end. The rules are in [`AGENTS.md`](AGENTS.md); the role cards, with each agent's model and effort, are in [`docs/agents/`](docs/agents/README.md) and [`.claude/agents/`](.claude/agents/).
 - **Spec and tests first.** Each phase started from a written spec. Its acceptance tests were committed, failing, before any code, with the few exceptions recorded in [ADR-008](docs/decisions/ADR-008-delivery-process.md) and [ADR-016](docs/decisions/ADR-016-p5-one-scored-run.md). No table, column or metric exists unless the spec or the certified layer defines it.
 - **Gates with a person in the loop.** Each phase ended at a gate. Automated checks ran first, then hand checks by a person ([`docs/gates.md`](docs/gates.md)). Only a person certified the semantic layer's metrics, and the server serves nothing else.

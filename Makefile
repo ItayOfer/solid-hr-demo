@@ -6,7 +6,7 @@ define pending
 	@echo "Not built yet: arrives in $(1). See docs/phases/." >&2; exit 1
 endef
 
-.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd erd-image summary-pdf \
+.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd erd-image summary-pdf architecture-image process-image \
 	data load dbt dbt-build dbt-yaml pipeline truth check-warehouse row-counts qa-p2 \
 	semantic-inputs semantic-build semantic-live semantic-tableau certify layer-facts eval-questions \
 	fresh-clone tableau-check tableau-parity tableau-screenshots tableau-preview tableau-build \
@@ -42,7 +42,7 @@ sf-probe: ## Probe what we may do inside ASSIGNMENT_ITAY, then clean up
 sf-probe-tableau: ## Create or drop the Tableau probe table (ACTION=create|drop)
 	uv run python scripts/sf/probe_tableau.py $(ACTION)
 
-scan-identifiers: ## Fail if a Snowflake account identifier appears anywhere public
+scan-identifiers: ## Fail if an account identifier appears anywhere public (Snowflake; the Tableau site outside ADR-017's two links)
 	uv run python scripts/gates/scan_identifiers.py
 
 erd: ## Write docs/erd.md from spec/schema.yml
@@ -53,6 +53,12 @@ erd-image: ## Draw the ERD pictures for the summary into deliverables/
 
 summary-pdf: ## Render deliverables/summary.md as deliverables/summary.pdf (P6-T3, ADR-017)
 	uv run python scripts/docs/summary_pdf.py
+
+architecture-image: ## Draw docs/architecture.png, the system design (P6-T5)
+	uv run python scripts/docs/architecture_image.py
+
+process-image: ## Draw docs/process.png, the development lifecycle (P6-T5)
+	uv run python scripts/docs/process_image.py
 
 data: ## Generate Parcelo's source files from the seed into data/out
 	uv run python -m hr_datagen.generate
