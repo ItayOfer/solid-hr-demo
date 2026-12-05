@@ -59,8 +59,9 @@ dashboards:
       - {item: "legend:risk_matrix", x: 924, y: 764, w: 448, h: 28}
 
 # How the views look beyond where they sit: control titles, the month display format, titles shown
-# or not, subtitles, axis titles, the height each event label sits at, legend titles and
-# view fit. Nothing here renames a field: field names and captions stay as decision 2 says.
+# or not, subtitles, axis titles and tick formats, the height each event label sits at, legend
+# titles, the neutral colour of single-series charts and view fit. Nothing here renames a field:
+# field names and captions stay as decision 2 says.
 look:
   controls:
     date_from: From month
@@ -68,15 +69,24 @@ look:
     mart_dim_department.site_id: Site
     mart_dim_department.department_id: Department
   month_format: "*mmm yyyy"   # month_start_date and the two month parameters, shown as "Jan 2023"
+  # Site colours mean a site, so a chart with one series (no site) draws it in this neutral grey,
+  # the same on both dashboards. palette.yml has no neutral colour.
+  neutral_colour: "#6B7280"
+  # Axis ticks without pointless decimals, by the field's format; tiles, tooltips and the
+  # matrix's cell labels keep two decimals.
+  tick_formats: {percent_2: "p0%", number_2: "n#,##0;-#,##0"}
   worksheets:
     data_as_of: {show_title: false}            # its label reads "Data as of ..."
     absence_sparkline:
+      subtitle: "Everyone in the selected sites and departments."   # one line, not a total by site
       axis_titles: {cols: Week, rows: Absence rate}
+      tick_months: 12   # a yearly tick, like the clock-out chart
     overtime_by_month_site:
       axis_titles: {cols: Month, rows: Hours per hourly worker}
       markers: {north_planner_live: bottom, south_planner_live: bottom}   # no line runs low
     missing_clock_outs_by_week_site:
       axis_titles: {cols: Week, rows: Missing clock-out rate}
+      tick_months: 12
       markers: {south_clocks_replaced: center}
     turnover_by_month_site:
       axis_titles: {cols: Month, rows: Voluntary turnover rate}

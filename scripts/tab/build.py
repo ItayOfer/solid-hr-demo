@@ -474,6 +474,11 @@ class Book:
         """How a worksheet looks beyond its zone (`look.worksheets` in `layout.yml`)."""
         return (self.look.get("worksheets") or {}).get(name) or {}
 
+    def field_format(self, caption: str) -> str | None:
+        """A calculated field's format in `workbook.yml` (percent_2, number_2, ...)."""
+        fields = self.spec["workbook"]["calculated_fields"]
+        return next((f.get("format") for f in fields if f["caption"] == caption), None)
+
     def control_title(self, key: str) -> str:
         return (self.look.get("controls") or {}).get(key) or key
 
@@ -845,6 +850,12 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
         rule = _el(_el(pane, "style"), "style-rule", {"element": "mark"})
         _el(rule, "format", {"attr": "mark-color", "value": LIGHT})
         _el(rule, "format", {"attr": "size", "value": "0.3"})
+    single = shelves["kind"] in {"line", "bar"} and not any(
+        tag == "color" for tag, _, _ in shelves["encodings"]
+    )
+    if single and book.look.get("neutral_colour"):  # one series: a neutral colour, never a site's
+        rule = _el(_el(pane, "style"), "style-rule", {"element": "mark"})
+        _el(rule, "format", {"attr": "mark-color", "value": book.look["neutral_colour"]})
     for tag in ("rows", "cols"):
         _text(table, tag, shelves[tag]) if shelves[tag] else _el(table, tag)
     _el(item, "simple-id", {"uuid": _uuid("worksheet", sheet["name"])})
@@ -882,12 +893,16 @@ def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: 
         for element in ("gridline", "zeroline", "table-div", "header-div"):
             for scope in ("rows", "cols"):
                 fmt(element, "line-visibility", "off", scope=scope)
-    if kind == "line":  # ticks every six months from the first month of data, not "Nov 1, 22"
+    if kind == "line":  # ticks from the first month of data (not "Nov 1, 22"), every six months
         date = book.ref(sheet["dimensions"][0], "date")
         origin = _date(book.params["date_from"]["min"])
         space = {"attr": "space", "class": "0", "field": date, "field-type": "quantitative"}
-        ticks = {"major-origin": origin, "major-spacing": "6", "major-units": "months"}
+        every = str(look.get("tick_months", 6))  # months between date ticks
+        ticks = {"major-origin": origin, "major-spacing": every, "major-units": "months"}
         _el(fmt.rule("axis"), "encoding", {**space, **ticks, "scope": "cols", "type": "space"})
+    tick = (book.look.get("tick_formats") or {}).get(book.field_format(sheet["field"]))
+    if tick and kind in {"line", "bar"}:  # axis ticks without pointless decimals
+        fmt("label", "text-format", tick, field=measure)
     for scope, word in titles.items():  # plain axis titles; no field is renamed
         field = book.ref(sheet["dimensions"][0], "date") if scope == "cols" else measure
         if kind == "bar":

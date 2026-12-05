@@ -58,7 +58,7 @@
 <g data-item="turnover_tile" transform="translate(368 156)">
 <title>turnover_tile</title>
 <rect width="324" height="84" rx="8" fill="#F5F7FA"/>
-<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Voluntary turnover (monthly)</text>
+<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Voluntary turnover rate (monthly)</text>
 <text x="12" y="72" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start">2.64%</text>
 </g>
 <g data-item="exits_tile" transform="translate(708 156)">
@@ -76,7 +76,7 @@
 <g data-item="turnover_by_month_site" transform="translate(28 256)">
 <title>turnover_by_month_site</title>
 <rect width="880" height="300" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
-<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Voluntary turnover by site</text>
+<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Voluntary turnover rate (monthly), by site</text>
 <text x="16" y="42" font-size="10" fill="#616E7C" text-anchor="start">line chart</text>
 <line x1="16" y1="272" x2="864" y2="272" stroke="#E4E7EB"/>
 <line x1="16" y1="110" x2="864" y2="110" stroke="#F0F2F5"/>
@@ -100,7 +100,7 @@
 <g data-item="turnover_by_manager" transform="translate(28 572)">
 <title>turnover_by_manager</title>
 <rect width="880" height="220" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
-<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Top managers by turnover</text>
+<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Voluntary turnover rate (monthly), by manager</text>
 <text x="16" y="42" font-size="10" fill="#616E7C" text-anchor="start">bar chart</text>
 <text x="16" y="65" font-size="11" fill="#616E7C" text-anchor="start">Manager 1</text>
 <rect x="100" y="52" width="699.2" height="22.8" rx="3" fill="#7B8794"/>
@@ -116,30 +116,33 @@
 <g data-item="risk_matrix" transform="translate(924 256)">
 <title>risk_matrix</title>
 <rect width="448" height="502" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
-<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Overtime streak vs promotion gap</text>
-<text x="16" y="42" font-size="10" fill="#616E7C" text-anchor="start">highlight table</text>
+<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Voluntary turnover rate (monthly), by overtime</text>
+<text x="16" y="42" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">streak and promotion gap</text>
+<text x="16" y="58" font-size="10" fill="#616E7C" text-anchor="start">highlight table</text>
+<g transform="translate(0 16)">
 <text x="252" y="68" font-size="11" fill="#616E7C" text-anchor="middle">Months since promotion</text>
-<text x="26" y="289" font-size="11" fill="#616E7C" text-anchor="middle" transform="rotate(-90 26 289)">Overtime streak (weeks)</text>
+<text x="26" y="281" font-size="11" fill="#616E7C" text-anchor="middle" transform="rotate(-90 26 281)">Overtime streak (weeks)</text>
 <text x="132" y="90" font-size="11" fill="#1F2933" text-anchor="middle">0-11</text>
 <text x="252" y="90" font-size="11" fill="#1F2933" text-anchor="middle">12-23</text>
 <text x="372" y="90" font-size="11" fill="#1F2933" text-anchor="middle">24+</text>
-<text x="64" y="164.3" font-size="11" fill="#1F2933" text-anchor="end">0</text>
-<rect x="74" y="98" width="116" height="124.7" rx="4" fill="#D8DDE2"/>
-<rect x="194" y="98" width="116" height="124.7" rx="4" fill="#D1D7DD"/>
-<rect x="314" y="98" width="116" height="124.7" rx="4" fill="#C6CDD4"/>
-<text x="64" y="293" font-size="11" fill="#1F2933" text-anchor="end">1-5</text>
-<rect x="74" y="226.7" width="116" height="124.7" rx="4" fill="#CFD5DB"/>
-<rect x="194" y="226.7" width="116" height="124.7" rx="4" fill="#C2C9D1"/>
-<rect x="314" y="226.7" width="116" height="124.7" rx="4" fill="#ABB5BF"/>
-<text x="64" y="421.7" font-size="11" fill="#1F2933" text-anchor="end">6+</text>
-<rect x="74" y="355.3" width="116" height="124.7" rx="4" fill="#B9C1C9"/>
-<rect x="194" y="355.3" width="116" height="124.7" rx="4" fill="#9AA5B1"/>
-<rect x="314" y="355.3" width="116" height="124.7" rx="4" fill="#263D55"/>
+<text x="64" y="161.7" font-size="11" fill="#1F2933" text-anchor="end">0</text>
+<rect x="74" y="98" width="116" height="119.3" rx="4" fill="#D8DDE2"/>
+<rect x="194" y="98" width="116" height="119.3" rx="4" fill="#D1D7DD"/>
+<rect x="314" y="98" width="116" height="119.3" rx="4" fill="#C6CDD4"/>
+<text x="64" y="285" font-size="11" fill="#1F2933" text-anchor="end">1-5</text>
+<rect x="74" y="221.3" width="116" height="119.3" rx="4" fill="#CFD5DB"/>
+<rect x="194" y="221.3" width="116" height="119.3" rx="4" fill="#C2C9D1"/>
+<rect x="314" y="221.3" width="116" height="119.3" rx="4" fill="#ABB5BF"/>
+<text x="64" y="408.3" font-size="11" fill="#1F2933" text-anchor="end">6+</text>
+<rect x="74" y="344.7" width="116" height="119.3" rx="4" fill="#B9C1C9"/>
+<rect x="194" y="344.7" width="116" height="119.3" rx="4" fill="#9AA5B1"/>
+<rect x="314" y="344.7" width="116" height="119.3" rx="4" fill="#263D55"/>
+</g>
 </g>
 <g data-item="legend:risk_matrix" transform="translate(924 764)">
 <title>legend:risk_matrix</title>
 <rect width="448" height="28" rx="6" fill="#FFFFFF" stroke="#E4E7EB" stroke-dasharray="3 3"/>
-<text x="10" y="17" font-size="10" fill="#616E7C" text-anchor="start">Overtime streak vs promotion gap</text>
+<text x="10" y="17" font-size="10" fill="#616E7C" text-anchor="start">Turnover</text>
 <text x="320" y="17" font-size="10" fill="#616E7C" text-anchor="end">Less</text>
 <rect x="326" y="9" width="16" height="10" fill="#EEF1F4"/>
 <rect x="342" y="9" width="16" height="10" fill="#BCC4CC"/>

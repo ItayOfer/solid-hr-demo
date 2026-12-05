@@ -58,31 +58,31 @@
 <g data-item="late_tile" transform="translate(300 156)">
 <title>late_tile</title>
 <rect width="256" height="84" rx="8" fill="#F5F7FA"/>
-<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Late arrivals</text>
+<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Late-arrival rate</text>
 <text x="12" y="72" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start">2.31%</text>
 </g>
 <g data-item="missing_tile" transform="translate(572 156)">
 <title>missing_tile</title>
 <rect width="256" height="84" rx="8" fill="#F5F7FA"/>
-<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Missing clock-outs</text>
+<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Missing clock-out rate</text>
 <text x="12" y="72" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start">0.89%</text>
 </g>
 <g data-item="budget_tile" transform="translate(844 156)">
 <title>budget_tile</title>
 <rect width="256" height="84" rx="8" fill="#F5F7FA"/>
-<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Department budget used</text>
+<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Budget used</text>
 <text x="12" y="72" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start">97.70%</text>
 </g>
 <g data-item="absence_tile" transform="translate(1116 156)">
 <title>absence_tile</title>
 <rect width="256" height="84" rx="8" fill="#F5F7FA"/>
-<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Weekly absence</text>
+<text x="12" y="22" font-size="12" fill="#616E7C" text-anchor="start">Absence rate (weekly)</text>
 <text x="12" y="72" font-size="28" fill="#1F2933" font-weight="bold" text-anchor="start">3.10%</text>
 </g>
 <g data-item="overtime_by_month_site" transform="translate(28 256)">
 <title>overtime_by_month_site</title>
 <rect width="800" height="248" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
-<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Weekly overtime, North vs South</text>
+<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Average weekly overtime per hourly worker, by site</text>
 <text x="16" y="42" font-size="10" fill="#616E7C" text-anchor="start">line chart</text>
 <line x1="16" y1="220" x2="784" y2="220" stroke="#E4E7EB"/>
 <line x1="16" y1="97" x2="784" y2="97" stroke="#F0F2F5"/>
@@ -102,7 +102,7 @@
 <g data-item="absence_sparkline" transform="translate(844 256)">
 <title>absence_sparkline</title>
 <rect width="528" height="248" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
-<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Weekly absence</text>
+<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Absence rate (weekly)</text>
 <text x="16" y="42" font-size="10" fill="#616E7C" text-anchor="start">line chart</text>
 <line x1="16" y1="220" x2="512" y2="220" stroke="#E4E7EB"/>
 <line x1="16" y1="97" x2="512" y2="97" stroke="#F0F2F5"/>
@@ -117,7 +117,7 @@
 <g data-item="overtime_heatmap" transform="translate(28 520)">
 <title>overtime_heatmap</title>
 <rect width="856" height="238" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
-<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Overtime by department</text>
+<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Average weekly overtime per hourly worker, by department and month</text>
 <text x="16" y="42" font-size="10" fill="#616E7C" text-anchor="start">heatmap</text>
 <rect x="16" y="52" width="33.3" height="18.8" fill="#EEF1F4"/>
 <rect x="50.3" y="52" width="33.3" height="18.8" fill="#EEF1F4"/>
@@ -319,7 +319,7 @@
 <g data-item="legend:overtime_heatmap" transform="translate(28 764)">
 <title>legend:overtime_heatmap</title>
 <rect width="856" height="28" rx="6" fill="#FFFFFF" stroke="#E4E7EB" stroke-dasharray="3 3"/>
-<text x="10" y="17" font-size="10" fill="#616E7C" text-anchor="start">Overtime by department</text>
+<text x="10" y="17" font-size="10" fill="#616E7C" text-anchor="start">Hours</text>
 <text x="728" y="17" font-size="10" fill="#616E7C" text-anchor="end">Less</text>
 <rect x="734" y="9" width="16" height="10" fill="#EEF1F4"/>
 <rect x="750" y="9" width="16" height="10" fill="#BCC4CC"/>
@@ -331,7 +331,7 @@
 <g data-item="missing_clock_outs_by_week_site" transform="translate(900 520)">
 <title>missing_clock_outs_by_week_site</title>
 <rect width="472" height="272" rx="8" fill="#FFFFFF" stroke="#E4E7EB"/>
-<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Missing clock-outs by week</text>
+<text x="16" y="26" font-size="14" fill="#1F2933" font-weight="bold" text-anchor="start">Missing clock-out rate, by site</text>
 <text x="16" y="42" font-size="10" fill="#616E7C" text-anchor="start">line chart</text>
 <line x1="16" y1="244" x2="456" y2="244" stroke="#E4E7EB"/>
 <line x1="16" y1="103" x2="456" y2="103" stroke="#F0F2F5"/>

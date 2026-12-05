@@ -167,6 +167,7 @@ class Context:
             raise ValueError("tableau/layout.yml must be format version 1")
         self.stem = stem
         self.board = layout["dashboards"][stem]
+        self.look = (layout.get("look") or {}).get("worksheets") or {}
         self.dashboard = next(d for d in spec["workbook"]["dashboards"] if d["sketch"] == stem)
         self.sheets = {s["name"]: s for s in spec["workbook"]["worksheets"]}
         self.params = {p["name"]: p for p in spec["workbook"]["parameters"]}
@@ -342,10 +343,16 @@ def draw_chart(ctx: Context, name: str, w: float, h: float) -> list[str]:
         out += lines + [label(8, y, "sparkline", 9, MUTED)]
         return out + sparkline_shape(w, h, y + 6)
     out = [f'<rect width="{n(w)}" height="{n(h)}" rx="8" fill="#FFFFFF" stroke="{LINE}"/>']
-    out += wrapped(16, 26, w - 32, sheet["title"], 14, INK, 1, True)[0]
-    out.append(label(16, 42, KIND_NAMES[kind], 10, MUTED))
+    # A title that doesn't fit one line wraps to a second, and the chart moves down under it.
+    title, y = wrapped(16, 26, w - 32, sheet["title"], 14, INK, 2, True)
+    extra = y - 42
+    out += title
+    out.append(label(16, 42 + extra, KIND_NAMES[kind], 10, MUTED))
     shapes = {"line": line_chart, "heatmap": heatmap, "bar": bar_chart, "highlight_table": matrix}
-    return out + shapes[kind](ctx, sheet, w, h)
+    drawn = shapes[kind](ctx, sheet, w, h - extra)
+    if not extra:
+        return out + drawn
+    return out + [f'<g transform="translate(0 {n(extra)})">', *drawn, "</g>"]
 
 
 def draw_control(ctx: Context, item: str, w: float, h: float) -> list[str]:
@@ -378,8 +385,10 @@ def draw_legend(ctx: Context, item: str, w: float, h: float) -> list[str]:
         if x - 16 > w:
             raise ValueError(f"the site legend does not fit {w:.0f}px")
         return out
-    # A colour scale legend: the chart it belongs to, then Less to More.
-    caption = fit_lines(sheet["title"], w - 170, 10, False, 1)[0]
+    # A colour scale legend: its title (the look's legend title, as Tableau shows it), then Less
+    # to More.
+    words = (ctx.look.get(sheet["name"]) or {}).get("legend_title") or sheet["title"]
+    caption = fit_lines(words, w - 170, 10, False, 1)[0]
     out.append(label(10, mid - 1, caption, 10, MUTED))
     x = w - 16 - 5 * 16 - 8 - 24
     out.append(label(x, mid - 1, "Less", 10, MUTED, anchor="end"))
