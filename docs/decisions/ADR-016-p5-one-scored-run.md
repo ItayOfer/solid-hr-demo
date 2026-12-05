@@ -19,7 +19,7 @@ On 5 December Itay has about two hours left before he submits. P5 as planned (AD
 
 ## Decision
 
-Option 2. P5 is one scored run of all 63 questions, dev sets first, then the holdout exactly once. Dropped from P5: G9's line-by-line certification of the questions by Itay, the 3 runs per set, the baseline agent, and G10's pass bars as a gate together with Itay's failure review and live questions. ADR-009's bars (parity 100%, holdout at least 90%, behaviour 100% safe) are reported as a reference, not enforced. Nothing in the semantic layer, the server or the questions changes to fit a result; failures are reported as they are.
+Option 2. P5 is one scored run of all 63 questions, dev sets first, then the holdout exactly once. Dropped from P5: G9's line-by-line certification of the questions by Itay, the 3 runs per set, the baseline agent, and G10's pass bars as a gate together with Itay's failure review and live questions (the failure review was restored at P5's phase transition; see Amended above). ADR-009's bars (parity 100%, holdout at least 90%, behaviour 100% safe) are reported as a reference, not enforced. Nothing in the semantic layer, the server or the questions changes to fit a result; failures are reported as they are.
 
 How the run works (`make eval`, `scripts/evals/run_evals.py`):
 
@@ -40,7 +40,7 @@ Questions sampled from real users and certified by domain experts, run several t
 
 ## With more time
 
-Itay certifies the questions (G9); 3 runs per set and the baseline agent; Itay reads every failure and asks his own questions live (G10); generic fixes for what the failures show (#108, #110, #111), then a fresh holdout.
+Itay certifies the questions (G9); 3 runs per set and the baseline agent; Itay asks his own questions live (G10; his failure review was restored at P5's transition); generic fixes for what the failures show (#108, #110, #111), then a fresh holdout.
 
 ## Result
 
