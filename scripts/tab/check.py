@@ -197,7 +197,7 @@ def _check_worksheets(model, spec, glossary, palette) -> tuple[bool, str]:
         problem = _same(f"worksheets on {name!r}", wanted, found[name]["worksheets"])
         if problem:
             problems.append(problem)
-    return not problems, "; ".join(problems) or "only the dashboards are views"
+    return not problems, "; ".join(problems) or "the published views are as the spec says"
 
 
 def _check_filters(model, spec, glossary, palette) -> tuple[bool, str]:

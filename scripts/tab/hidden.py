@@ -19,7 +19,7 @@ WORKBOOK = ROOT / "tableau" / "workbook.yml"
 MESSAGE = (
     "the 17 worksheet views are hidden since P6-T4 (#113), so this check can't read them. "
     "Its last results: P4-gate T4.3 (docs/phases/P4-gate.md), P3-gate T9.2 "
-    "(docs/phases/P3-gate.md) and the P6-T4 pull request."
+    "(docs/phases/P3-gate.md) and pull request #142."
 )
 
 

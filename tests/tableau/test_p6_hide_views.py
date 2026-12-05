@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 
+import pytest
 from test_p4_tools import failing, inputs
 
 
@@ -77,3 +78,19 @@ def test_hidden_stops_without_signing_in(monkeypatch, capsys):
     assert hidden.main() == 1
     assert calls == []
     assert "hidden since P6-T4" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "sheets",
+    [[{"name": "a", "published": False}, {"name": "b"}], [{"name": "a"}], []],
+    ids=["one-published", "no-flag", "no-worksheets"],
+)
+def test_hidden_lets_a_published_workbook_run(sheets, tmp_path, monkeypatch, capsys):
+    import yaml
+    from tab import hidden
+
+    path = tmp_path / "workbook.yml"
+    path.write_text(yaml.safe_dump({"workbook": {"worksheets": sheets}}))
+    monkeypatch.setattr(hidden, "WORKBOOK", path)
+    assert hidden.main() == 0
+    assert capsys.readouterr().out == ""
