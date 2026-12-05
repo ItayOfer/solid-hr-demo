@@ -3,7 +3,8 @@
 A tiered architecture that reads left to right: sources, ingestion, the warehouse, the semantic
 layer, serving, consumers, users. After the warehouse, two lanes: business intelligence on top
 (the Tableau extract and dashboards), the AI agent below (the certified semantic layer, the MCP
-server, the agent). The spec feeds the flow from below and the data owner certifies the layer.
+server, the agent). The layer is built from the warehouse's metadata, the spec's glossary and
+Tableau's workbook, and the data owner certifies it.
 Each component shows its name and technology only, and every arrow is labelled. Grey is built
 once; pink is one question at run time. The layout is fixed in this file and everything is drawn
 in a fixed order, so two runs write identical bytes. Run it with `make architecture-image`.
@@ -219,6 +220,8 @@ def draw(out: Path) -> None:
         at=((mx - 0.2, AI + 0.15), (layer[0], AI + 0.15)),
     )
     arrow(ax, [(layer[0] + layer[2], AI - 0.1), (server[0], AI - 0.1)], "metrics")
+    # Tableau's workbook is an input to the layer too: its fields and calculated fields.
+    arrow(ax, [(11.25, 5.25), (10.3, layer[1] + layer[3])], "workbook", dy=0.0)
     arrow(
         ax, [(agent[0], AI - 0.1), (server[0] + server[2], AI - 0.1)], "MCP", color=ASK, both=True
     )
@@ -228,7 +231,7 @@ def draw(out: Path) -> None:
         [(sx, server[1] + server[3]), (sx, 3.05), (mx + 0.2, 3.05), (mx + 0.2, layers[3][1])],
         "SQL, read-only",
         color=ASK,
-        at=((sx, 3.05), (mx + 0.2, 3.05)),
+        at=((sx, 3.05), (sx - 1.6, 3.05)),
     )
 
     # The spec feeds the flow; the data owner certifies the layer.
