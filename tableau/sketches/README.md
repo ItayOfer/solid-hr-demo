@@ -17,7 +17,7 @@ Two dashboards, one question each. Format: `spec/README.md`. Checked by `tests/s
 
 - The attendance dashboard draws on three facts (day, month, department-month) under one set of filters, so the extract needs shared dimensions or per-sheet filter mapping.
 - Weekly measures grouped by month use the month of the week's Monday (`mart_dim_date.week_start_date`).
-- The absence sparkline is by week; the tile counts each week in the period that contains its Monday.
+- The weekly absence chart (worksheet `absence_sparkline`, a full chart beside the main chart since 5 December; it was an in-tile sparkline) is by week; the tile counts each week in the period that contains its Monday.
 - Bands (overtime streak 0 / 1-5 / 6+ weeks, promotion gap 0-11 / 12-23 / 24+ months) are calculated fields on the mart columns named in the YAML. The matrix covers hourly workers only.
 - `min_team_size` is measured on the whole team, before any band filter.
 - Head office and support turnover is noisy month to month.

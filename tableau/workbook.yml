@@ -304,7 +304,7 @@ workbook:
     - name: absence_sparkline
       dashboards: [attendance_anomalies]
       sketch: absence_tile
-      title: Weekly absence, by week
+      title: Weekly absence
       field: Absence rate (weekly)
       dimensions: [mart_dim_date.week_start_date]
       colour: null

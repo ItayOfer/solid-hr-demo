@@ -8,8 +8,7 @@ kpi_tiles:
   - {id: late_tile, label: Late arrivals, metric: late_arrival_rate}
   - {id: missing_tile, label: Missing clock-outs, metric: missing_clock_out_rate}
   - {id: budget_tile, label: Department budget used, metric: budget_used_rate}
-  # A small trend inside the tile, by week (week_start_date from mart_dim_date).
-  - {id: absence_tile, label: Weekly absence, metric: absence_rate_weekly, sparkline: true}
+  - {id: absence_tile, label: Weekly absence, metric: absence_rate_weekly}
 main_chart:
   id: overtime_by_month_site
   kind: line
@@ -43,6 +42,14 @@ supporting_charts:
     # The South time-clock replacement (10 Mar 2025) shows as a six-week spike.
     # Event dates come from mart_dim_company_event.
     event_ids: [south_clocks_replaced]
+  # Itay, 5 December: a full chart instead of the in-tile sparkline.
+  # The weekly absence trend, beside the main chart (about 40% of its row, the main chart 60%).
+  - id: absence_sparkline
+    kind: line
+    title: Weekly absence
+    metrics: [absence_rate_weekly]
+    dimensions:
+      - "week (calendar week of work_date, from mart_dim_date.week_start_date)"
 click_actions:
   # 1. Click a site's line on the main chart: the heatmap and the clock-out chart show only that site.
   - {source: overtime_by_month_site, targets: [overtime_heatmap, missing_clock_outs_by_week_site], kind: filter, fields: [site_id]}

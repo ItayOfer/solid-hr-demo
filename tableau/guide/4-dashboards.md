@@ -45,8 +45,8 @@ Keep **Tiled** layout. From **Objects** in the left pane, and **Sheets** above i
    `Overtime split after North's AI planner; South's fell after its own`
    Then drag the sheet `data_as_of` into the same row, on the right. Make it narrow (about 200 pixels).
 2. **Controls row.** Drag a **Horizontal** object under the header row. It holds the four controls (4.2, "Controls").
-3. **Tiles row** (about 80 pixels high). Drag a **Horizontal** object under the controls row. Into it, from left to right, drag `overtime_tile`, `late_tile`, `missing_tile`, `budget_tile`. Then drag a **Vertical** object to the right of `budget_tile`, and into it drag `absence_tile` with `absence_sparkline` below it.
-4. **Main chart** (about 280 pixels high). Drag `overtime_by_month_site` under the tiles row, across the full width.
+3. **Tiles row** (about 84 pixels high). Drag a **Horizontal** object under the controls row. Into it, from left to right, drag `overtime_tile`, `late_tile`, `missing_tile`, `budget_tile` and `absence_tile`, evenly.
+4. **Main chart row** (about 250 pixels high). Drag a **Horizontal** object under the tiles row. Into it drag `overtime_by_month_site` (left, about 60% of the width) and `absence_sparkline`, the weekly absence chart (right, about 40%).
 5. **Bottom row** (about 260 pixels high). Drag a **Horizontal** object under the main chart. Into it drag `overtime_heatmap` (left, about 720 pixels wide) and `missing_clock_outs_by_week_site` (right).
 6. Legends: keep the `site_id` colour legend and move it into the controls row, on the right. Keep the heatmap's colour legend next to the heatmap.
 

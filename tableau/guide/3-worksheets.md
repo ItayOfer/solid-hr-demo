@@ -1,6 +1,6 @@
 # Part 3: the 17 worksheets
 
-You build each worksheet of `tableau/workbook.yml`, one by one: 9 KPI tiles, 6 charts, the absence sparkline and `data_as_of`. First come the moves you will repeat (3.1), then the two dashboard filters (3.2), then each worksheet.
+You build each worksheet of `tableau/workbook.yml`, one by one: 9 KPI tiles, 6 charts, the weekly absence chart and `data_as_of`. First come the moves you will repeat (3.1), then the two dashboard filters (3.2), then each worksheet.
 
 Help pages this part follows (help.tableau.com): "Use Context Filters", "Apply Filters to Multiple Worksheets", "Color Palettes and Effects" (custom colours on the web), "Reference Lines, Bands, Distributions, and Boxes" (event markers), "Custom Date Formats" (the section for Tableau Cloud and Tableau Server), "Format Numbers and Null Values" (the section "For Tableau Server or Tableau Cloud"), "Sort Data in a Visualization", "Shelves and Cards Reference", "Web Authoring and Tableau Desktop Feature Comparison".
 
@@ -114,13 +114,13 @@ Each tile's **Filters** shelf ends up with exactly three filters: `site_id`, `de
 
 ### `absence_sparkline`
 
-The small weekly trend inside the absence tile.
+The weekly absence trend, a full chart beside the main chart (Itay, 5 December: a full chart instead of the in-tile sparkline; the worksheet keeps its name).
 1. Move A: `absence_sparkline`. Move B: **Line**.
 2. Move G with `week_start_date` (under `MART_DIM_DATE`), then move L on that pill: `d MMMM yyyy`.
 3. Drag `Absence rate (weekly)` onto **Rows**. Move F: `percent_2`.
 4. Move C: `date range (week)`.
-5. Hide both axes: open the drop-down of the pill on **Rows** and untick **Show Header**; do the same for the pill on **Columns**.
-6. Move H: `Weekly absence, by week`. Move I.
+5. Axis titles: double-click the axis at the bottom and set its title to `Week`; double-click the axis on the left and set its title to `Absence rate`.
+6. Move H: `Weekly absence`. Move I.
 
 ### `overtime_by_month_site` (the main chart)
 
