@@ -327,7 +327,6 @@ def test_parse_builds_the_model_the_checks_read() -> None:
             "name": "Parcelo HR marts",
             "kind": "snowflake",
             "has_extract": True,
-            "refreshed_at": "2026-12-05T00:04:00+00:00",
         },
         "book": {"name": "Parcelo HR dashboards"},
     }
@@ -338,6 +337,7 @@ def test_parse_builds_the_model_the_checks_read() -> None:
     }
     assert model["data_source"]["root"] == "mart_dim_department"
     assert model["data_source"]["has_extract"] is True
+    assert model["data_source"]["refreshed_at"] == "2026-12-05T00:04:13.099000+00:00"
     assert model["warehouse_built_at"] == "2026-12-04T00:00:00+00:00"
     assert model["workbook"]["name"] == "Parcelo HR dashboards"
     assert len(model["workbook"]["dashboards"]) == 2
@@ -511,3 +511,74 @@ def test_parity_prints_its_own_messages_and_the_type_of_a_library_error(
         printed = capsys.readouterr().out
         assert url not in printed
         assert f"cannot run: {type(error).__name__}" in printed
+
+
+# ------------------------------------------------------ check 5: the extract's own refresh record
+
+
+def extract_of(inner: str, update_time: str | None = None) -> Any:
+    attrs = f' update-time="{update_time}"' if update_time else ""
+    return ElementTree.fromstring(
+        f'<extract enabled="true"><connection class="hyper"{attrs}/>'
+        f"<refresh>{inner}</refresh></extract>"
+    )
+
+
+def event(start: str, end: str | None = None, **marks: str) -> str:
+    more = "".join(f' {key}="{value}"' for key, value in marks.items())
+    stop = f' timestamp-end="{end}"' if end else ""
+    return f'<refresh-event refresh-type="full" timestamp-start="{start}"{stop}{more}/>'
+
+
+def test_refreshed_at_of_the_fixture_is_its_refresh_event(source: dict[str, Any]) -> None:
+    assert source["refreshed_at"] == "2026-12-05T00:04:13.099000+00:00"
+
+
+def test_refreshed_at_is_the_latest_successful_event_not_a_newer_failed_one() -> None:
+    extract = extract_of(
+        event("2026-12-04 09:00:00.000", "2026-12-04 09:05:00.000")
+        + event("2026-12-03 09:00:00.000", "2026-12-03 09:04:00.000")
+        + event("2026-12-05 09:00:00.000", "2026-12-05 09:01:00.000", status="Failed")
+        + event("2026-12-06 09:00:00.000", error="boom"),
+        update_time="12/07/2026 10:00:00 AM",
+    )
+    assert xmlmodel.extract_refreshed_at(extract) == "2026-12-04T09:05:00+00:00"
+
+
+def test_refreshed_at_reads_the_start_when_an_event_has_no_end() -> None:
+    extract = extract_of(event("2026-12-04 09:00:00.250"))
+    assert xmlmodel.extract_refreshed_at(extract) == "2026-12-04T09:00:00.250000+00:00"
+
+
+def test_refreshed_at_falls_back_to_the_update_time_without_an_event() -> None:
+    extract = extract_of("", update_time="12/05/2026 12:04:24 AM")
+    assert xmlmodel.extract_refreshed_at(extract) == "2026-12-05T00:04:24+00:00"
+
+
+def test_refreshed_at_is_none_with_neither_and_check_5_says_so() -> None:
+    assert xmlmodel.extract_refreshed_at(extract_of("")) is None
+    assert xmlmodel.extract_refreshed_at(None) is None
+    model = {
+        "data_source": {"refreshed_at": None},
+        "warehouse_built_at": "2026-12-04T00:00:00+00:00",
+    }
+    ok, detail = check._check_refreshed(model, {}, {}, {})
+    assert not ok
+    assert detail == "the extract has no refresh time"
+
+
+def test_a_republish_does_not_move_the_refresh_time() -> None:
+    """The site's `updated_at` is not read: a record that claims a newer update changes nothing."""
+    records = {
+        "workbooks": [],
+        "data_sources": [],
+        "built_at": "2026-12-04T00:00:00+00:00",
+        "source": {
+            "name": "x",
+            "kind": "snowflake",
+            "has_extract": True,
+            "refreshed_at": "2030-01-01",
+        },
+    }
+    model = check.parse(records, xmlmodel.read_xml(SOURCE), None)
+    assert model["data_source"]["refreshed_at"] == "2026-12-05T00:04:13.099000+00:00"

@@ -104,6 +104,10 @@ def _when(text: str | None) -> dt.datetime | None:
 
 
 def _check_refreshed(model, spec, glossary, palette) -> tuple[bool, str]:
+    """Check 5. `refreshed_at` is the extract's own record in the downloaded data source: the end
+    of its latest successful refresh event, else the `update-time` of its connection
+    (`xmlmodel.extract_refreshed_at`). The site's `updated_at` is not used: a republish or a
+    connection edit moves it. The site's job list does not name the data source of a job."""
     refreshed, built = (
         _when(model["data_source"].get("refreshed_at")),
         _when(model.get("warehouse_built_at")),
@@ -338,7 +342,8 @@ def parse(
     """The parsed workbook (docs/phases/P4.md, "The parsed workbook") from what the site holds.
 
     `records` are the REST facts: `workbooks` and `data_sources` (names in the project),
-    `source` (name, kind, has_extract, refreshed_at of the published data source), `book` (name),
+    `source` (name, kind, has_extract of the published data source; its refresh time comes from the
+    extract's own record in the downloaded XML, not from the site), `book` (name),
     `views` (names) and `built_at` (the marts' latest build, UTC ISO). The XML is the downloaded
     data source and workbook, without their extract. A part that is missing from the site (no
     workbook, or no data source) parses as empty, so that its checks fail with a clear detail.
@@ -366,7 +371,7 @@ def parse(
             "name": record.get("name"),
             "kind": record.get("kind") or source.get("kind"),
             "has_extract": bool(record.get("has_extract")),
-            "refreshed_at": record.get("refreshed_at"),
+            "refreshed_at": source.get("refreshed_at"),
             "root": source.get("root"),
             "relationships": source.get("relationships", []),
             "visible_columns": source.get("visible_columns", {}),
@@ -417,12 +422,10 @@ def fetch(server: Any, spec: dict[str, Any], folder: Path) -> dict[str, Any]:
         target = str(folder / "source")
         path = server.datasources.download(source.id, filepath=target, include_extract=False)
         source_xml = xmlmodel.read_xml(Path(path))
-        updated = source.updated_at
         records["source"] = {
             "name": source.name,
             "kind": source.datasource_type,
             "has_extract": source.has_extracts,
-            "refreshed_at": updated.astimezone(dt.UTC).isoformat() if updated else None,
         }
     if book is not None:
         target = str(folder / "book")

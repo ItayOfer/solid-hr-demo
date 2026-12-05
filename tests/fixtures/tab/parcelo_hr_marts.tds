@@ -159,7 +159,7 @@
   <column datatype="real" hidden="true" name="[worked_hours]" role="measure" type="quantitative" />
   <extract count="-1" enabled="true" object-id="MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225" units="records" user-specific="false">
     <refresh>
-      <refresh-event refresh-type="create" rows-inserted="796720" />
+      <refresh-event increment-value="%null%" refresh-type="create" rows-inserted="796720" timestamp-start="2026-12-05 00:04:13.099" />
     </refresh>
   </extract>
   <layout dim-ordering="alphabetic" measure-ordering="alphabetic" show-structure="true" />

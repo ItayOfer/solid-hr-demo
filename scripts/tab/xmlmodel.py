@@ -9,6 +9,7 @@ are turned into the names of `tableau/workbook.yml` before anything is compared
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import zipfile
 from pathlib import Path
@@ -124,6 +125,57 @@ def _datasources(root: Element) -> list[Element]:
     return [d for d in found if d.find("connection") is not None]
 
 
+_MOMENT_FORMS = (
+    "%Y-%m-%d %H:%M:%S.%f",
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%dT%H:%M:%S.%f",
+    "%Y-%m-%dT%H:%M:%S",
+    "%m/%d/%Y %I:%M:%S %p",  # `update-time` on the extract's connection
+)
+_FAILED = {"failed", "failure", "error", "cancelled", "canceled"}
+
+
+def _moment(text: str | None) -> dt.datetime | None:
+    """A time as Tableau writes it in an extract's record (UTC), or None if it is not one."""
+    cleaned = (text or "").strip().rstrip("Z")
+    for form in _MOMENT_FORMS:
+        try:
+            return dt.datetime.strptime(cleaned, form).replace(tzinfo=dt.UTC)
+        except ValueError:
+            continue
+    return None
+
+
+def _succeeded(event: Element) -> bool:
+    """A refresh event counts unless it is marked as failed (Tableau writes none for a failure)."""
+    marks = (event.get(key) or "" for key in ("status", "result", "state"))
+    if any(mark.strip().lower() in _FAILED for mark in marks):
+        return False
+    return not any(event.get(key) for key in ("error", "error-message", "failure"))
+
+
+def extract_refreshed_at(extract: Element | None) -> str | None:
+    """When the extract was last refreshed, in ISO UTC, from the extract's own record.
+
+    That is the end (else the start) of the latest successful `<refresh-event>`; with no event, the
+    `update-time` of the extract's connection. A republish or a connection edit moves neither.
+    None when the record holds neither.
+    """
+    if extract is None:
+        return None
+    moments = [
+        _moment(event.get("timestamp-end") or event.get("timestamp-start"))
+        for event in extract.iter("refresh-event")
+        if _succeeded(event)
+    ]
+    found = [m for m in moments if m is not None]
+    if not found:
+        found = [
+            m for m in (_moment(c.get("update-time")) for c in extract.iter("connection")) if m
+        ]
+    return max(found).isoformat() if found else None
+
+
 def parse_source(root: Element) -> dict[str, Any]:
     """The data source's file as: kind, extract, root, relationships, visible columns, fields."""
     source = _datasources(root)[0]
@@ -178,6 +230,7 @@ def parse_source(root: Element) -> dict[str, Any]:
     return {
         "kind": kind,
         "has_extract": has_extract,
+        "refreshed_at": extract_refreshed_at(extract) if has_extract else None,
         "root": roots[0] if roots else None,
         "relationships": relationships,
         "visible_columns": visible,
