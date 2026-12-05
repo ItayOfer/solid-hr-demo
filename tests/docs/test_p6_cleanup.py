@@ -1,9 +1,7 @@
 """P6-T5 acceptance: the cleanup in place (docs/phases/P6.md, T5.1; ADR-018).
 
-Each check is its own test. The checks of what the cleanup changes are marked
-`xfail(strict=True)` until `docs/p6-cleanup` lands; the guards of what must stay already pass and
-are unmarked. Itay's quotes appear here only as (word count, SHA-256) pairs, never as text. No
-network.
+Each check is its own test: the checks of what the cleanup changed, and the guards of what must
+stay. Itay's quotes appear here only as (word count, SHA-256) pairs, never as text. No network.
 """
 
 from __future__ import annotations
@@ -18,7 +16,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-T5 = pytest.mark.xfail(strict=True, reason="P6-T5's cleanup PR removes this mark")
 
 # The 12 quotes of the private inventory's numbered "Quotes" section, normalised: lower case,
 # every character outside [a-z0-9] a space, spaces collapsed. Never the quotes themselves.
@@ -207,13 +204,11 @@ def test_quote_hashing_finds_a_fixture_phrase():
     assert quote_hits("the cat sat on a mat", fixture) == 0
 
 
-@T5
 def test_no_quote_of_itay():
     found = [p for p in text_files() if quote_hits(read(p), QUOTES)]
     assert found == []
 
 
-@T5
 def test_no_quote_shapes():
     found = [
         f"{p}:{n}" for p in text_files() for n, line in numbered(p) if QUOTE_SHAPES.search(line)
@@ -224,7 +219,6 @@ def test_no_quote_shapes():
 # --- approvals and dated attributions -----------------------------------------------------------
 
 
-@T5
 def test_no_recorded_approvals():
     found = []
     for path, lines in approval_scope().items():
@@ -234,7 +228,6 @@ def test_no_recorded_approvals():
     assert found == []
 
 
-@T5
 def test_no_dated_attributions():
     found = [
         p
@@ -252,7 +245,6 @@ def test_allow_list_is_current():
 # --- schedule and deadlines ---------------------------------------------------------------------
 
 
-@T5
 def test_no_schedule_in_prose():
     found = []
     for path in text_files():
@@ -264,7 +256,6 @@ def test_no_schedule_in_prose():
     assert found == []
 
 
-@T5
 def test_no_trial_in_decision_records():
     found = [
         p
@@ -274,7 +265,6 @@ def test_no_trial_in_decision_records():
     assert found == []
 
 
-@T5
 @pytest.mark.parametrize("path", ["docs/gates.md", "docs/phases/README.md"])
 def test_gates_and_phases_readme_have_no_schedule(path):
     text = read(path)
@@ -284,7 +274,6 @@ def test_gates_and_phases_readme_have_no_schedule(path):
         assert phrase not in text, phrase
 
 
-@T5
 def test_roadmap_png_removed():
     assert not (ROOT / "docs" / "phases" / "roadmap.png").exists()
 
@@ -298,7 +287,6 @@ def decision_records() -> list[Path]:
     )
 
 
-@T5
 def test_status_lines_are_accepted_with_a_date():
     assert [int(p.name[4:7]) for p in decision_records()] == list(range(1, 19))
     for path in decision_records():
@@ -307,14 +295,12 @@ def test_status_lines_are_accepted_with_a_date():
         assert "itay" not in lines[0].lower(), path.name
 
 
-@T5
 def test_edited_records_carry_the_note():
     for path in decision_records():
         if int(path.name[4:7]) <= 16:
             assert NOTE.search(path.read_text()), path.name
 
 
-@T5
 def test_adr001_renamed():
     assert (ROOT / "docs" / "decisions" / "ADR-001-scope.md").exists()
     assert not (ROOT / "docs" / "decisions" / "ADR-001-scope-three-tiers.md").exists()
@@ -323,7 +309,6 @@ def test_adr001_renamed():
 # --- the journal --------------------------------------------------------------------------------
 
 
-@T5
 def test_journal_format():
     text = read("docs/journal.md")
     assert not re.search(r"\b\d{1,2}:\d{2}\b", text), "a clock time"
@@ -342,7 +327,6 @@ def test_journal_format():
 # --- Solid, the needs list, G12, what T4 made untrue -------------------------------------------
 
 
-@T5
 @pytest.mark.parametrize("path", SOLID_PATHS)
 def test_no_solid(path):
     assert (ROOT / path).exists(), path
@@ -354,14 +338,12 @@ def test_no_solid_stays(path):
     assert not re.search(r"\bSolid\b", (ROOT / path).read_text()), path
 
 
-@T5
 def test_needs_list_is_gone():
     assert not (ROOT / "docs" / "process" / "needs-from-you.md").exists()
     found = [p for p in text_files() if LIVING.match(p) and "needs-from-you" in read(p)]
     assert found == []
 
 
-@T5
 def test_g12_holds_itays_last_steps():
     cards = sorted(str(p.relative_to(ROOT)) for p in (ROOT / ".claude" / "agents").glob("*.md"))
     for path in (*G12_FILES, *cards):
@@ -369,7 +351,6 @@ def test_g12_holds_itays_last_steps():
         assert any("G12" in line and "docs/gates.md" in line for line in lines), path
 
 
-@T5
 def test_what_t4_made_untrue_is_gone():
     paths = [*UNTRUE_PATHS, *(p for p in text_files() if p.startswith("tableau/guide/"))]
     found = [p for p in paths if UNTRUE.search(read(p))]

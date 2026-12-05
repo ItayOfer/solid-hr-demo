@@ -1,9 +1,10 @@
 # ADR-013 The semantic layer: format, builder, certification, compiler, server and guardrails
 
-- **Status:** Accepted (Itay, 2026-12-04, at the P3 go)
+- **Status:** Accepted, 2026-12-04
 - **Date:** 2026-12-04
 - **Decided by:** Itay
 - **Serves:** A3.1; groundwork for A3.2, A3.3 and D3 (gates G6 and G7)
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
@@ -12,9 +13,9 @@ ADR-004 chose our own semantic layer system: a builder drafts definitions from w
 ## Options
 
 1. **Format: dbt's MetricFlow semantic models.** A known standard, but it ties the layer to dbt's engine and its adapters, and our two-step weekly absence rates need workarounds.
-2. **Format: Snowflake semantic views with Cortex Analyst.** Native to Snowflake, but it hides the part Solid sells and ties the agent to one vendor (rejected in ADR-004).
+2. **Format: Snowflake semantic views with Cortex Analyst.** Native to Snowflake, but it hides the semantic layer, the part worth showing, and ties the agent to one vendor (rejected in ADR-004).
 3. **Format: our own small YAML, validated in code.** Covers exactly the metric kinds our glossary has, is easy to read and review, and can be exported to other formats later.
-4. **Drafting by an LLM.** Closer to what Solid sells, but the draft changes from run to run, and it needs an API key now.
+4. **Drafting by an LLM.** Closer to how commercial semantic layer products draft, but the draft changes from run to run, and it needs an API key now.
 5. **Drafting by fixed rules, with flags.** The same inputs always give the same draft, it needs no key, and whatever a rule can't decide is put in front of the human.
 
 ## Decision

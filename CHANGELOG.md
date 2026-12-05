@@ -25,7 +25,7 @@ This release's tree also carries P6's work merged so far (#136: P6's spec, ADR-0
 - docs: v0.5.0 follows v0.4.0 in the CHANGELOG (#121)
 - docs: record the v0.4.0 release; v0.5.0 ready to release (#124)
 
-`v0.5.0` follows `v0.4.0` and builds on it: P3 ran alongside P4 on the same `dev`, and its work is released in `v0.4.0` (Itay's order, 5 December).
+`v0.5.0` follows `v0.4.0` and builds on it: P3 ran alongside P4 on the same `dev`, and its work is released in `v0.4.0`, so the tags follow the version numbers.
 
 ## v0.4.0 semantic layer and MCP (2026-12-05)
 

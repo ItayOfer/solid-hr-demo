@@ -29,8 +29,8 @@ dashboards:
       - {item: missing_tile, x: 572, y: 156, w: 256, h: 84}
       - {item: budget_tile, x: 844, y: 156, w: 256, h: 84}
       - {item: absence_tile, x: 1116, y: 156, w: 256, h: 84}
-      # The main chart (60% of the row) and, beside it, the weekly absence chart (40%): Itay, 5
-      # December, a full chart instead of the in-tile sparkline.
+      # The main chart (60% of the row) and, beside it, the weekly absence chart (40%):
+      # a full chart instead of the in-tile sparkline.
       - {item: overtime_by_month_site, x: 28, y: 256, w: 800, h: 248}
       - {item: absence_sparkline, x: 844, y: 256, w: 528, h: 248}
       - {item: overtime_heatmap, x: 28, y: 520, w: 856, h: 238}

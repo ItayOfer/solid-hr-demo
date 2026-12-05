@@ -1,10 +1,11 @@
 # ADR-015 Tableau: the dashboards are built by script, from the spec
 
-- **Status:** Accepted (Itay's OK, 4 December 2026; result recorded in T3's PR)
+- **Status:** Accepted, 2026-12-04
 - **Date:** 2026-12-04
 - **Decided by:** Itay
 - **Serves:** A2.1, A2.2, A2.3
 - **Amends:** ADR-014's plan of a hand build, and the rule in `docs/phases/P4.md` and `AGENTS.md` that only Itay creates, changes or publishes anything in Tableau
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
@@ -20,7 +21,7 @@ What we found on 4 December:
 
 ## Options
 
-1. **Hand build, as planned.** Certain to be possible in the browser, apart from the gaps the guide flags. It costs Itay about five hours, on the busiest day.
+1. **Hand build, as planned.** Certain to be possible in the browser, apart from the gaps the guide flags. It costs Itay about five hours.
 2. **A generator in the repo.** A script writes the data source and workbook files from `workbook.yml` plus a layout file, validates them against Tableau's schema, and publishes them through the REST API. It's agent time, not Itay's, and the spec stays the single source. The risk: the file format is large, and a detail the schema accepts can still render wrongly, so every layer of checking below has to pass.
 3. **Tableau's Document API.** Official, but it only edits connections in existing files; it doesn't author worksheets or dashboards.
 4. **A third-party MCP server or package.** It would be faster to start, but it's unvetted code running against Itay's Tableau site and the Snowflake connection.
@@ -63,7 +64,7 @@ Each layer must pass before the next:
 
 ## Why
 
-- **Itay's time,** on the busiest day, for work whose every field is already specified.
+- **Itay's time,** for work whose every field is already specified.
 - **The spec becomes the build, not a description of it.** That is the same idea as the semantic layer, and it makes a good interview story.
 - **The safety net was already built for the hand route** (the 14 checks and the 51-view parity), and it applies unchanged.
 
@@ -82,7 +83,7 @@ Generate the data source's calculations into the published data source, and keep
 - **Evidence.**
   - Offline: the 5 acceptance tests and the build's own unit tests, including the guard and never-shown.
   - Live: `make tableau-check` gives 14 of 14, and `make tableau-parity` gives 51 of 51, on the published workbook.
-  - Screenshots compared with the previews Itay approved.
+  - Screenshots compared with the approved previews.
 - **Format version.** Tableau Cloud 2026.3.4 refuses a file that declares version 26.3 ("Version mismatch"). Both files declare format version 18.1, like every real Tableau file on the site, and the workbook is validated against the official 2026.3 XSD.
   - Tableau's validate-only Validate Workbook is information only: for 26.3 its schema doesn't compile, and for 18.1 it uses an older schema.
 - **Data-source causes.** Three causes cost four rounds of Itay's credential step, because every republish of the data source wipes the embedded credential. Each is fixed and now has a test:
@@ -96,13 +97,13 @@ Generate the data source's calculations into the published data source, and keep
   - plain axis titles, with no raw field labels.
 
   Tableau ignored a custom date format on the axes, so the axis ticks keep Tableau's default ("Nov 1, 22"). That is a known, cosmetic limit.
-- **Fine-tuning after Itay's first look at the site** (5 December), again with the workbook republished only:
+- **Fine-tuning after the owner's first look at the live site,** again with the workbook republished only:
   - **Canvas.** 1400 × 820 with real margins. Tableau had stretched the outer zone over the layout's margins, so everything came out about 4% wider than `layout.yml` said and touched the right edge. The root zone now carries the margins as its padding.
   - **Controls.** Each control's title sits above its value, and the months read "Jan 2023".
   - **Charts.**
-    - Weekly absence is a full chart beside the weekly overtime chart (Itay's choice over removing it: the in-tile sparkline was too small to read), so all five tiles are plain numbers. Its data, worksheet and parity check are unchanged; the sketch records the change.
+    - Weekly absence is a full chart beside the weekly overtime chart (chosen over removing it: the in-tile sparkline was too small to read), so all five tiles are plain numbers. Its data, worksheet and parity check are unchanged; the sketch records the change.
     - The risk matrix's rates are centred in their cells.
-    - **Titles name the metric** (Itay, 5 December): each chart title is the glossary metric's name, plus "by <dimension>" when the chart splits by it, so it holds under any filter ("Weekly overtime, North vs South" became "Average weekly overtime per hourly worker, by site"). Tile labels use the same names (the overtime tile drops "Average" to fit), axis ticks drop pointless decimals, and single-series marks are a neutral grey rather than a site's colour.
+    - **Titles name the metric:** each chart title is the glossary metric's name, plus "by <dimension>" when the chart splits by it, so it holds under any filter ("Weekly overtime, North vs South" became "Average weekly overtime per hourly worker, by site"). Tile labels use the same names (the overtime tile drops "Average" to fit), axis ticks drop pointless decimals, and single-series marks are a neutral grey rather than a site's colour.
     - Axis and legend titles are plain and short.
     - The department heatmap has month headers.
     - A line under the risk matrix and the managers chart says what their rows and columns are.

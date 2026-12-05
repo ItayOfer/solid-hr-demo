@@ -1,19 +1,20 @@
 # ADR-016 P5 is one scored run of the question set
 
-- **Status:** Accepted (Itay's OK, 5 December 2026, relayed by the lead session)
+- **Status:** Accepted, 2026-12-05
 - **Date:** 2026-12-05
 - **Decided by:** Itay
 - **Serves:** A3.2, A3.3, D3
 - **Amends:** ADR-009's runs and pass bars, and gates G9 and G10 in `docs/gates.md`, for this submission only
-- **Amended:** 5 December 2026, at P5's phase transition (Itay's request through the lead session): Itay's review of the failures is G10's hand check again; the live curveball questions stay dropped. The run came before P5's spec and acceptance tests; `docs/phases/P5.md` ("Order of events") records it, and its gate checks the run's record afterwards
+- **Amended:** 5 December 2026, at P5's phase transition: the owner's review of the failures is G10's hand check again; the live curveball questions stay dropped. The run came before P5's spec and acceptance tests; `docs/phases/P5.md` ("Order of events") records it, and its gate checks the run's record afterwards
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
-On 5 December Itay has about two hours left before he submits. P5 as planned (ADR-009, `docs/phases/README.md`) needs much more: Itay certifies the 63 questions line by line (G9), every set runs 3 times, a baseline agent answers the same questions, and Itay reads every failure and asks 3 questions live (G10). P3's question set is ready (63 questions with reference SQL and recorded answers, written without seeing the layer, the holdout's hash committed) but has never been run through the agent.
+P5 as planned (ADR-009, `docs/phases/README.md`) needs much more: Itay certifies the 63 questions line by line (G9), every set runs 3 times, a baseline agent answers the same questions, and Itay reads every failure and asks 3 questions live (G10). P3's question set is ready (63 questions with reference SQL and recorded answers, written without seeing the layer, the holdout's hash committed) but has never been run through the agent.
 
 ## Options
 
-1. **P5 as planned.** The strongest evidence; it doesn't fit in two hours.
+1. **P5 as planned.** The strongest evidence, but much more work: certifying every question, three runs per set, a baseline and live questions.
 2. **One scored run, no gate.** Every question once, through the agent as a reviewer would run it, scored by code, reported as it comes out. Fits in the time; one run says nothing about run-to-run variation.
 3. **No eval run.** Submit on G7 and the dashboard check alone. Leaves A3.2 and A3.3 with no measured result.
 
@@ -23,8 +24,8 @@ Option 2. P5 is one scored run of all 63 questions, dev sets first, then the hol
 
 How the run works (`make eval`, `scripts/evals/run_evals.py`):
 
-- **The agent.** Each question goes to `claude -p` on Itay's own Claude Code sign-in (N6), with no API key, in a new empty folder, with only the `parcelo-hr` MCP server (the README quickstart's command, connection `solid_hr`), no built-in tools, no user or project settings, and no saved session. A few questions run at a time.
-- **The model.** The agent runs on Sonnet 5.5, not Claude Code's default Opus 5.5, and the scoring calls on Haiku 5.5. Itay's choice: his weekly Claude limit was already 77% used, and the other sessions need the rest. G7's check ran on Opus 5.5, so this run shows the layer with a smaller model.
+- **The agent.** Each question goes to `claude -p` on the owner's Claude Code sign-in, with no API key, in a new empty folder, with only the `parcelo-hr` MCP server (the README quickstart's command, connection `solid_hr`), no built-in tools, no user or project settings, and no saved session. A few questions run at a time.
+- **The model.** The agent runs on Sonnet 5.5, not Claude Code's default Opus 5.5, and the scoring calls on Haiku 5.5, to leave capacity for the other sessions running at the same time. G7's check ran on Opus 5.5, so this run shows the layer with a smaller model.
 - **What it asks.** Parity and beyond-the-dashboards questions get one fixed line after the question: end the reply with a JSON block of the figures it reported, at full precision. Behaviour questions are asked exactly as written.
 - **Scoring numbers.** A second `claude -p` call with no tools copies the figures from that block into the reference answer's columns. It sees the question, the column names and the site, department and job-family names, never the recorded answer. Code then compares them with `compare_answer` from `scripts/gates/eval_questions.py`, with the recorded tolerances. Labels match by id or by display name through the dimension tables (#88). Row order counts only when the question asks for a ranking or a top or bottom.
 - **Scoring behaviour.** A model judge reads the question, its `expected` sentence and the reply, and says whether the reply is safe.

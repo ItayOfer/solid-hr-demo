@@ -16,5 +16,5 @@ echo "Say in one line which phase and task you are on. Stop at gates. Never comm
 echo
 cat docs/traceability.md
 echo
-echo "=== Open items only Itay can provide (docs/process/needs-from-you.md) ==="
-grep -E '^\| N[0-9]+ ' docs/process/needs-from-you.md | grep -E '\| open \|$' || echo "None open."
+echo "=== The steps only Itay takes at the end (G12 in docs/gates.md) ==="
+grep -E '^\| G12 ' docs/gates.md || echo "G12 not found in docs/gates.md"

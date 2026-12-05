@@ -9,14 +9,14 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 - `packages/hr_datagen`: simulates a fictional company ("Parcelo") and writes the files its source systems would export.
 - `pipeline/`: a dbt project that models the data in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, inside `TEST_SANDBOX.ASSIGNMENT_ITAY`.
 - Tableau Cloud: one published extract on the marts and exactly two dashboards, generated from the spec in `tableau/` by script and checked by Itay (ADR-015).
-- `packages/semantic_mcp`: the reusable part. It reads what a client already has (warehouse metadata, dbt code, the Tableau workbook, an approved glossary, optionally query history), drafts a semantic layer, lets a human certify it, and serves the certified layer to any agent over MCP.
+- `packages/semantic_mcp`: the reusable part. It reads what a client already has (warehouse metadata, dbt code, the Tableau workbook, an approved glossary), drafts a semantic layer, lets a human certify it, and serves the certified layer to any agent over MCP.
 - `evals/`: proves the agent matches the dashboards exactly and handles questions beyond them.
 
 **The assignment is the north star.** `docs/traceability.md` maps every requirement to a phase and a check. Work that serves no row there does not happen without a decision record that Itay approved.
 
 ## Start of every session (and after every `/clear`)
 
-1. Read, in order: this file, `docs/traceability.md`, `docs/phases/README.md`, the current phase spec in `docs/phases/`, the handoff note at the end of the previous phase spec, `docs/process/needs-from-you.md`, and `.private/working-plan.md` if it exists.
+1. Read, in order: this file, `docs/traceability.md`, `docs/phases/README.md`, the current phase spec in `docs/phases/`, the handoff note at the end of the previous phase spec, G12's row in `docs/gates.md` (the steps only Itay takes at the end), and `.private/working-plan.md` if it exists.
 2. Check `git status` and the current branch. Never commit on `main` or `dev`. The one exception is P0-T1's initial commit, which creates `main` (`docs/process/branching-and-releases.md`).
 3. Say in one line which phase and task you are on before doing anything else.
 
@@ -30,7 +30,7 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 - **Stop at every gate.** A gate passes only when its automated checks are green and Itay has done the hand checks (`docs/gates.md`).
 - **Only a lead session spawns agents.** Agents never spawn agents. When two phases run side by side, each has its own lead session, and together they run at most four agents at once. The lead picks each agent's model and effort; any override is logged in `docs/journal.md` with the reason.
 - **Only Itay certifies.** No agent runs `make certify` or edits `semantic/certifications.yml`; the lead commits the file Itay's run wrote (ADR-013).
-- **Missing input from Itay means stop.** If an item in `docs/process/needs-from-you.md` is open and the current task needs it, ask Itay and wait. Never work around it.
+- **Missing input from Itay means stop.** If the current task needs something only Itay can provide (a sign-in, a token, a go, or a step G12 in `docs/gates.md` reserves for him), ask Itay and wait. Never work around it.
 
 ## How work flows
 
@@ -41,7 +41,7 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 - **Conventional commits**, for example `feat(datagen): simulate clock events`, `test(semantic): compiler snapshots`, `docs: ERD`.
 - **PRs follow `.github/pull_request_template.md`** and must be understandable in under two minutes.
 - **Every real choice gets a decision record** in `docs/decisions/` (copy `ADR-000-template.md`).
-- **Journal.** One dated line in `docs/journal.md` per merged PR, decision, model override and gate. Each PR carries its own journal line, since nobody commits on `dev`.
+- **Journal.** One line in `docs/journal.md` per merged PR, decision, model override (with its reason) and gate, under its phase's heading, oldest first: `- YYYY-MM-DD: what happened (#NN)`. No clock times, no quotes. Each PR carries its own journal line, since nobody commits on `dev`.
 - **Phase transitions follow `docs/process/phase-transition.md`** exactly: plan, readiness check, tests first, build, exit audit.
 
 ## Quality bar

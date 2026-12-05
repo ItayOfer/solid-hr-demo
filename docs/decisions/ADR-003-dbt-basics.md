@@ -1,9 +1,10 @@
 # ADR-003 dbt for transformations, basics only
 
-- **Status:** Accepted
+- **Status:** Accepted, 2026-12-02
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A1.1, A1.2
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
@@ -21,7 +22,7 @@ dbt Core with the basics: sources, models (`stg_` views, `core_` and `mart_` tab
 
 ## Why
 
-It is the "T" of ELT and close to the ETL work Itay knows: each model is a SELECT, dbt runs them in dependency order and tests them. Its manifest is also an input to the semantic layer builder, like the transformation code Solid's product reads.
+It is the "T" of ELT and close to the ETL work Itay knows: each model is a SELECT, dbt runs them in dependency order and tests them. Its manifest is also an input to the semantic layer builder, since transformation code is part of what a client already has.
 
 ## At scale
 

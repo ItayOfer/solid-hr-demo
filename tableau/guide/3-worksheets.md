@@ -23,7 +23,7 @@ Help pages this part follows (help.tableau.com): "Use Context Filters", "Apply F
 
 **G. Exact date on a continuous axis.** Drag the date field onto **Columns**. The pill reads `YEAR(...)`. Open its drop-down and click **Exact Date**. Open the drop-down again and click **Continuous**. The pill turns green and reads the field's name.
 
-**H. Title.** A chart's title names its metric, and "by <dimension>" when the chart splits by it, so it stays true whatever the filters show (Itay, 5 December). Double-click the worksheet's title above the view (if no title shows, use the **Worksheet** menu, then **Show Title**). In the editor, replace `<Sheet Name>` with the title given, exactly. One look for every title (`tableau/layout.yml`, `look:`):
+**H. Title.** A chart's title names its metric, and "by <dimension>" when the chart splits by it, so it stays true whatever the filters show. Double-click the worksheet's title above the view (if no title shows, use the **Worksheet** menu, then **Show Title**). In the editor, replace `<Sheet Name>` with the title given, exactly. One look for every title (`tableau/layout.yml`, `look:`):
 - a chart's title: bold, size 11; if it doesn't fit on one line, let it wrap to a second line, never shorten it;
 - a subtitle, where one is given: press Enter after the title and type it on a second line, regular, size 9, grey (`#555555`);
 - a tile's title: regular, size 10, grey (`#555555`).
@@ -127,7 +127,7 @@ Each tile's **Filters** shelf ends up with exactly three filters: `site_id`, `de
 
 ### `absence_sparkline`
 
-The weekly absence trend, a full chart beside the main chart (Itay, 5 December: a full chart instead of the in-tile sparkline; the worksheet keeps its name).
+The weekly absence trend, a full chart beside the main chart (a full chart instead of the in-tile sparkline; the worksheet keeps its name).
 1. Move A: `absence_sparkline`. Move B: **Line**.
 2. Move G with `week_start_date` (under `MART_DIM_DATE`), then move L on that pill: `d MMMM yyyy`.
 3. Drag `Absence rate (weekly)` onto **Rows**. Move F: `percent_2`.

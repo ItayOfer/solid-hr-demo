@@ -1,10 +1,11 @@
 # ADR-002 The story: Parcelo's AI rollout and what it did to its people
 
-- **Status:** Accepted (numbers approved at G1, 2026-12-03: the story, its 21 planted facts and 10 benchmarked rates in `spec/scenario.yml`, and judging rates by their whole-history average at G5)
+- **Status:** Accepted, 2026-12-03 (numbers set at G1: the story, its 21 planted facts and 10 benchmarked rates in `spec/scenario.yml`, and judging rates by their whole-history average at G5)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** R1–R5, A1.2, A2.3, A3.2, A3.3
 - **Name check:** 2026-12-03, a web search found no well-known company called Parcelo; only small companies with similar names (Parcello, Parcelio, Parcelow). The name stays.
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
@@ -27,7 +28,7 @@ The rollouts and the clock replacement are rows in a company-events table, so da
 
 ## Why
 
-One minute to tell, every data area involved, and an AI-adoption angle that connects naturally to Solid's world. Every planted fact becomes a check in the truth file.
+One minute to tell, every data area involved, and an AI-adoption angle that connects naturally to AI-driven analytics. Every planted fact becomes a check in the truth file.
 
 ## At scale
 
