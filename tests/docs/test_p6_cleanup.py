@@ -111,7 +111,7 @@ G12_FILES = (
     ".github/ISSUE_TEMPLATE/task.md",
     "scripts/hooks/session-context.sh",
 )
-QUICKSTART_SHA = "62287c3af84e7dd372488d2f43fb0a19d62a14dc896161e5b6113aafc68919ee"
+QUICKSTART_SHA = "11bdc54d88f1f52d7c5ab6f9290ae7a0ae7756c414f35b6c2046cce91b27384e"
 
 
 def normalise(text: str) -> str:
