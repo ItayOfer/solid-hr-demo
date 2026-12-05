@@ -345,16 +345,21 @@ def parse(
     `source` (name, kind, has_extract and `content_url` of the published data source; its refresh
     time comes from the extract's own record in the downloaded XML, not from the site. When
     `content_url` is given, the workbook's `sqlproxy` connection must name it; without it that is
-    not checked), `book` (name),
+    not checked. With no `source` at all, nothing counts as the published data source), `book`
+    (name),
     `views` (names) and `built_at` (the marts' latest build, UTC ISO). The XML is the downloaded
     data source and workbook, without their extract. A part that is missing from the site (no
     workbook, or no data source) parses as empty, so that its checks fail with a clear detail.
     """
     source = xmlmodel.parse_source(source_xml) if source_xml is not None else {}
     fields = source.get("fields", {})
-    record = records.get("source") or {}
+    record = records.get("source")
+    # no data source on the site: an empty content URL, which no `sqlproxy` names, so check 3
+    # fails rather than skipping; fake records with a source but no content URL: not checked
+    published = record.get("content_url") if record is not None else ""
+    record = record or {}
     book = (
-        xmlmodel.parse_workbook(book_xml, fields, record.get("content_url"))
+        xmlmodel.parse_workbook(book_xml, fields, published)
         if book_xml is not None
         else {
             "data_sources": [],

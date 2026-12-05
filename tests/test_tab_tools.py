@@ -627,6 +627,9 @@ def test_the_content_url_in_the_records_reaches_the_workbook_parse() -> None:
     assert check.parse(records, source_xml, book_xml)["workbook"]["data_sources"] == [
         "Parcelo HR marts"
     ]
+    del records["source"]  # no data source on the site: nothing is the published one
+    model = check.parse(records, source_xml, book_xml)
+    assert model["workbook"]["data_sources"][0].startswith("Parcelo HR marts (sqlproxy to ")
 
 
 def test_a_link_without_the_s0_marker_is_read_by_its_values() -> None:

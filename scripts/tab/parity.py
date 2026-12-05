@@ -2,9 +2,10 @@
 parity").
 
 `read_view` reads a view's CSV into rows, `compare` matches them with the reference's rows, and
-`export` writes the CSV that `make tableau-parity` commits. `main` runs the 17 checks in three
-states: it reads each view through Tableau's REST API (read-only) and runs the rendered SQL on
-Snowflake. Nothing here prints a server address, a site or a token name.
+`export` writes the CSV that `make tableau-parity` leaves in the git-ignored
+`tableau/parity/export/`, for a local look. `main` runs the 17 checks in three states: it reads
+each view through Tableau's REST API (read-only) and runs the rendered SQL on Snowflake. Nothing
+here prints a server address, a site or a token name.
 """
 
 from __future__ import annotations
@@ -230,7 +231,7 @@ def _cell(column: str, value: Any, unit: str) -> str:
 
 
 def export(view_rows: Rows, check: dict[str, Any]) -> str:
-    """The view's rows as the committed CSV: the check's columns as header, sorted by dimension."""
+    """The view's rows as the exported CSV: the check's columns as header, sorted by dimension."""
     dims = [c for c in check["columns"] if c != "value"]
     ordered = sorted(view_rows, key=lambda row: _sort_key(_key(row, dims)))
     out = io.StringIO()

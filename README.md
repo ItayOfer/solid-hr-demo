@@ -99,7 +99,7 @@ See `docs/architecture.md` for the full picture and `docs/traceability.md` for h
 | `spec/` | Table definitions and the scenario, the single source for both |
 | `semantic/` | The certified semantic layer for this demo |
 | `evals/` | Question sets, the harness, dated reports |
-| `tableau/` | Sketches, calculated fields, parity exports, screenshots |
+| `tableau/` | Sketches, calculated fields, parity checks, screenshots |
 | `deliverables/` | Summary document, ERD, agent guide |
 | `docs/` | Architecture, traceability, phases, gates, decisions, process, agent roles |
 
