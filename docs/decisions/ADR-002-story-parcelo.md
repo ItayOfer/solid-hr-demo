@@ -28,7 +28,7 @@ The rollouts and the clock replacement are rows in a company-events table, so da
 
 ## Why
 
-One minute to tell, every data area involved, and an AI-adoption angle that connects naturally to Solid's world. Every planted fact becomes a check in the truth file.
+One minute to tell, every data area involved, and an AI-adoption angle that connects naturally to AI-driven analytics. Every planted fact becomes a check in the truth file.
 
 ## At scale
 
