@@ -1,6 +1,6 @@
 ---
 name: tableau-guide
-description: Prepares everything Itay needs to build the two Tableau dashboards: sketches, click-by-click guide, calculated fields from the glossary, parity export (phases P1 and P4).
+description: Designs and builds the two Tableau dashboards from the spec: sketches, workbook spec and guide, calculated fields from the glossary, the build by script (ADR-015), checks and parity (phases P1 and P4).
 model: sonnet
 effort: high
 disallowedTools: Agent
