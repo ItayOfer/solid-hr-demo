@@ -45,7 +45,7 @@ def frontmatter(card: Path) -> dict[str, str]:
 
 
 def cells(row: str) -> list[str]:
-    return [cell.strip() for cell in row.strip().strip("|").split("|")]
+    return [cell.strip().strip("`") for cell in row.strip().strip("|").split("|")]
 
 
 def tracked() -> set[str]:
@@ -63,7 +63,7 @@ def test_page_has_its_sections():
 def test_every_agent_is_listed_with_its_model_and_effort():
     header, *rows = [cells(line) for line in section("Agents").splitlines() if line.startswith("|")]
     name, model, effort = (header.index(c) for c in ("Agent", "Model", "Effort"))
-    by_name = {row[name].strip("`"): row for row in rows}
+    by_name = {row[name]: row for row in rows}
     for card in sorted((ROOT / ".claude" / "agents").glob("*.md")):
         meta = frontmatter(card)
         row = by_name.get(meta["name"])

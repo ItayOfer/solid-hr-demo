@@ -40,11 +40,10 @@ N_QUOTES = 12
 
 # Left out of every check here. Kept as written (ADR-018): the gate reports and evidence, the gate
 # scripts, the generated ERD and semantic layer, P6's spec, ADR-017 and 018, and these two tests.
-# Not prose: `uv.lock` (written by uv) and `tableau/xsd/` (Tableau's own schema, vendored).
 EXCLUDED = re.compile(
     r"^(docs/phases/P\d-gate\.md|docs/phases/P2-qa/|scripts/gates/gate_p\d\.py|docs/erd\.md"
     r"|semantic/|docs/phases/P6\.md|docs/decisions/ADR-01[78]-|tests/docs/test_p6_cleanup\.py"
-    r"|tests/docs/test_p6_built\.py|uv\.lock|tableau/xsd/)"
+    r"|tests/docs/test_p6_built\.py)"
 )
 REPORT_SUMMARY = re.compile(r"<!-- summary:.*?-->(.*?)<!-- /summary -->", re.S)
 LIVING = re.compile(
@@ -92,6 +91,7 @@ ALLOWED = {
 }
 METHOD = re.compile(r"^- \*\*Method:\*\* (token|OAuth|key pair|own connector)", re.M)
 STATUS = re.compile(r"^- \*\*Status:\*\* Accepted, \d{4}-\d{2}-\d{2}", re.M)
+LIST_LINE = re.compile(r"^\s*([-*+]|\d+\.)\s")
 NOTE = re.compile(r"^(- \*\*Note:\*\* )?Edited for submission under ADR-018", re.M)
 UNTRUE = re.compile(r"stay published|published as views|\b19 views\b", re.I)
 UNTRUE_PATHS = (
@@ -332,7 +332,7 @@ def test_journal_format():
     for section in re.split(r"^## .*$", text, flags=re.M):  # the text before P0 too
         dates = []
         for line in section.splitlines():
-            if line.startswith("- "):
+            if LIST_LINE.match(line):  # any list line, nested or not, must be a dated entry
                 m = re.match(r"- (\d{4}-\d{2}-\d{2}): ", line)
                 assert m, line[:40]
                 dates.append(date.fromisoformat(m[1]))
