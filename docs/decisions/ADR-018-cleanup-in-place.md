@@ -1,6 +1,6 @@
 # ADR-018 Clean the repository in place before submission
 
-- **Status:** Proposed. Accepted or not at the go of P6-T5's amendment (P5 closed on 5 December 2026).
+- **Status:** Accepted, 2026-12-05
 - **Date:** 2026-12-05
 - **Decided by:** Itay
 - **Serves:** the submission as a whole (D1 to D3 are read alongside it)
