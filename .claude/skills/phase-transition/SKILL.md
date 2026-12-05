@@ -10,7 +10,7 @@ Follow `docs/process/phase-transition.md`. Argument: `$ARGUMENTS`.
 ## start P<N>
 
 1. Confirm the session is fresh (Itay ran `/clear`) and you are in plan mode.
-2. Read: `AGENTS.md`, `docs/traceability.md`, `.private/assignment.md`, `docs/phases/README.md`, the previous phase spec and its handoff note, `docs/gates.md`, `docs/process/needs-from-you.md`, `.private/working-plan.md`.
+2. Read: `AGENTS.md`, `docs/traceability.md`, `.private/assignment.md`, `docs/phases/README.md`, the previous phase spec and its handoff note, `docs/gates.md` (G12's row lists the steps only Itay takes at the end), `.private/working-plan.md`.
 3. Write or update `docs/phases/P<N>.md` in the structure of `P0.md`. Every task: owner agent, model, effort, paths, acceptance criteria as commands with expected results. List the gate's hand checks for Itay.
 4. Spawn the **phase-auditor** for the readiness check. Fix every gap it lists and re-run it until it answers READY.
 5. Show Itay the spec summary: tasks, gates, needs from him, anything you are unsure of. Wait for his go.

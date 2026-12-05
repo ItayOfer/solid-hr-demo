@@ -18,7 +18,7 @@ labels: []
 
 ## Needs from Itay
 
-<!-- None, or the N-number from docs/process/needs-from-you.md -->
+<!-- None, or what only Itay can provide: a sign-in, a token, a go. G12 in docs/gates.md lists his last steps. -->
 
 ## Out of scope
 
