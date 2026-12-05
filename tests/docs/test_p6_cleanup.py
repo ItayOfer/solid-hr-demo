@@ -9,6 +9,7 @@ network.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import subprocess
 from datetime import date
@@ -37,7 +38,9 @@ QUOTES = {
 }
 N_QUOTES = 12
 
-# Kept as written (ADR-018): left out of every check here.
+# Left out of every check here. Kept as written (ADR-018): the gate reports and evidence, the gate
+# scripts, the generated ERD and semantic layer, P6's spec, ADR-017 and 018, and these two tests.
+# Not prose: `uv.lock` (written by uv) and `tableau/xsd/` (Tableau's own schema, vendored).
 EXCLUDED = re.compile(
     r"^(docs/phases/P\d-gate\.md|docs/phases/P2-qa/|scripts/gates/gate_p\d\.py|docs/erd\.md"
     r"|semantic/|docs/phases/P6\.md|docs/decisions/ADR-01[78]-|tests/docs/test_p6_cleanup\.py"
@@ -74,13 +77,22 @@ SCHEDULE = [
     re.compile(rf"\b{WEEKDAY}\b,? (morning|afternoon|evening|night|noon)\b", re.I),
     re.compile(rf"\b{WEEKDAY}\b,? \d{{1,2}} December\b", re.I),
 ]
-# (path, exact match, lower case) → reason. A stale entry fails `test_allow_list_is_current`.
+# (path, a phrase unique to one rule, lower case) → reason. A hit is allowed only inside its
+# phrase. A phrase that is no longer in its file fails `test_allow_list_is_current`.
 ALLOWED = {
-    ("docs/decisions/ADR-008-delivery-process.md", "itay's ok"): "ADR-008's rules on who "
-    "approves a merge and the initial commit name the role, not a recorded approval",
+    ("docs/decisions/ADR-008-delivery-process.md", "the reviewer agent and itay's ok"): (
+        "ADR-008's merge rule names who approves a merge; it is a rule, not a recorded approval"
+    ),
+    (
+        "docs/decisions/ADR-008-delivery-process.md",
+        "once, after itay's ok, before the pre-commit",
+    ): (
+        "ADR-008's initial-commit rule names who approves it; it is a rule, not a recorded approval"
+    ),
 }
+METHOD = re.compile(r"^- \*\*Method:\*\* (token|OAuth|key pair|own connector)", re.M)
 STATUS = re.compile(r"^- \*\*Status:\*\* Accepted, \d{4}-\d{2}-\d{2}", re.M)
-NOTE = "Edited for submission under ADR-018"
+NOTE = re.compile(r"^(- \*\*Note:\*\* )?Edited for submission under ADR-018", re.M)
 UNTRUE = re.compile(r"stay published|published as views|\b19 views\b", re.I)
 UNTRUE_PATHS = (
     "docs/decisions/ADR-014-tableau-data-model.md",
@@ -125,22 +137,38 @@ def text_files() -> list[str]:
     return [p for p in out.split() if not EXCLUDED.match(p) and (ROOT / p).exists()]
 
 
-def read(path: str) -> str:
+def lines_in(text: str, spans: list[tuple[int, int]]) -> list[tuple[int, str]]:
+    """The lines of each (start, end) span of `text`, numbered as in the file."""
+    out = []
+    for start, end in spans:
+        first = text.count("\n", 0, start) + 1
+        out += [(first + i, line) for i, line in enumerate(text[start:end].split("\n"))]
+    return out
+
+
+def numbered(path: str) -> list[tuple[int, str]]:
+    """The lines the checks read, with their line numbers in the file."""
     text = (ROOT / path).read_text(errors="replace")
     if path.startswith("evals/reports/"):  # only the hand-written summary is checked
-        return "\n".join(REPORT_SUMMARY.findall(text))
-    return text
+        spans = [m.span(1) for m in REPORT_SUMMARY.finditer(text)]
+        assert spans, f"{path}: the summary markers are missing"
+        return lines_in(text, spans)
+    return lines_in(text, [(0, len(text))])
 
 
-def spec_parts(path: str) -> str:
+def read(path: str) -> str:
+    return "\n".join(line for _, line in numbered(path))
+
+
+def spec_parts(path: str) -> list[tuple[int, str]]:
     """A phase spec's header rows (before the first `## `) and its "Handoff note" section."""
-    text = read(path)
-    head = text.split("\n## ", 1)[0]
-    handoff = text.split("\n## Handoff note", 1)[1] if "\n## Handoff note" in text else ""
-    return head + "\n" + handoff
+    text = (ROOT / path).read_text()
+    head_end, handoff = text.find("\n## "), text.find("\n## Handoff note")
+    assert head_end != -1 and handoff != -1, f"{path}: no sections, or no Handoff note"
+    return lines_in(text, [(0, head_end), (handoff + 1, len(text))])
 
 
-def approval_scope() -> dict[str, str]:
+def approval_scope() -> dict[str, list[tuple[int, str]]]:
     scope = {}
     for path in text_files():
         if path.startswith("docs/decisions/ADR-") or path in (
@@ -149,16 +177,20 @@ def approval_scope() -> dict[str, str]:
             "README.md",
             "docs/phases/README.md",
         ):
-            scope[path] = read(path)
+            scope[path] = numbered(path)
         elif path.startswith("deliverables/") or OTHER_TEXT.match(path):
-            scope[path] = read(path)
+            scope[path] = numbered(path)
         elif re.fullmatch(r"docs/phases/P[0-5]\.md", path):
             scope[path] = spec_parts(path)
     return scope
 
 
-def unallowed(path: str, found: str) -> bool:
-    return (path, found.lower()) not in ALLOWED
+def without_allowed(path: str, line: str) -> str:
+    """The line with its allowed phrases blanked, so a hit counts only outside them."""
+    for allowed_path, phrase in ALLOWED:
+        if allowed_path == path:
+            line = re.sub(re.escape(phrase), " ", line, flags=re.I)
+    return line
 
 
 # --- the quotes ---------------------------------------------------------------------------------
@@ -184,10 +216,7 @@ def test_no_quote_of_itay():
 @T5
 def test_no_quote_shapes():
     found = [
-        f"{p}:{n}"
-        for p in text_files()
-        for n, line in enumerate(read(p).splitlines(), 1)
-        if QUOTE_SHAPES.search(line)
+        f"{p}:{n}" for p in text_files() for n, line in numbered(p) if QUOTE_SHAPES.search(line)
     ]
     assert found == []
 
@@ -198,25 +227,26 @@ def test_no_quote_shapes():
 @T5
 def test_no_recorded_approvals():
     found = []
-    for path, text in approval_scope().items():
-        for n, line in enumerate(text.splitlines(), 1):
-            for pattern in APPROVALS:
-                for m in pattern.finditer(line):
-                    if unallowed(path, m[0]):
-                        found.append(f"{path}:{n}")
+    for path, lines in approval_scope().items():
+        for n, line in lines:
+            if any(p.search(without_allowed(path, line)) for p in APPROVALS):
+                found.append(f"{path}:{n}")
     assert found == []
 
 
 @T5
 def test_no_dated_attributions():
-    found = [p for p, text in approval_scope().items() if DATED.search(normalise(text))]
+    found = [
+        p
+        for p, lines in approval_scope().items()
+        if DATED.search(normalise("\n".join(line for _, line in lines)))
+    ]
     assert found == []
 
 
 def test_allow_list_is_current():
-    for path, match in ALLOWED:
-        text = read(path).lower()
-        assert match in text, f"stale allow-list entry: {path}"
+    for path, phrase in ALLOWED:
+        assert phrase in " ".join(read(path).lower().split()), f"stale allow-list entry: {phrase}"
 
 
 # --- schedule and deadlines ---------------------------------------------------------------------
@@ -228,7 +258,7 @@ def test_no_schedule_in_prose():
     for path in text_files():
         if not path.endswith((".md", ".yml")):
             continue
-        for n, line in enumerate(read(path).splitlines(), 1):
+        for n, line in numbered(path):
             if any(p.search(line) for p in SCHEDULE):
                 found.append(f"{path}:{n}")
     assert found == []
@@ -270,6 +300,7 @@ def decision_records() -> list[Path]:
 
 @T5
 def test_status_lines_are_accepted_with_a_date():
+    assert [int(p.name[4:7]) for p in decision_records()] == list(range(1, 19))
     for path in decision_records():
         lines = [line for line in path.read_text().splitlines() if line.startswith("- **Status:**")]
         assert lines and STATUS.match(lines[0]), path.name
@@ -280,7 +311,7 @@ def test_status_lines_are_accepted_with_a_date():
 def test_edited_records_carry_the_note():
     for path in decision_records():
         if int(path.name[4:7]) <= 16:
-            assert NOTE in path.read_text(), path.name
+            assert NOTE.search(path.read_text()), path.name
 
 
 @T5
@@ -296,9 +327,9 @@ def test_adr001_renamed():
 def test_journal_format():
     text = read("docs/journal.md")
     assert not re.search(r"\b\d{1,2}:\d{2}\b", text), "a clock time"
-    headings = re.findall(r"^## (P\d)\b", text, re.M)
-    assert headings == [f"P{i}" for i in range(7)], headings
-    for section in re.split(r"^## P\d.*$", text, flags=re.M)[1:]:
+    headings = re.findall(r"^## (.*)$", text, re.M)
+    assert [h.split(" ", 1)[0] for h in headings] == [f"P{i}" for i in range(7)], headings
+    for section in re.split(r"^## .*$", text, flags=re.M):  # the text before P0 too
         dates = []
         for line in section.splitlines():
             if line.startswith("- "):
@@ -364,12 +395,17 @@ def test_quickstart_block_unchanged():
 
 
 def test_session_hook_keeps_what_ci_reads():
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}  # this tree only
     out = subprocess.run(
-        ["bash", "scripts/hooks/session-context.sh"], cwd=ROOT, capture_output=True, text=True
+        ["bash", "scripts/hooks/session-context.sh"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
     ).stdout
     assert "Traceability" in out and "Current phase" in out
 
 
 def test_what_past_gates_read_stays():
     assert "whole-history average" in read("docs/gates.md")
-    assert "**Method:**" in read("docs/decisions/ADR-005-tableau-sign-in-order.md")
+    assert len(METHOD.findall(read("docs/decisions/ADR-005-tableau-sign-in-order.md"))) == 1

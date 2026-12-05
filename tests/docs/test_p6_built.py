@@ -44,6 +44,10 @@ def frontmatter(card: Path) -> dict[str, str]:
     )
 
 
+def cells(row: str) -> list[str]:
+    return [cell.strip() for cell in row.strip().strip("|").split("|")]
+
+
 def tracked() -> set[str]:
     out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True)
     return set(out.stdout.split())
@@ -57,13 +61,15 @@ def test_page_has_its_sections():
 
 @T5
 def test_every_agent_is_listed_with_its_model_and_effort():
-    rows = [line for line in section("Agents").splitlines() if line.startswith("|")]
+    header, *rows = [cells(line) for line in section("Agents").splitlines() if line.startswith("|")]
+    name, model, effort = (header.index(c) for c in ("Agent", "Model", "Effort"))
+    by_name = {row[name].strip("`"): row for row in rows}
     for card in sorted((ROOT / ".claude" / "agents").glob("*.md")):
         meta = frontmatter(card)
-        row = next((r for r in rows if f"`{meta['name']}`" in r or f" {meta['name']} " in r), None)
+        row = by_name.get(meta["name"])
         assert row, meta["name"]
-        assert MODELS[meta["model"]] in row, meta["name"]
-        assert meta["effort"] in row, meta["name"]
+        assert row[model] == MODELS[meta["model"]], meta["name"]
+        assert row[effort] == meta["effort"], meta["name"]
 
 
 @T5
@@ -82,11 +88,12 @@ def test_key_decisions_name_existing_records():
         assert list((ROOT / "docs" / "decisions").glob(f"{record}-*.md")), record
 
 
-@T5
-@pytest.mark.parametrize("path", [PAGE, ARCHITECTURE], ids=["page", "architecture"])
+@pytest.mark.parametrize(
+    "path", [pytest.param(PAGE, marks=T5, id="page"), pytest.param(ARCHITECTURE, id="architecture")]
+)
 def test_relative_links_resolve(path):
     files = tracked()
-    assert PAGE.exists(), "the page doesn't exist yet"
+    assert path.exists(), f"{path.name} doesn't exist yet"
     for target in LINK.findall(path.read_text()):
         if target.startswith(("http://", "https://", "#", "mailto:")):
             continue
@@ -96,7 +103,7 @@ def test_relative_links_resolve(path):
 
 @T5
 def test_readme_links_the_page():
-    assert "docs/how-it-was-built.md" in (ROOT / "README.md").read_text()
+    assert "](docs/how-it-was-built.md)" in (ROOT / "README.md").read_text()
 
 
 @T5
