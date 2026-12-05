@@ -9,6 +9,7 @@ Two dashboards, one question each. Format: `spec/README.md`. Checked by `tests/s
 | `palette.yml` | One colour per site, used on every chart in both dashboards |
 
 - Every tile and chart uses a metric id from `spec/glossary.yml`. Nothing else.
+- The G4 wireframes (`tableau/sketches/*.svg`) show the design as approved at G4; the current look is `tableau/layout/*.svg`, drawn from `tableau/layout.yml`.
 - The wireframes show layout only; the YAML carries the metrics, dimensions, filters and click actions. Numbered badges on a wireframe mark the click actions, in the order the YAML lists them.
 - The lines, bars and shades are made up to show where the story should appear.
 - Headcount is a tile on the retention dashboard; department budget used is a tile on the attendance dashboard.
