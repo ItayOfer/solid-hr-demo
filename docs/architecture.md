@@ -1,8 +1,13 @@
 # Architecture
 
-![Architecture: the spec, the warehouse and Tableau feed one certified semantic layer, which an MCP server serves to an agent](architecture.png)
+![System design: what the data team builds once (the data platform, the dashboards and the certified semantic layer) and what happens at every question (the person, their MCP client, the MCP server and the marts)](architecture.png)
 
-A fictional company, Parcelo, is generated from a spec and modelled in Snowflake in four layers. Tableau publishes one extract and two dashboards on the marts. A builder reads what a client already has (the warehouse's metadata, the dbt code, the Tableau workbook and an approved glossary) and drafts a semantic layer. A person certifies it. An MCP server serves only the certified layer to any agent, and checks run across the whole chain.
+The picture has two lanes.
+
+- **Build, once, by the data team.** A fictional company, Parcelo, is generated from a spec and modelled in Snowflake in four layers. Tableau publishes one extract and two dashboards on the marts. A builder reads what a client already has (the warehouse's metadata, the dbt code, the Tableau workbook and an approved glossary) and drafts a semantic layer. The data owner reviews it and certifies each metric, before anyone asks a question.
+- **Ask, at every question, by any user.** A person asks their MCP client in plain English. The MCP server on their machine answers from the certified layer only: it compiles the SQL, checks it, runs one read-only SELECT on the marts with the person's own Snowflake sign-in, and returns the number with the SQL that ran. The person asking never certifies anything.
+
+Checks run across both lanes.
 
 Each section below names the component's entities, its decision record and its check. `spec/` and `semantic/hr.semantic.yml` are the source of truth. This page explains them.
 
@@ -70,7 +75,7 @@ Every table and column carries a Snowflake comment generated from the spec. That
 - *Introspect:* `make semantic-inputs` writes clean snapshots to `semantic/inputs/`, with no values of private columns.
 - *Draft:* `make semantic-build` proposes metrics, dimensions, join paths and grains by fixed rules, with no language model. A flag marks every doubt, such as a dimension outside a metric's glossary grain.
 - *Corrections:* a person settles each flag in `semantic/corrections.yml`.
-- *Certify:* a person marks each metric certified in their own terminal with `make certify`, which writes a hash per metric. An uncertified metric is never served.
+- *Certify:* the data owner marks each metric certified, once, in their own terminal with `make certify`, which writes a hash per metric. An uncertified metric is never served, and neither is one whose definition changed after it was certified.
 - *Output:* `semantic/hr.semantic.yml`, the certified layer, with 31 metrics.
 
 Tableau feeds the layer, not the other way round: the assignment calls the extract the single source of truth, and the builder reads the workbook as one more input.
@@ -97,7 +102,7 @@ Tableau feeds the layer, not the other way round: the assignment calls the extra
 
 **Code:** the README quickstart. **Decision:** [ADR-006](decisions/ADR-006-reviewers-run-the-agent.md).
 
-The client is Claude Code or Claude Desktop, with the server added by one line. A reviewer installs it from a clone and asks questions in plain English. The agent lists the certified metrics, describes the one that fits and queries it, and falls back to ad hoc SQL only when no metric fits.
+The client is Claude Code or Claude Desktop, with the server added by one line; any other MCP client can start the same server (the README's "Other MCP clients"). A reviewer installs it from a clone and asks questions in plain English. The agent lists the certified metrics, describes the one that fits and queries it, and falls back to ad hoc SQL only when no metric fits.
 
 **Check:** `make fresh-clone` clones the repository, follows the quickstart and gets an answer from Snowflake.
 

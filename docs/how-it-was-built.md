@@ -4,39 +4,15 @@ This repository was built in phases by one lead session and a small team of AI a
 
 ## The lifecycle
 
-![The lifecycle: seven phases, thirteen gates, one release per phase](process.png)
+![The lifecycle: the road of seven phases with their gates and releases, the eight steps of every phase, and the loop of every task](process.png)
 
-Work ran in seven phases. Each phase ends at one or more gates and a tagged release.
+Read the picture from the top:
 
-| Phase | Gates | Release |
-| --- | --- | --- |
-| P0 Setup | G0 | `v0.1.0` |
-| P1 Design | G1 to G4 | `v0.2.0` |
-| P2 Data | G5 | `v0.3.0` |
-| P3 Semantic layer and agent | G6, G7 | `v0.4.0` |
-| P4 Dashboards | G8 | `v0.5.0` |
-| P5 Evals | G9, G10 | `v0.6.0` |
-| P6 Deliver | G11 | `v1.0.0` |
+- **The road:** seven phases, each ending at a gate and a tagged release; P3 and P4 ran side by side. G12, sharing the repository, is left to the owner. The gates are defined in [gates.md](gates.md).
+- **Every phase:** the same eight steps, from the spec to the release.
+- **Every task:** one loop, from an issue to a merge. Each issue names the requirement it serves ([traceability](traceability.md)), and each pull request carries its line in the [journal](journal.md).
 
-G12 comes after G11: the repository is shared and the invitations are sent, by a person. The gates are defined in [gates.md](gates.md).
-
-**Every task follows one loop.**
-
-1. An issue states the task, its acceptance criteria and the requirement it serves ([traceability](traceability.md)).
-2. A branch is cut from `dev`. The phase's acceptance tests are already there: its first pull request committed them, failing.
-3. A builder agent writes the code in its own worktree.
-4. A pull request opens, and CI runs everything that needs no credentials.
-5. The reviewer agent checks the diff against the issue and the rules, without the builder's reasoning. Its findings are fixed on the same branch.
-6. The owner reads the pull request and gives the OK.
-7. The pull request is squash-merged into `dev`. It carries its own line in the [journal](journal.md).
-
-**A person decides at five kinds of checkpoint.**
-
-- The go on each phase's spec, after the phase-auditor's readiness checks.
-- Hand checks at each gate, on top of the automated ones.
-- The OK on every pull request, after the reviewer agent.
-- Certification of the semantic layer. Only a person runs `make certify`.
-- An end-to-end review before anything is shared.
+The colours say who does each step. **A person decides at five points:** the go on each spec, the hand checks at each gate, the OK on every pull request, certifying the semantic layer (only a person runs `make certify`), and an end-to-end review before anything is shared.
 
 **Each phase has a spec and a handoff note** at its end, which the next phase starts from:
 [P0](phases/P0.md#handoff-note), [P1](phases/P1.md#handoff-note), [P2](phases/P2.md#handoff-note), [P3](phases/P3.md#handoff-note), [P4](phases/P4.md#handoff-note), [P5](phases/P5.md#handoff-note), [P6](phases/P6.md#handoff-note).
