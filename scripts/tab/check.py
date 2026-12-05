@@ -428,7 +428,9 @@ def fetch(server: Any, spec: dict[str, Any], folder: Path) -> dict[str, Any]:
             "name": source.name,
             "kind": source.datasource_type,
             "has_extract": source.has_extracts,
-            "content_url": source.content_url,
+            # never None here, so the `sqlproxy` check always runs on the site's records; an
+            # empty one (the site gave none) fails check 3 rather than skipping it
+            "content_url": source.content_url or "",
         }
     if book is not None:
         target = str(folder / "book")

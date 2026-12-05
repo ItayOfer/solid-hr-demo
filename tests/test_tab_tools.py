@@ -604,6 +604,17 @@ def test_a_sqlproxy_to_another_data_source_is_not_the_published_one() -> None:
     ok, detail = check._check_data_source(model_of(other), spec, {}, {})
     assert not ok
     assert "sqlproxy to" in detail
+    # an empty content URL (the site gave none) matches nothing, so the check fails, not skips
+    assert not check._check_data_source(
+        model_of(xmlmodel.parse_workbook(root, fields, "")), spec, {}, {}
+    )[0]
+    # a sqlproxy that names no data source is not the published one when one is given
+    for connection in root.iter("connection"):
+        if connection.get("class") == "sqlproxy":
+            connection.set("dbname", "")
+    for published in ("", dbname):
+        nameless = xmlmodel.parse_workbook(root, fields, published)
+        assert nameless["data_sources"] == ["Parcelo HR marts (sqlproxy to no data source)"]
 
 
 def test_the_content_url_in_the_records_reaches_the_workbook_parse() -> None:

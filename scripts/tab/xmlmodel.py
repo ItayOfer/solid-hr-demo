@@ -427,17 +427,18 @@ def _data_source_label(item: Element, published: str | None = None) -> str:
     kind: a copy that connects on its own is not the published data source.
 
     It is the published one when its connection is `sqlproxy` and, if `published` (the data
-    source's content URL on the site) is given, its `dbname` equals that. Without `published`
-    the `dbname` is not checked.
+    source's content URL on the site) is given, its `dbname` is not empty and equals that. An
+    empty `published` (the site gave none) matches nothing. Without `published` (None: fake
+    records) the `dbname` is not checked.
     """
     caption = item.get("caption") or item.get("name") or ""
     connection = item.find("connection")
     kind = (connection.get("class") if connection is not None else None) or "unknown"
     if kind == "sqlproxy":
         dbname = connection.get("dbname") or ""
-        if published is None or dbname == published:
+        if published is None or (dbname and dbname == published):
             return caption
-        return f"{caption} (sqlproxy to {dbname})"
+        return f"{caption} (sqlproxy to {dbname or 'no data source'})"
     inner = sorted({c.get("class") or "" for c in item.iter("connection")} - {"federated", ""})
     return f"{caption} (embedded {inner[0] if inner else kind})"
 
