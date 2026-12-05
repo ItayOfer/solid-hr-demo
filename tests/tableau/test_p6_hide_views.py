@@ -76,10 +76,14 @@ def test_check_refuses_a_missing_worksheet():
 def test_hidden_stops_without_signing_in(monkeypatch, capsys):
     from tab import hidden, settings
 
-    def refuse(*args, **kwargs):
-        raise AssertionError("tab.hidden signed in to Tableau")
+    calls = []
 
-    monkeypatch.setattr(settings, "connect", refuse)
-    monkeypatch.setattr(settings, "read_settings", refuse)
+    def record(*args, **kwargs):  # a broad except in main() can't hide a call
+        calls.append(args)
+        raise RuntimeError("tab.hidden must not sign in to Tableau")
+
+    monkeypatch.setattr(settings, "connect", record)
+    monkeypatch.setattr(settings, "read_settings", record)
     assert hidden.main() == 1
+    assert calls == []
     assert "hidden since P6-T4" in capsys.readouterr().out

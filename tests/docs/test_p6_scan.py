@@ -90,10 +90,12 @@ def test_count_tracked_counts_other_files_and_leaves_out_the_summary(tmp_path):
     (tmp_path / "deliverables" / "summary.md").write_text(SUMMARY)
     (tmp_path / "deliverables" / "summary.pdf").write_bytes(PDF)
     (tmp_path / "notes.md").write_text(f"see {SITE}\n")
+    (tmp_path / "deliverables" / "other.md").write_text(f"also {SITE}\n")
     git("add", "-A")
     excluded = {"deliverables/summary.md", "deliverables/summary.pdf"}
-    assert count_tracked([SITE], root=tmp_path, exclude=excluded) == 1
+    assert count_tracked([SITE], root=tmp_path, exclude=excluded) == 2  # only the two are left out
     (tmp_path / "notes.md").write_text("nothing here\n")
+    (tmp_path / "deliverables" / "other.md").write_text("nothing here\n")
     git("add", "-A")
     assert count_tracked([SITE], root=tmp_path, exclude=excluded) == 0
 

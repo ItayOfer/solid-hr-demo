@@ -38,7 +38,7 @@ VIEW = re.compile(r"/t/[^/]+/views/(?P<workbook>[^/]+)/(?P<sheet>[^/]+)$")
 PERSON = re.compile(r"\bItay\b", re.IGNORECASE)
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 FORBIDDEN = re.compile(
-    r"\btrial\b|deadline|go/no-go|monday|tuesday|wednesday|thursday|friday|saturday|sunday",
+    r"\btrial\b|deadline|go/no-go|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b",
     re.IGNORECASE,
 )
 T2 = pytest.mark.xfail(strict=True, reason="P6-T2 writes the summary; its PR removes this mark")
@@ -98,16 +98,19 @@ def samples() -> list[tuple[str, str]]:
 def test_t2_sections_and_pictures():
     text = SUMMARY.read_text()
     for heading in ("## D1 ", "## D2 ", "## D3 "):
-        assert heading in text, heading
+        if heading not in text:
+            pytest.fail(f"missing section {heading.strip()}")
     for picture in (
         "erd_core.png",
         "erd_marts.png",
         "../tableau/screenshots/attendance_anomalies.png",
         "../tableau/screenshots/retention_risk.png",
     ):
-        assert f"]({picture})" in text, picture
+        if f"]({picture})" not in text:
+            pytest.fail(f"missing picture {picture}")
     for name in DASHBOARDS:
-        assert f"### {name}" in text, name
+        if f"### {name}" not in text:
+            pytest.fail(f"missing heading for {name}")
 
 
 @pytest.mark.parametrize("path", BOTH)
@@ -132,8 +135,8 @@ def test_t2_sample_questions():
 @pytest.mark.parametrize("path", BOTH)
 def test_t2_no_schedule_or_personal_words(path):
     for n, line in enumerate(path.read_text().splitlines(), 1):
-        assert not FORBIDDEN.search(line), f"{path.name}:{n}"
-        assert not PERSON.search(line), f"{path.name}:{n}"
+        if FORBIDDEN.search(line) or PERSON.search(line):  # never shows the line (ADR-017)
+            pytest.fail(f"{path.name}:{n} has a schedule word or a person's name")
 
 
 def squash(name: str) -> str:
@@ -199,12 +202,12 @@ def test_t3_pdf_is_current():
     assert PDF_SHA.read_text().split()[0] == sources_digest(), "the PDF is older than its sources"
     assert "--no-pdf-header-footer" in PDF_SCRIPT.read_text()
     raw = PDF.read_bytes()
-    missing = sum(url.encode() not in raw for url in dashboard_links())
-    if missing:
-        pytest.fail(f"{missing} dashboard link(s) missing from the PDF's annotations")
     if b"file:" in raw or b"/Users/" in raw:
         pytest.fail("the PDF holds a local file link or path")
     targets = [u.decode("latin-1") for u in re.findall(rb"/URI\s*\(([^)]*)\)", raw)]
+    missing = sum(url not in targets for url in dashboard_links())
+    if missing:
+        pytest.fail(f"{missing} dashboard link(s) missing from the PDF's link annotations")
     if not targets or any(not u.startswith("https://") for u in targets):
         pytest.fail("a link target in the PDF is not https://")
     files, dashboards = tracked(), set(dashboard_links())
@@ -233,7 +236,8 @@ def test_t3_pdf_text():
         ["pdftotext", "-layout", str(PDF), "-"], capture_output=True, text=True, check=True
     ).stdout
     for heading in ("D1 Data model", "D2 Dashboards", "D3 Agent guide"):
-        assert heading in text, heading
+        if heading not in text:
+            pytest.fail(f"the PDF has no {heading}")
     if "/Users/" in text:
         pytest.fail("the PDF prints a local path")
     sites = {VIEW_SITE.search(url)[1].lower() for url in dashboard_links()}

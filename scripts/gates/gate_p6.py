@@ -1,7 +1,7 @@
 """Gate G11: runs every automated acceptance row of docs/phases/P6.md and writes the report.
 
-The report is docs/phases/P6-gate.md. The rows run in task order; T2.1 and T3.2 rewrite files under
-`deliverables/` and fail if that leaves the folder different from what is committed. Then the
+The report is docs/phases/P6-gate.md. The rows run in task order; T2.1 rewrites the ERD pictures
+under `deliverables/` and fails if that leaves the folder different from what is committed. Then the
 report is written, T1.6 scans everything (that fresh report included) for account identifiers,
 with ADR-017's two dashboard links the only allowed matches, the report is rewritten with T1.6's
 result, and the gate exits 1 if any row failed. Hand checks (G11) are listed, not run.
@@ -66,6 +66,40 @@ def merged_row(row_id: str, branch: str) -> Row:
     )
 
 
+def last_line(cmd: str, expected: str) -> Check:
+    """One run: exit 0 and the last non-empty stdout line is exactly `expected`."""
+
+    def check() -> tuple[bool, str]:
+        r = sh(cmd, LONG)
+        lines = [line for line in r.out.splitlines() if line.strip()]
+        last = lines[-1].strip() if lines else ""
+        tail = "\n".join(lines[-8:])
+        return r.code == 0 and last == expected, f"exit {r.code}; last line: {last}\n{tail}"
+
+    return check
+
+
+def has_line(cmd: str, expected: str) -> Check:
+    """One run: exit 0 and some stdout line is exactly `expected`."""
+
+    def check() -> tuple[bool, str]:
+        r = sh(cmd, LONG)
+        lines = [line.strip() for line in r.out.splitlines() if line.strip()]
+        tail = "\n".join(lines[-4:])
+        return r.code == 0 and expected in lines, f"exit {r.code}\n{tail}"
+
+    return check
+
+
+def long_exits_zero(cmd: str) -> Check:
+    def check() -> tuple[bool, str]:
+        r = sh(cmd, LONG)
+        lines = [line for line in r.out.splitlines() if line.strip()]
+        return r.code == 0, f"exit {r.code}\n" + "\n".join(lines[-6:])
+
+    return check
+
+
 def unchanged_after(target: str, folder: str) -> Check:
     """`make -s <target>` exits 0 and leaves `folder` exactly as committed."""
 
@@ -98,6 +132,8 @@ def scan() -> tuple[bool, str]:
 
 def hidden_targets() -> tuple[bool, str]:
     """After T4, the targets that read the worksheet views stop without signing in."""
+    if not (ROOT / "scripts" / "tab" / "hidden.py").exists():  # before T4: never sign in
+        return False, "scripts/tab/hidden.py doesn't exist yet (P6-T4); nothing was run"
     ok, notes = True, []
     for target in ("tableau-parity", "semantic-tableau"):
         r = sh(f"make -s {target} < /dev/null")
@@ -111,7 +147,8 @@ def hidden_targets() -> tuple[bool, str]:
 LAST_RUNS = (
     f"gh pr view $(gh pr list --repo {REPO} --state all --head feat/p6-t4-hide-views "
     "--json number --jq '.[0].number') --repo " + REPO + " --json body --jq .body"
-    " | grep -c -E '^views: 51 ok of 51$|^fields: 16 ok of 16$'"
+    " | tr -d '\\r' | grep -E '^views: 51 ok of 51$|^fields: 16 ok of 16$' | sort -u | wc -l"
+    " | tr -d ' '"
 )
 
 
@@ -174,10 +211,7 @@ ROWS: list[Row] = [
         "T2.4",
         "G11: a fresh clone of dev follows the README and gets an answer",
         "make fresh-clone BRANCH=dev < /dev/null  → answer: 830",
-        exits_zero(
-            "make -s fresh-clone BRANCH=dev < /dev/null | grep -qx 'answer: 830'",
-            show="make -s fresh-clone BRANCH=dev < /dev/null | tail -n 3",
-        ),
+        has_line("make -s fresh-clone BRANCH=dev < /dev/null", "answer: 830"),
     ),
     merged_row("T2.5", "docs/p6-summary"),
     pytest_row(
@@ -201,10 +235,7 @@ ROWS: list[Row] = [
         "T4.2",
         "A2.3: the published views are exactly the two dashboards; 14 checks",
         "make -s tableau-check < /dev/null  → last line: checks: 14 ok of 14",
-        exits_zero(
-            "make -s tableau-check < /dev/null | tail -n 1 | grep -qx 'checks: 14 ok of 14'",
-            show="make -s tableau-check < /dev/null | tail -n 15",
-        ),
+        last_line("make -s tableau-check < /dev/null", "checks: 14 ok of 14"),
     ),
     Row(
         "T4.3",
@@ -216,7 +247,7 @@ ROWS: list[Row] = [
         "T4.4",
         "make verify passes with the views hidden",
         "make -s verify < /dev/null  → exit 0",
-        exits_zero("make -s verify < /dev/null"),
+        long_exits_zero("make -s verify < /dev/null"),
     ),
     Row(
         "T4.5",
