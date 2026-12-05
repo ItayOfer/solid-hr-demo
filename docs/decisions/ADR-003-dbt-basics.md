@@ -22,7 +22,7 @@ dbt Core with the basics: sources, models (`stg_` views, `core_` and `mart_` tab
 
 ## Why
 
-It is the "T" of ELT and close to the ETL work Itay knows: each model is a SELECT, dbt runs them in dependency order and tests them. Its manifest is also an input to the semantic layer builder, like the transformation code a semantic layer product reads.
+It is the "T" of ELT and close to the ETL work Itay knows: each model is a SELECT, dbt runs them in dependency order and tests them. Its manifest is also an input to the semantic layer builder, like the transformation code the reviewers' own product reads.
 
 ## At scale
 
