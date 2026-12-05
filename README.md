@@ -54,7 +54,7 @@ claude mcp add parcelo-hr -- uv run --frozen --directory <clone> semantic-mcp se
 
 Then start `claude` in that folder. `/mcp` shows the server as connected. The first question that needs data opens your Snowflake sign-in; later questions reuse that session.
 
-If Claude Code says *Not logged in*, type `/login` and sign in with your Claude account (Pro or Max), not an API key. To set the server up again later, run `claude mcp remove parcelo-hr` in that folder first, then the `claude mcp add` line above.
+If Claude Code says *Not logged in*, type `/login` and sign in with your Claude account. To set the server up again later, run `claude mcp remove parcelo-hr` in that folder first, then the `claude mcp add` line above.
 
 **3b. Claude Desktop.** Open Settings → Developer → Edit Config, add this to `claude_desktop_config.json` with the same two replacements (`<clone>` as a full path), and replace `<uv>` with the full path that `which uv` prints (Claude Desktop may not see your shell's `PATH`). Then restart Claude Desktop. If the first answer times out while you sign in to Snowflake, ask again.
 
