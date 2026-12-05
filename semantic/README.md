@@ -162,9 +162,9 @@ corrections:
   - target: metrics.headcount.snapshot
     set: last_period
     reason: Headcount over several months is the last month's number (glossary).
-  - target: metrics.sum_unpaid_leave_days
+  - target: metrics.employee_month_count
     drop: true
-    reason: Not a number HR asks for; leave days come from the leave-day mart.
+    reason: 'Not certified by Itay: a technical row count; headcount is the HR number.'
   - target: dimensions
     add: {id: shift_planning_method, name: Shift planning method, ...}
     reason: ...
@@ -173,6 +173,16 @@ corrections:
 - **Fields:** each entry has a `target` (a dotted path: `metrics.<id>.<field>`, `dimensions.<id>.<field>`, `metrics.<id>`, `dimensions.<id>`, or `metrics` or `dimensions` to add), exactly one of `set`, `drop: true` or `add`, and a `reason`.
 - **Order:** the build applies the corrections in order.
 - **Refusals:** the build refuses a stale correction: one whose target doesn't exist in the draft, or whose `set` equals what the draft already says.
+
+## Tableau fields (`inputs/tableau.json`)
+
+When a published Tableau workbook is an input, each calculated field's formula starts with a line that says what it is:
+
+- `// glossary: <id>`: written from one glossary metric. The build adds its caption to that metric's `sources.tableau`. An unknown glossary id, or a formula that reads other columns than the metric, is flagged.
+- `// band: <column>`: a band of that column. The build adds it to the `sources.tableau` of the dimension whose path is that column.
+- `// helper: <purpose>`: neither, for example the date range. It is listed on the review page and mapped to nothing.
+
+A Tableau flag is resolved only by the correction that removes it, and only if that correction's `reason` contains `Tableau field "<caption>"` (the caption exactly, in double quotes). A blanket `flags` correction with another reason doesn't resolve it. A note about a field that no metric or dimension carries, such as an unknown glossary id, is resolved by any correction whose reason contains that phrase. `make semantic-tableau` then checks that every view showing a glossary field equals the layer's number for the same group (`packages/semantic_mcp/README.md`).
 
 ## Certifications (`certifications.yml`)
 
