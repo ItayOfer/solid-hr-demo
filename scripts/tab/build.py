@@ -715,7 +715,8 @@ def _filters(book: Book, view: ET.Element, sheet: dict[str, Any]) -> list[str]:
 
 def _shelves(book: Book, sheet: dict[str, Any]) -> dict[str, Any]:
     """Mark, rows, columns, encodings and the fields used, by the worksheet's kind."""
-    kind = book.kinds.get(sheet["sketch"] or "", "text")
+    # a worksheet the sketch draws as its own chart (the weekly absence chart) takes that kind
+    kind = book.kinds.get(sheet["name"]) or book.kinds.get(sheet["sketch"] or "", "text")
     measure = sheet["field"]
     dims = list(sheet["dimensions"])
     if kind == "tile" and dims:
@@ -907,6 +908,8 @@ def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: 
         fmt("header", "width", "150", field=book.ref(DEPARTMENT_FIELD))
     if kind == "highlight_table":  # the short band names need a narrow row header
         fmt("header", "width", "60", field=book.ref(sheet["dimensions"][0]))
+        fmt("cell", "text-align", "center")  # each rate in the middle of its cell
+        fmt("cell", "vertical-align", "center")
     if kind in {"heatmap", "bar", "highlight_table"}:  # no raw field names over the headers
         for scope in ("rows", "cols"):
             fmt("worksheet", "display-field-labels", "false", scope=scope)

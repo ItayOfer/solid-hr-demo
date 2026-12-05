@@ -23,15 +23,16 @@ dashboards:
       - {item: mart_dim_department.site_id, x: 400, y: 88, w: 170, h: 52}
       - {item: mart_dim_department.department_id, x: 586, y: 88, w: 220, h: 52}
       - {item: "legend:missing_clock_outs_by_week_site", x: 840, y: 88, w: 532, h: 52}
-      # Five tiles, 256 wide, 16 apart. The last one is split: the value, then its sparkline
-      # beside it, under the tile's title.
+      # Five tiles, 256 wide, 16 apart.
       - {item: overtime_tile, x: 28, y: 156, w: 256, h: 84}
       - {item: late_tile, x: 300, y: 156, w: 256, h: 84}
       - {item: missing_tile, x: 572, y: 156, w: 256, h: 84}
       - {item: budget_tile, x: 844, y: 156, w: 256, h: 84}
-      - {item: absence_tile, x: 1116, y: 156, w: 120, h: 84}
-      - {item: absence_sparkline, x: 1240, y: 184, w: 132, h: 56}
-      - {item: overtime_by_month_site, x: 28, y: 256, w: 1344, h: 248}
+      - {item: absence_tile, x: 1116, y: 156, w: 256, h: 84}
+      # The main chart (60% of the row) and, beside it, the weekly absence chart (40%): Itay, 5
+      # December, a full chart instead of the in-tile sparkline.
+      - {item: overtime_by_month_site, x: 28, y: 256, w: 800, h: 248}
+      - {item: absence_sparkline, x: 844, y: 256, w: 528, h: 248}
       - {item: overtime_heatmap, x: 28, y: 520, w: 856, h: 238}
       - {item: "legend:overtime_heatmap", x: 28, y: 764, w: 856, h: 28}
       - {item: missing_clock_outs_by_week_site, x: 900, y: 520, w: 472, h: 272}
@@ -69,10 +70,11 @@ look:
   month_format: "*mmm yyyy"   # month_start_date and the two month parameters, shown as "Jan 2023"
   worksheets:
     data_as_of: {show_title: false}            # its label reads "Data as of ..."
-    absence_sparkline: {show_title: false}     # it sits beside the number, under the tile's title
+    absence_sparkline:
+      axis_titles: {cols: Week, rows: Absence rate}
     overtime_by_month_site:
       axis_titles: {cols: Month, rows: Hours per hourly worker}
-      markers: {north_planner_live: top, south_planner_live: top}
+      markers: {north_planner_live: bottom, south_planner_live: bottom}   # no line runs low
     missing_clock_outs_by_week_site:
       axis_titles: {cols: Week, rows: Missing clock-out rate}
       markers: {south_clocks_replaced: center}

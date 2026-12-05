@@ -177,7 +177,8 @@ class Context:
         self.axis = (_date(low), _date(high))
 
     def kind(self, sheet: dict[str, Any]) -> str:
-        kind = self.kinds.get(sheet["sketch"] or "", "text")
+        # a worksheet the sketch draws as its own chart (the weekly absence chart) takes that kind
+        kind = self.kinds.get(sheet["name"]) or self.kinds.get(sheet["sketch"] or "", "text")
         if kind == "tile" and sheet["dimensions"]:
             return "sparkline"
         return kind
