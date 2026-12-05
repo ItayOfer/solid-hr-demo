@@ -51,7 +51,7 @@ SERVER = "parcelo-hr"
 CONNECTION = "solid_hr"
 AGENT_TIMEOUT = 600
 HELPER_TIMEOUT = 180
-HELPER_MODEL = "sonnet"
+HELPER_MODEL = "claude-haiku-5-5"
 
 FIGURES_LINE = (
     "\n\n(After your answer, add one fenced ```json block with the figures you reported, at full "
@@ -580,7 +580,7 @@ def main(argv: list[str] | None = None) -> int:
     if models and not note_file.exists():
         note_file.write_text(
             f"The agent ran on {', '.join(models)} through Claude Code "
-            f"(`claude -p`, Itay's own sign-in, N6); scoring helpers on {HELPER_MODEL}."
+            f"(`claude -p`, Itay's own sign-in, N6); scoring calls on {HELPER_MODEL}."
         )
     if stop.is_set():
         print(f"stopped early: 7-day usage reached {args.stop_at:.0%}")
