@@ -3,8 +3,8 @@
 Written by `make gate-p6` (`scripts/gates/gate_p6.py`); do not edit by hand.
 Criteria and commands: `docs/phases/P6.md`. Hand checks are listed, not run.
 
-- Run: 2026-12-05 23:52 IST
-- Commit: `9efe5ce` on `dev`
+- Run: 2026-12-06 00:49 IST
+- Commit: `025f7f9` on `dev`
 - Result: **PASS**, 29 of 29 automated rows pass
 
 ## Summary
@@ -53,7 +53,7 @@ T6.4 hand  hand check, see G11 (item 4): Itay's own end-to-end review, before G1
 - Command: `uv run pytest tests/docs tests/tableau/test_p6_hide_views.py -q --deselect tests/docs/test_p6_traceability.py::test_delivered_rows_point_at_passing_checks  → all pass, none failed, xfailed or skipped`
 
 ```text
-72 passed, 1 deselected, 1 warning in 9.87s
+72 passed, 1 deselected, 1 warning in 10.06s
 ```
 
 ### T1.2 pass
@@ -90,9 +90,9 @@ OK: nothing private or secret is tracked.
 
 ```text
 exit 0
-11:52PM INF 383 commits scanned.
-11:52PM INF scanned ~10376582 bytes (10.38 MB) in 1.93s
-11:52PM INF no leaks found
+12:49AM INF 397 commits scanned.
+12:49AM INF scanned ~10466937 bytes (10.47 MB) in 1.1s
+12:49AM INF no leaks found
 ```
 
 ### T1.7 pass
@@ -128,7 +128,7 @@ exit 0; git status: clean
 - Command: `uv run pytest tests/spec/test_erd_image.py tests/semantic/test_p3_readme.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-9 passed in 3.40s
+9 passed in 3.39s
 ```
 
 ### T2.3 pass
@@ -137,7 +137,7 @@ exit 0; git status: clean
 - Command: `uv run pytest tests/docs/test_p6_deliverables.py -q -k test_t2  → all pass, none failed, xfailed or skipped`
 
 ```text
-6 passed, 4 deselected in 0.09s
+6 passed, 4 deselected in 0.08s
 ```
 
 ### T2.4 pass
@@ -171,7 +171,7 @@ PR #139: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/docs/test_p6_deliverables.py -q -k test_t3  → all pass, none failed, xfailed or skipped`
 
 ```text
-4 passed, 6 deselected, 1 warning in 1.17s
+4 passed, 6 deselected, 1 warning in 1.16s
 ```
 
 ### T3.2 pass
@@ -198,7 +198,7 @@ PR #141: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/tableau tests/test_tab_tools.py tests/test_tab_build.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-145 passed, 1 warning in 11.53s
+145 passed, 1 warning in 11.08s
 ```
 
 ### T4.2 pass
@@ -267,7 +267,7 @@ PR #142: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/docs/test_p6_cleanup.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-31 passed in 2.92s
+31 passed in 2.82s
 ```
 
 ### T5.2 pass
@@ -276,7 +276,7 @@ PR #142: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/docs/test_p6_built.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-9 passed in 3.91s
+9 passed in 3.44s
 ```
 
 ### T5.3 pass
