@@ -182,7 +182,7 @@ When a published Tableau workbook is an input, each calculated field's formula s
 - `// band: <column>`: a band of that column. The build adds it to the `sources.tableau` of the dimension whose path is that column.
 - `// helper: <purpose>`: neither, for example the date range. It is listed on the review page and mapped to nothing.
 
-A Tableau flag is resolved only by the correction that removes it, and only if that correction's `reason` contains `Tableau field "<caption>"` (the caption exactly, in double quotes). A blanket `flags` correction with another reason doesn't resolve it. `make semantic-tableau` then checks that every view showing a glossary field equals the layer's number for the same group (`packages/semantic_mcp/README.md`).
+A Tableau flag is resolved only by the correction that removes it, and only if that correction's `reason` contains `Tableau field "<caption>"` (the caption exactly, in double quotes). A blanket `flags` correction with another reason doesn't resolve it. A note about a field that no metric or dimension carries, such as an unknown glossary id, is resolved by any correction whose reason contains that phrase. `make semantic-tableau` then checks that every view showing a glossary field equals the layer's number for the same group (`packages/semantic_mcp/README.md`).
 
 ## Certifications (`certifications.yml`)
 

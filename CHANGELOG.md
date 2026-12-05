@@ -30,7 +30,7 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 - feat(semantic): Tableau input and the view-numbers check (P3-T9) (#119)
 - docs: close P3 at gates G6 and G7 (#122)
 
-P3 ran alongside P4 on the same `dev`, so this release's tree also carries P4's work (#98 to #116), released as `v0.5.0` right after it.
+P3 ran alongside P4 on the same `dev`, so this release's tree also carries P4's work merged so far (from #98), released as `v0.5.0` right after it.
 
 ## v0.3.0 data (2026-12-04)
 
