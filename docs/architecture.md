@@ -2,6 +2,8 @@
 
 ![System design: what the data team builds once (the data platform, the dashboards and the certified semantic layer) and what happens at every question (the person, their MCP client, the MCP server and the marts)](architecture.png)
 
+*Top: what the data team builds once. Bottom: what happens at every question, steps 1 to 5. The person asking never certifies.*
+
 ## 1. Context
 
 Parcelo is a fictional company of about 900 people. Its HR data is generated, modelled in Snowflake and shown in two Tableau dashboards. An AI agent answers questions about it in plain English, from a semantic layer of certified metrics, and returns the SQL behind every number.

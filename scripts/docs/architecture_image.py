@@ -83,10 +83,23 @@ def layer(ax, x, y, w, h, name, text, second="") -> None:
         ax.text(x + 0.82, mid - 0.27, second, fontsize=8.5, color=INK, va="center", zorder=5)
 
 
-def container(ax, x, y, w, h, kind, label, sub="", bottom=False) -> None:
-    """A platform boundary: a dashed outline with its name at the top left (or bottom left)."""
+def container(ax, x, y, w, h, kind, label, sub="", bottom=False, right=False) -> None:
+    """A platform boundary: a dashed outline with its name at the top left (bottom, or right)."""
     fill, edge = PLATFORM[kind]
     rounded(ax, x, y, w, h, fill, edge, lw=1.1, ls=(0, (4, 3)), z=2, r=0.15)
+    if right:
+        ax.text(
+            x + w - 0.14,
+            y + h - 0.12,
+            label,
+            fontsize=9.5,
+            weight="bold",
+            color=edge,
+            ha="right",
+            va="top",
+            zorder=5,
+        )
+        return
     if bottom:
         ax.text(
             x + 0.14,
@@ -160,6 +173,22 @@ def note(ax, x, y, text, ha="left", color=MUTED) -> None:
     )
 
 
+def label(ax, x, y, text, color=MUTED) -> None:
+    """A short label on an arrow: what it does."""
+    ax.text(
+        x,
+        y,
+        text,
+        fontsize=8,
+        color=color,
+        ha="center",
+        va="center",
+        zorder=7,
+        bbox={"fc": "white", "ec": "none", "pad": 0.8},
+        linespacing=1.2,
+    )
+
+
 def lane(ax, y, h, title, sub) -> None:
     ax.add_patch(
         FancyBboxPatch(
@@ -208,29 +237,25 @@ def draw(out: Path) -> None:
     card(
         ax,
         0.55,
-        6.15,
+        6.55,
         2.0,
-        1.95,
+        1.5,
         "repo",
         "Spec",
-        [
-            "spec/ in the repository",
-            "every table and column",
-            "the story and its facts",
-            "the 23-metric glossary",
-        ],
+        ["tables, story,", "23-metric glossary", "YAML in the repo"],
     )
     card(
         ax,
         2.85,
-        6.15,
+        6.55,
         2.05,
-        1.95,
+        1.5,
         "repo",
         "Data generator",
-        ["simulates 5 HR source", "systems, day by day,", "from one seed", "14 CSV files"],
+        ["5 source systems", "14 CSV files", "one seed"],
     )
     arrow(ax, (2.55, 7.1), (2.85, 7.1))
+    label(ax, 2.7, 7.32, "drives")
 
     container(ax, 5.2, 4.4, 3.8, 4.35, "snowflake", "Snowflake", "TEST_SANDBOX.ASSIGNMENT_ITAY")
     layer(ax, 5.4, 7.3, 3.4, 0.5, "raw_", "14 tables, as delivered")
@@ -239,8 +264,9 @@ def draw(out: Path) -> None:
     layer(ax, 5.4, 4.6, 3.4, 0.85, "mart_", "star schema, read by", "the dashboards and the agent")
     for top, bottom in ((7.3, 7.1), (6.6, 6.4), (5.9, 5.45)):
         arrow(ax, (8.45, top), (8.45, bottom))
-    note(ax, 5.45, 5.68, "dbt: 421 models and tests")
+    note(ax, 5.45, 5.68, "dbt builds each layer: 421 models and tests")
     arrow(ax, (4.9, 7.55), (5.4, 7.55))
+    label(ax, 5.15, 7.77, "loads")
 
     container(ax, 9.35, 5.6, 2.6, 3.15, "tableau", "Tableau Cloud")
     card(
@@ -251,12 +277,13 @@ def draw(out: Path) -> None:
         1.1,
         "tableau",
         "Two dashboards",
-        ["attendance; retention", "viewed in the browser"],
+        ["attendance; retention"],
         size=9.3,
     )
     card(ax, 9.5, 5.8, 2.3, 0.95, "tableau", "One extract", ["of 5 marts"], size=9.3)
     arrow(ax, (10.65, 6.75), (10.65, 7.05))
     arrow(ax, (8.8, 5.15), (9.5, 6.2))
+    label(ax, 9.25, 5.45, "extract")
 
     # BUILD: the semantic layer.
     container(ax, 12.3, 5.6, 3.35, 3.15, "semantic", "Semantic layer")
@@ -288,7 +315,7 @@ def draw(out: Path) -> None:
 
     # What the builder reads, along one line above the build lane's boxes.
     bus = 8.95
-    for x, top in ((1.55, 8.1), (7.1, 8.75), (10.65, 8.75)):
+    for x, top in ((1.55, 8.05), (7.1, 8.75), (10.65, 8.75)):
         line(ax, [(x, top), (x, bus)], ls=(0, (4, 3)))
     line(ax, [(1.55, bus), (15.35, bus)], ls=(0, (4, 3)))
     arrow(ax, (15.35, bus), (15.35, 8.17), ls=(0, (4, 3)))
@@ -302,77 +329,30 @@ def draw(out: Path) -> None:
     )
 
     # ASK: one question.
-    card(
-        ax,
-        14.15,
-        2.0,
-        1.5,
-        2.05,
-        "ask",
-        "Person",
-        ["an HR manager", "or analyst,", "in plain English"],
-    )
-    container(ax, 9.25, 1.45, 4.65, 2.95, "repo", "The person's machine", bottom=True)
-    card(
-        ax,
-        11.85,
-        2.0,
-        1.85,
-        2.05,
-        "ask",
-        "MCP client",
-        ["Claude Code,", "Claude Desktop", "or any client"],
-    )
-    card(
-        ax,
-        9.45,
-        2.0,
-        2.1,
-        2.05,
-        "ask",
-        "MCP server",
-        ["certified metrics only", "compiles the SQL", "and checks it"],
-    )
+    container(ax, 9.25, 1.55, 4.55, 2.85, "repo", "The person's machine", right=True)
+    card(ax, 14.25, 2.3, 1.4, 1.5, "ask", "Person", ["HR manager", "or analyst"])
+    card(ax, 11.95, 2.3, 1.65, 1.5, "ask", "MCP client", ["Claude Code,", "Desktop or any"])
+    card(ax, 9.45, 2.3, 1.85, 1.5, "ask", "MCP server", ["certified only;", "guards each SELECT"])
 
-    arrow(ax, (14.15, 3.5), (13.7, 3.5), color=ASK)
-    step(ax, 13.92, 3.78, 1)
-    arrow(ax, (11.85, 3.5), (11.55, 3.5), color=ASK)
-    step(ax, 11.7, 3.78, 2)
-    step(ax, 11.3, 3.12, 3)
-    arrow(ax, (9.75, 4.05), (8.3, 4.6), color=ASK)
+    arrow(ax, (14.25, 3.45), (13.6, 3.45), color=ASK)
+    step(ax, 13.92, 3.73, 1)
+    label(ax, 13.92, 3.18, "asks", color=ASK)
+    arrow(ax, (11.95, 3.45), (11.3, 3.45), color=ASK)
+    step(ax, 11.62, 3.73, 2)
+    label(ax, 11.62, 3.18, "tool call", color=ASK)
+    step(ax, 10.38, 2.05, 3)
+    label(ax, 10.38, 1.78, "compiles, checks", color=ASK)
+    arrow(ax, (9.75, 3.8), (8.3, 4.6), color=ASK)
     step(ax, 9.3, 4.52, 4)
-    note(
-        ax,
-        5.45,
-        4.0,
-        "one read-only SELECT on mart_,\nwith the person's own Snowflake sign-in",
-        color=ASK,
-    )
-    arrow(ax, (11.55, 2.45), (11.85, 2.45), color=ASK, ls=(0, (3, 2)))
-    arrow(ax, (13.7, 2.45), (14.15, 2.45), color=ASK, ls=(0, (3, 2)))
-    step(ax, 13.92, 2.17, 5)
-    note(ax, 13.82, 1.66, "the number, and the SQL that ran", ha="right", color=ASK)
+    label(ax, 7.05, 4.08, "one read-only SELECT,\nthe person's own sign-in", color=ASK)
+    arrow(ax, (11.3, 2.6), (11.95, 2.6), color=ASK, ls=(0, (3, 2)))
+    arrow(ax, (13.6, 2.6), (14.25, 2.6), color=ASK, ls=(0, (3, 2)))
+    step(ax, 13.92, 2.05, 5)
+    label(ax, 12.78, 2.05, "number + SQL", color=ASK)
 
     # The certified layer is what the server serves.
-    arrow(ax, (12.9, 5.75), (11.2, 4.05), color="#7b3fa0", ls=(0, (4, 3)))
-    note(ax, 12.15, 4.75, "the server loads\nthe certified layer", color="#7b3fa0")
-
-    # Guardrails, enforced in the server's code.
-    rounded(ax, 5.25, 1.45, 3.75, 2.05, "white", ASK, lw=1.1, ls=(0, (2, 2)), z=3)
-    ax.text(
-        5.4, 3.33, "The server refuses", fontsize=9.3, weight="bold", color=INK, va="top", zorder=5
-    )
-    for i, text in enumerate(
-        [
-            "a metric not certified, or changed since",
-            "anything but one read-only SELECT",
-            "tables outside mart_",
-            "names, contacts, one person's pay",
-            "over 1,000 rows or 60 seconds",
-        ]
-    ):
-        ax.text(5.4, 3.0 - i * 0.28, f"·  {text}", fontsize=8.5, color=INK, va="top", zorder=5)
-    line(ax, [(9.0, 2.5), (9.45, 2.5)], color=ASK, ls=(0, (2, 2)))
+    arrow(ax, (12.9, 5.75), (11.0, 3.8), color="#7b3fa0", ls=(0, (4, 3)))
+    label(ax, 12.45, 4.75, "loads", color="#7b3fa0")
 
     # How to read it.
     rounded(ax, 0.55, 1.45, 4.4, 2.05, "white", "#d9e2ec", lw=1.0, z=3)
