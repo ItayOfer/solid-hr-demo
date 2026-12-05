@@ -14,7 +14,9 @@ certifications.
 - `--tableau`: every Tableau calculated field mapped to a metric, on every worksheet that shows
   it, against the view's own numbers, read through Tableau's REST API in the dashboards' default
   state and with the date range set to January to March 2025 (see "Tableau views" below). Prints
-  `ok <field> <worksheet>: N rows` or `fail …`, then `fields: N ok of M`.
+  `ok <field> <worksheet>: N rows` or `fail …`, then `fields: N ok of M`. Before it signs in, it
+  builds the draft without corrections and fails on any Tableau flag that no correction naming
+  that field resolves (`open_tableau_flags`).
 
 It exits 1 when anything fails. It only reads: SELECT statements through the guard, and Tableau
 views' data.
@@ -23,6 +25,7 @@ views' data.
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import datetime as dt
 import io
@@ -36,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 import sqlglot
+import yaml
 from sqlglot import exp
 
 from semantic_mcp import compiler, guard
@@ -45,6 +49,7 @@ from semantic_mcp import warehouse as access
 DEFAULT_LAYER = Path("semantic/hr.semantic.yml")
 DEFAULT_CONNECTION = "solid_hr"
 DEFAULT_TABLEAU_INPUT = Path("semantic/inputs/tableau.json")
+DEFAULT_CONFIG = Path("semantic/build.yml")
 
 
 # --- the glossary fixture ------------------------------------------------------------------------
@@ -468,7 +473,7 @@ def plan_view(
             group_by.append(column.dimension)
     filters: list[dict[str, Any]] = []
     left_out: list[str] = []
-    date_range = False
+    date_ranges = 0
     for item in sheet["filters"]:
         name = item.get("field")
         if item["kind"] == "action":
@@ -483,7 +488,9 @@ def plan_view(
             tables = {r.split(".")[0] for r in calc.get("reads") or []}
             if not tables <= {metric.table, calendar.table}:
                 raise PlanError(f"the date range {name!r} reads another table than {metric.table}")
-            date_range = True
+            if item["kind"] != "values" or list(item["values"]) != ["true"]:
+                raise PlanError(f"the date range {name!r} is not kept at true")
+            date_ranges += 1
         elif item["kind"] == "all":
             continue  # a dashboard control, left on all values
         elif item["kind"] == "values":
@@ -494,6 +501,10 @@ def plan_view(
             filters.append({"dimension": dimension, "op": "in", "values": list(item["values"])})
         else:
             raise PlanError(f"the filter on {name!r} ({item['kind']}) has no request form")
+    if date_ranges != 1:
+        # without its date range the view shows all data in every state, and the second state
+        # (January to March 2025) would prove nothing
+        raise PlanError(f"the worksheet has {date_ranges} date-range filters, not one")
     if any(c.kind == "band" for c in columns):
         _require_additive(metric)
     return Plan(
@@ -504,7 +515,7 @@ def plan_view(
         group_by=group_by,
         time_grain=grain,
         filters=sorted(filters, key=lambda f: f["dimension"]),
-        date_range=date_range,
+        date_range=True,
         left_out=left_out,
     )
 
@@ -685,9 +696,11 @@ def tableau_checks(
     layer: layer_module.Layer, data: dict[str, Any]
 ) -> list[tuple[str, str, Plan | str]]:
     """(field, worksheet, plan or why there is none): each mapped field on each worksheet that
-    shows it, and each glossary field that no metric carries."""
+    shows it; each glossary field that no metric carries; and each mapped glossary field that a
+    dashboard uses but no worksheet shows, so that no such field goes unchecked."""
     book = TableauInput(data)
     mapped = {t for m in layer.metrics for t in m.sources.tableau}
+    on_dashboards = {w for d in data["dashboards"] for w in d["worksheets"]}
     out: list[tuple[str, str, Plan | str]] = []
     for calc in sorted(data["calculated_fields"], key=lambda c: c["caption"]):
         caption = calc["caption"]
@@ -701,6 +714,12 @@ def tableau_checks(
             for sheet in sheets or [{"name": "(no worksheet)"}]:
                 out.append((caption, sheet["name"], "the field is mapped to no metric"))
             continue
+        if not sheets:
+            used = sorted(set(calc.get("used_by") or []) & on_dashboards)
+            if used or calc.get("kind") == "glossary":
+                where = ", ".join(used) or "(no worksheet)"
+                out.append((caption, where, "no worksheet shows the field, so nothing checks it"))
+            continue
         for sheet in sheets:
             try:
                 out.append((caption, sheet["name"], plan_view(layer, book, caption, sheet)))
@@ -709,11 +728,76 @@ def tableau_checks(
     return out
 
 
+TABLEAU_FLAG = re.compile(r"Tableau (?:flag: the (?:calculated|band) field|field) `([^`]+)`")
+
+
+def open_tableau_flags(config_path: str | Path) -> list[str]:
+    """The Tableau flags of the uncorrected draft that no correction resolves, one line each
+    (`<field> <metric or table>: <why>`).
+
+    A Tableau flag is resolved only by a correction whose reason names that Tableau field (its
+    caption): for a metric's flag, a correction on that metric that leaves the flag out of the
+    corrected layer; for a field no metric or dimension carries (a review-page note), any
+    correction. A flag still in the corrected layer is open; one removed by a correction that
+    doesn't name the field (a blanket `flags: []` settled for another reason) is open too."""
+    from semantic_mcp import build
+    from semantic_mcp import draft as draft_module
+
+    config = build.load_config(config_path)
+    inputs = [
+        json.loads(config.path("inputs", name).read_text(encoding="utf-8"))
+        for name in ("warehouse", "dbt")
+    ]
+    glossary = yaml.safe_load(config.path("glossary").read_text(encoding="utf-8")) or {}
+    vocabulary = draft_module.load_vocabulary(list(config.data.get("vocabularies") or []))
+    drafted = draft_module.draft(config, inputs[0], inputs[1], glossary, vocabulary)
+    corrections = build.load_corrections(config.optional_path("corrections"))
+    corrected = copy.deepcopy(drafted.data)
+    for correction in corrections:
+        build.apply_correction(corrected, correction)
+    after = {m["id"]: m for m in corrected.get("metrics") or []}
+
+    def named(caption: str, prefix: str | None) -> bool:
+        return any(
+            caption in str(c.get("reason") or "")
+            and (prefix is None or f"{c.get('target')}.".startswith(prefix))
+            for c in corrections
+        )
+
+    problems: list[str] = []
+    for metric in drafted.data["metrics"]:
+        for flag in metric.get("flags") or []:
+            found = TABLEAU_FLAG.search(flag)
+            if found is None:
+                continue
+            caption = found.group(1)
+            still = flag in (after.get(metric["id"], {}).get("flags") or [])
+            if still:
+                problems.append(f"{caption} {metric['id']}: the flag is open: {flag}")
+            elif not named(caption, f"metrics.{metric['id']}."):
+                problems.append(
+                    f"{caption} {metric['id']}: a correction removes the flag without naming "
+                    f"the field in its reason: {flag}"
+                )
+    for table, notes in drafted.table_notes.items():
+        for text in notes:
+            found = TABLEAU_FLAG.search(text) if text.startswith("Tableau flag") else None
+            if found is not None and not named(found.group(1), None):
+                problems.append(f"{found.group(1)} {table}: the flag is open: {text}")
+    return problems
+
+
 def check_tableau(
-    layer: layer_module.Layer, input_path: Path, env_file: Path, connection: str
+    layer: layer_module.Layer,
+    input_path: Path,
+    env_file: Path,
+    connection: str,
+    config_path: Path = DEFAULT_CONFIG,
 ) -> int:
-    """Each plan's view, read through the REST API in each state, against the layer's SQL on
-    Snowflake. One Tableau sign-in for the whole run, signed out at the end."""
+    """First every Tableau flag of the draft must be resolved (`open_tableau_flags`), before any
+    sign-in. Then each plan's view, read through the REST API in each state, against the layer's
+    SQL on Snowflake. One Tableau sign-in for the whole run, signed out at the end."""
+    from semantic_mcp.build import ConfigError, CorrectionError
     from semantic_mcp.introspect import tableau as tab
 
     try:
@@ -723,6 +807,15 @@ def check_tableau(
     except (OSError, ValueError, KeyError) as error:
         print(f"fail: can't read {Path(input_path).name}: {type(error).__name__}")
         print("fields: 0 ok of 0")
+        return 1
+    try:
+        flags = open_tableau_flags(config_path)
+    except (ConfigError, CorrectionError, OSError, ValueError, KeyError) as error:
+        flags = [f"(the draft) {Path(config_path).name}: the draft can't be built: {error}"]
+    if flags:
+        for line in flags:
+            print(f"fail {line}")
+        print(f"fields: 0 ok of {len(checks) + len(flags)}")
         return 1
     ok = 0
     try:
@@ -844,6 +937,13 @@ def main(argv: list[str] | None = None) -> int:
         default=Path(".env"),
         help="the env file with the four TABLEAU_* sign-in keys, for --tableau (default .env)",
     )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=DEFAULT_CONFIG,
+        help=f"build.yml, whose draft --tableau checks for open Tableau flags "
+        f"(default {DEFAULT_CONFIG})",
+    )
     args = parser.parse_args(argv)
     try:
         layer = layer_module.load(args.layer)
@@ -857,7 +957,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.certified:
         return check_certified(layer)
     if args.tableau:
-        return check_tableau(layer, args.tableau_input, args.env_file, args.connection)
+        return check_tableau(layer, args.tableau_input, args.env_file, args.connection, args.config)
     problems = layer_module.validate(layer)
     for problem in problems:
         print(f"problem: {problem}")

@@ -10,8 +10,9 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 from defusedxml import ElementTree
-from semantic_mcp import draft, introspect, validate
+from semantic_mcp import build, draft, introspect, validate
 from semantic_mcp import layer as layer_module
 from semantic_mcp.introspect import tableau
 
@@ -467,8 +468,142 @@ def test_validate_tableau_without_settings_fails_before_connecting(tmp_path, cap
     code = validate.main(
         ["--layer", str(LAYER), "--tableau", "--tableau-input", str(TABLEAU_INPUT)]
         + ["--env-file", str(env), "--connection", "no_such_connection"]
+        + ["--config", str(ROOT / "semantic" / "build.yml")]
     )
     out = capsys.readouterr().out.splitlines()
     assert code == 1
     assert out[0] == "fail: the env file has no TABLEAU_SERVER_URL"
     assert out[-1].startswith("fields: 0 ok of ")
+
+
+# --- open Tableau flags, the date range, unchecked fields -----------------------------------------
+
+
+def config_with(tmp_path: Path, workbook: dict, corrections: list | None = None) -> Path:
+    """A build.yml like the repository's, with absolute paths, reading `workbook` as its
+    tableau.json and, when given, `corrections` as its corrections."""
+    real = ROOT / "semantic" / "build.yml"
+    settings = yaml.safe_load(real.read_text())
+    folder = real.parent
+    settings["inputs"] = {
+        "warehouse": str(folder / "inputs" / "warehouse.json"),
+        "dbt": str(folder / "inputs" / "dbt.json"),
+        "tableau": str(tmp_path / "tableau.json"),
+    }
+    settings["glossary"] = str((folder / settings["glossary"]).resolve())
+    settings["glossary_fixture"] = [
+        str((folder / p).resolve()) for p in settings["glossary_fixture"]
+    ]
+    settings["certifications"] = str(folder / "certifications.yml")
+    settings["corrections"] = str(folder / "corrections.yml")
+    if corrections is not None:
+        (tmp_path / "corrections.yml").write_text(
+            yaml.safe_dump({"version": 1, "corrections": corrections}, sort_keys=False)
+        )
+        settings["corrections"] = str(tmp_path / "corrections.yml")
+    settings["output"] = {"layer": str(tmp_path / "out.yml"), "review": str(tmp_path / "out.md")}
+    (tmp_path / "tableau.json").write_text(json.dumps(workbook))
+    path = tmp_path / "build.yml"
+    path.write_text(yaml.safe_dump(settings, sort_keys=False))
+    return path
+
+
+def mismatched_headcount() -> dict:
+    """Today's workbook, with the Headcount field reading one more column than its metric."""
+    workbook = json.loads(TABLEAU_INPUT.read_text())
+    for item in workbook["calculated_fields"]:
+        if item["caption"] == "Headcount":
+            item["reads"] = sorted(item["reads"] + ["mart_fct_employee_month.is_exited_this_month"])
+    return workbook
+
+
+def real_corrections() -> list:
+    return yaml.safe_load((ROOT / "semantic" / "corrections.yml").read_text())["corrections"]
+
+
+def test_no_open_tableau_flag_on_todays_inputs():
+    assert validate.open_tableau_flags(ROOT / "semantic" / "build.yml") == []
+
+
+def test_a_blanket_flags_correction_does_not_resolve_a_tableau_flag(tmp_path, capsys):
+    config = config_with(tmp_path, mismatched_headcount())
+    # The real build erases the flag: T8's `flags: []` on headcount was settled for another reason.
+    loaded = build.load_config(config)
+    result = build.build(loaded, loaded.optional_path("corrections"))
+    assert "The Tableau field `Headcount`" not in result.layer_text
+    (problem,) = validate.open_tableau_flags(config)
+    assert problem.startswith("Headcount headcount: a correction removes the flag without naming")
+    env = tmp_path / "env"
+    env.write_text("")
+    code = validate.main(
+        ["--layer", str(LAYER), "--tableau", "--config", str(config)]
+        + ["--tableau-input", str(tmp_path / "tableau.json"), "--env-file", str(env)]
+    )
+    out = capsys.readouterr().out.splitlines()
+    assert code == 1
+    assert out[0].startswith("fail Headcount headcount: a correction removes the flag")
+    assert out[-1] == "fields: 0 ok of 17"  # 16 views and the flag; no sign-in was tried
+
+
+def test_a_correction_naming_the_field_resolves_its_flag(tmp_path):
+    corrections = real_corrections()
+    for item in corrections:
+        if item["target"] == "metrics.headcount.flags":
+            item["reason"] += (
+                " The Tableau field `Headcount` also reads is_exited_this_month: fine."
+            )
+    config = config_with(tmp_path, mismatched_headcount(), corrections)
+    assert validate.open_tableau_flags(config) == []
+
+
+def test_an_uncorrected_tableau_flag_is_open(tmp_path):
+    corrections = [c for c in real_corrections() if c["target"] != "metrics.headcount.flags"]
+    config = config_with(tmp_path, mismatched_headcount(), corrections)
+    (problem,) = validate.open_tableau_flags(config)
+    assert problem.startswith("Headcount headcount: the flag is open: The Tableau field")
+
+
+def test_a_field_with_an_unknown_glossary_id_is_open(tmp_path):
+    workbook = json.loads(TABLEAU_INPUT.read_text())
+    for item in workbook["calculated_fields"]:
+        if item["caption"] == "Hires":
+            item["glossary_id"] = "new_hires"
+    (problem,) = validate.open_tableau_flags(config_with(tmp_path, workbook))
+    assert problem.startswith("Hires mart_fct_employee_month: the flag is open: Tableau flag")
+
+
+def checks_for(change) -> dict:
+    layer, data = committed()
+    data = copy.deepcopy(data)
+    change(data)
+    return {c[:2]: c[2] for c in validate.tableau_checks(layer, data)}
+
+
+def sheet_of(data: dict, name: str) -> dict:
+    return next(s for s in data["worksheets"] if s["name"] == name)
+
+
+def test_a_worksheet_needs_exactly_one_date_range_kept_at_true():
+    def drop(data):
+        sheet = sheet_of(data, "hires_tile")
+        sheet["filters"] = [f for f in sheet["filters"] if f["field"] != "date range (month)"]
+
+    reason = checks_for(drop)[("Hires", "hires_tile")]
+    assert reason == "the worksheet has 0 date-range filters, not one"
+
+    def loosen(data):
+        for item in sheet_of(data, "hires_tile")["filters"]:
+            if item["field"] == "date range (month)":
+                item["values"] = ["false", "true"]
+
+    reason = checks_for(loosen)[("Hires", "hires_tile")]
+    assert reason == "the date range 'date range (month)' is not kept at true"
+
+
+def test_a_glossary_field_no_worksheet_shows_is_a_failure():
+    def hide(data):
+        sheet = sheet_of(data, "hires_tile")
+        sheet["fields"] = [f for f in sheet["fields"] if f["field"] != "Hires"]
+
+    checks = checks_for(hide)
+    assert checks[("Hires", "hires_tile")] == "no worksheet shows the field, so nothing checks it"
