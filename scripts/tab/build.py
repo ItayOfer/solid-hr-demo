@@ -62,6 +62,7 @@ PROXY = "sqlproxy"
 GREY = "#555555"
 BOLD = "Tableau Bold"  # Tableau writes bold text as this font, not as an attribute
 UNTITLED = {"data_as_of", "absence_sparkline"}  # zones shown without their worksheet's title
+AXIS_TITLES = {"month_start_date": "Month", "week_start_date": "Week"}  # captions, not renames
 ZOOM = {"turnover_by_manager": "fit-width"}  # 80 managers: the bars scroll; the rest fit
 
 ET.register_namespace("user", USER_NS)
@@ -844,6 +845,28 @@ def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: 
         _el(rule, "format", {**attrs, "value": "*d mmmm yyyy"})
         for attr, value in (("font-size", "9"), ("text-align", "right")):
             _el(rule, "format", {"attr": attr, "value": value})
+    if kind == "line":
+        date = sheet["dimensions"][0]
+        rule = _el(style, "style-rule", {"element": "axis"})
+        attrs = {"class": "0", "field": book.ref(date, "date"), "scope": "cols"}
+        word = AXIS_TITLES[book.column(date).column]
+        _el(rule, "format", {"attr": "title", **attrs, "value": word})  # not the field's name
+        if sheet["event_markers"]:  # the markers' labels staggered, so close dates don't collide
+            rule = _el(style, "style-rule", {"element": "refline"})
+            for number, _ in enumerate(sheet["event_markers"]):
+                place = ("top", "center", "bottom")[number % 3]
+                line = f"refline{number}"  # both names, as Tableau's style attributes list them
+                _el(rule, "format", {"attr": "vertical-align", "id": line, "value": place})
+                _el(rule, "format", {"attr": "valign", "id": line, "value": place})
+    if kind in {"heatmap", "bar", "highlight_table"}:  # no raw field names over the headers
+        rule = _el(style, "style-rule", {"element": "worksheet"})
+        for scope in ("rows", "cols"):
+            attrs = {"attr": "display-field-labels", "scope": scope, "value": "false"}
+            _el(rule, "format", attrs)
+    if kind == "heatmap":  # department names in full
+        rule = _el(style, "style-rule", {"element": "header"})
+        field = book.ref(DEPARTMENT_FIELD)
+        _el(rule, "format", {"attr": "width", "field": field, "value": "170"})
     rule = _el(style, "style-rule", {"element": "quick-filter"})  # the controls' titles
     for key in GLOBAL_FIELDS:
         attrs = {"attr": "title", "field": book.ref(key), "value": CONTROL_TITLES[key]}

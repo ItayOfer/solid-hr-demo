@@ -37,17 +37,17 @@
 <text x="10" y="14" font-size="10" fill="#616E7C" text-anchor="start">Department</text>
 <text x="10" y="29" font-size="12" fill="#1F2933" text-anchor="start">All  ▾</text>
 </g>
-<g data-item="legend:overtime_by_month_site" transform="translate(852 84)">
-<title>legend:overtime_by_month_site</title>
-<rect width="324" height="36" rx="6" fill="#FFFFFF" stroke="#E4E7EB" stroke-dasharray="3 3"/>
-<circle cx="17" cy="18" r="5" fill="#0072B2"/>
-<text x="28" y="22" font-size="12" fill="#1F2933" text-anchor="start">Head office</text>
-<circle cx="117.6" cy="18" r="5" fill="#009E73"/>
-<text x="128.6" y="22" font-size="12" fill="#1F2933" text-anchor="start">North</text>
-<circle cx="180.8" cy="18" r="5" fill="#D55E00"/>
-<text x="191.8" y="22" font-size="12" fill="#1F2933" text-anchor="start">South</text>
-<circle cx="244" cy="18" r="5" fill="#CC79A7"/>
-<text x="255" y="22" font-size="12" fill="#1F2933" text-anchor="start">Support</text>
+<g data-item="legend:missing_clock_outs_by_week_site" transform="translate(728 84)">
+<title>legend:missing_clock_outs_by_week_site</title>
+<rect width="448" height="48" rx="6" fill="#FFFFFF" stroke="#E4E7EB" stroke-dasharray="3 3"/>
+<circle cx="17" cy="24" r="5" fill="#0072B2"/>
+<text x="28" y="28" font-size="12" fill="#1F2933" text-anchor="start">Head office</text>
+<circle cx="117.6" cy="24" r="5" fill="#009E73"/>
+<text x="128.6" y="28" font-size="12" fill="#1F2933" text-anchor="start">North</text>
+<circle cx="180.8" cy="24" r="5" fill="#D55E00"/>
+<text x="191.8" y="28" font-size="12" fill="#1F2933" text-anchor="start">South</text>
+<circle cx="244" cy="24" r="5" fill="#CC79A7"/>
+<text x="255" y="28" font-size="12" fill="#1F2933" text-anchor="start">Support</text>
 </g>
 <g data-item="overtime_tile" transform="translate(24 136)">
 <title>overtime_tile</title>

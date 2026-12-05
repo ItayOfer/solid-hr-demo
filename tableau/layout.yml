@@ -5,7 +5,7 @@
 # Both dashboards are 1200 x 800, with a 24 px margin and 16 to 18 px gutters between zones.
 # Rows, top to bottom:
 #   title and headline, with "data as of" top right     y 14 to 72
-#   controls, with the site colour legend on the right  y 84 to 120
+#   controls, with the site colour legend on the right  y 84 to 132
 #   KPI tiles                                           y 136 to 216
 #   main chart                                          y 232 on
 #   supporting charts, each with its colour legend      to y 776
@@ -22,7 +22,7 @@ dashboards:
       - {item: date_to, x: 190, y: 84, w: 150, h: 36}
       - {item: mart_dim_department.site_id, x: 356, y: 84, w: 150, h: 36}
       - {item: mart_dim_department.department_id, x: 522, y: 84, w: 190, h: 36}
-      - {item: "legend:overtime_by_month_site", x: 852, y: 84, w: 324, h: 36}
+      - {item: "legend:missing_clock_outs_by_week_site", x: 728, y: 84, w: 448, h: 48}
       # Five tiles, 216 wide, 18 apart. The last one is split: the value, then its sparkline.
       - {item: overtime_tile, x: 24, y: 136, w: 216, h: 80}
       - {item: late_tile, x: 258, y: 136, w: 216, h: 80}
@@ -45,7 +45,7 @@ dashboards:
       - {item: date_to, x: 190, y: 84, w: 150, h: 36}
       - {item: mart_dim_department.site_id, x: 356, y: 84, w: 150, h: 36}
       - {item: mart_dim_department.department_id, x: 522, y: 84, w: 190, h: 36}
-      - {item: "legend:turnover_by_month_site", x: 852, y: 84, w: 324, h: 36}
+      - {item: "legend:turnover_by_month_site", x: 728, y: 84, w: 448, h: 48}
       # Four tiles, 276 wide, 16 apart.
       - {item: headcount_tile, x: 24, y: 136, w: 276, h: 80}
       - {item: turnover_tile, x: 316, y: 136, w: 276, h: 80}
