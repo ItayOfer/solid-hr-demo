@@ -8,7 +8,7 @@
 
 ## Context
 
-The agent must answer questions on the dashboards' metrics exactly, and handle questions beyond them. The reviewers' own product builds semantic models from what a client already has (BI tools, query logs, warehouse metadata, transformation code, documentation) and serves them to AI agents, including over MCP.
+The agent must answer questions on the dashboards' metrics exactly, and handle questions beyond them. A trustworthy agent needs a semantic layer built from what a client already has (BI tools, query logs, warehouse metadata, transformation code, documentation) and served to AI agents, including over MCP.
 
 ## Options
 
@@ -19,11 +19,11 @@ The agent must answer questions on the dashboards' metrics exactly, and handle q
 
 ## Decision
 
-Option 4. Tableau feeds the semantic layer, not the other way round: the assignment calls the Tableau extract "the single source of truth", and the reviewers' own product reads BI tools as an input. Tableau's calculated fields are written from the glossary approved at G3, the builder maps each one to SQL on the marts and flags disagreements, and parity evals prove the agent and the dashboards agree. Option 3 is a stretch comparison on the same questions.
+Option 4. Tableau feeds the semantic layer, not the other way round: the assignment calls the Tableau extract "the single source of truth", and a client's BI tool already holds its metric definitions, so it is an input to the layer. Tableau's calculated fields are written from the glossary approved at G3, the builder maps each one to SQL on the marts and flags disagreements, and parity evals prove the agent and the dashboards agree. Option 3 is a stretch comparison on the same questions.
 
 ## Why
 
-It shows the capability the reviewers' own product offers, keeps every answer traceable to certified SQL, works with any MCP client, and the package is reusable on any Snowflake schema.
+It shows the capability an HR analytics product needs: answers from governed, certified definitions rather than raw tables. Every answer is traceable to certified SQL, it works with any MCP client, and the package is reusable on any Snowflake schema.
 
 ## At scale
 

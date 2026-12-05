@@ -22,7 +22,7 @@ Option 3. The semantic layer system is core, not optional. Edge cases beyond wha
 
 ## Why
 
-It mirrors the reviewers' own product, it gives the walkthrough a strong thread (what the semantic layer adds, measured), and the gates protect the assignment's own requirements first.
+It puts a governed semantic layer, the part that makes an agent's answers trustworthy, at the centre; it gives the walkthrough a strong thread (what the semantic layer adds, measured), and the gates protect the assignment's own requirements first.
 
 ## At scale
 
