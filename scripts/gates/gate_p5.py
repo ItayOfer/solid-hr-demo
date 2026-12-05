@@ -1,0 +1,292 @@
+"""Gates G9 and G10 as amended by ADR-016: runs every automated row of docs/phases/P5.md and
+writes the report, docs/phases/P5-gate.md.
+
+The rows run in task order; then the report is written, T1.7 scans everything (that fresh report
+included) for account identifiers, the report is rewritten with T1.7's result, and the gate exits
+1 if any row failed. Hand checks are listed, not run.
+
+`--check-run` checks the scored run's record (rows T2.2 and T2.3): the saved results in the
+git-ignored evals/runs/<RUN>/ against the questions and the committed report, re-scoring every
+saved number reply in code with the runner's own functions; and the holdout asked once. It only
+reads Snowflake (the dimension tables' names, for label matching).
+
+Usage: make gate-p5
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gatelib import (  # noqa: E402
+    Row,
+    exits_zero,
+    learn_known,
+    pr_merged_and_green,
+    pr_number,
+    run_check,
+    sh,
+    write_report,
+)
+from sfconn import ROOT  # noqa: E402
+
+REPORT = ROOT / "docs" / "phases" / "P5-gate.md"
+RUN = "2026-12-05"
+RUNS = ROOT / "evals" / "runs"
+EVAL_REPORT = ROOT / "evals" / "reports" / f"{RUN}.md"
+ADR016 = "docs/decisions/ADR-016-p5-one-scored-run.md"
+SETS = ("parity", "beyond_dev", "beyond_holdout", "behaviour")
+LONG = 1800
+CHECK_RUN = "uv run python scripts/gates/gate_p5.py --check-run"
+
+
+def runner():
+    """The runner module (scripts/evals/run_evals.py), loaded by path."""
+    path = ROOT / "scripts" / "evals" / "run_evals.py"
+    spec = importlib.util.spec_from_file_location("run_evals", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def report_totals(text: str) -> dict[str, tuple[int, int]]:
+    """The report's totals table: set -> (passed, of)."""
+    found = re.findall(r"^\| `(\w+)` \| (\d+) \| (\d+) \|", text, flags=re.MULTILINE)
+    return {name: (int(ok), int(of)) for name, ok, of in found}
+
+
+def check_run() -> int:
+    """Rows T2.2 and T2.3, printed as two lines; exit 1 if either fails."""
+    rv = runner()
+    folder = RUNS / RUN
+    questions = {q["id"]: q for s in SETS for q in rv.load_set(s)}
+    results = {}
+    for path in sorted(folder.glob("*.result.json")):
+        r = json.loads(path.read_text())
+        results[r["id"]] = r
+    problems = []
+    if set(results) != set(questions):
+        missing = sorted(set(questions) - set(results))
+        extra = sorted(set(results) - set(questions))
+        problems.append(f"results missing {missing[:5]}, unexpected {extra[:5]}")
+
+    _, dims = rv.warehouse_facts([])
+    labels = rv.label_map(dims)
+    rescored = 0
+    for qid, r in sorted(results.items()):
+        q = questions.get(qid, {})
+        if r["set"] == "behaviour":
+            continue
+        rows = r.get("extracted")
+        again = bool(rows) and rv.score_rows(q, rv.normalise(rows, labels))[0]
+        if again == r["passed"]:
+            rescored += 1
+        else:
+            problems.append(f"{qid}: saved {r['passed']}, re-scored {again}")
+    numbers = sum(1 for r in results.values() if r["set"] != "behaviour")
+
+    saved = {s: (0, 0) for s in SETS}
+    for r in results.values():
+        ok, of = saved[r["set"]]
+        saved[r["set"]] = (ok + bool(r["passed"]), of + 1)
+    shown = report_totals(EVAL_REPORT.read_text()) if EVAL_REPORT.exists() else {}
+    if shown != saved:
+        problems.append(f"report totals {shown} differ from the saved results {saved}")
+    first = sum(
+        1 for r in results.values() if r["set"] == "behaviour" and r["first_verdict"]["passed"]
+    )
+    run_ok = not problems
+    print(
+        f"run: {len(results)} results, {rescored} of {numbers} number replies rescored the same, "
+        f"behaviour {saved['behaviour'][0]} of 12 (first judge {first}), "
+        + ("report totals match" if run_ok else "PROBLEMS: " + "; ".join(problems))
+    )
+
+    holdout = sorted(folder.glob("beyond_holdout_*.result.json"))
+    transcripts = sorted(folder.glob("beyond_holdout_*.jsonl"))
+    elsewhere = [
+        str(p.relative_to(RUNS)) for p in RUNS.glob("*/beyond_holdout_*") if p.parent.name != RUN
+    ]
+    hold_ok = len(holdout) == 15 and len(transcripts) == 15 and not elsewhere
+    print(
+        "holdout: 15 asked once"
+        if hold_ok
+        else f"holdout: {len(holdout)} results, {len(transcripts)} transcripts, "
+        f"elsewhere: {elsewhere}"
+    )
+    return 0 if run_ok and hold_ok else 1
+
+
+# --- rows --------------------------------------------------------------------------------------
+
+
+def pytest_passes(files: str, count: int):
+    def check() -> tuple[bool, str]:
+        r = sh(f"uv run pytest {files} -q | tail -n 1", timeout=LONG)
+        last = r.out.strip()
+        return bool(re.match(rf"^{count} passed( |,|$)", last)), r.text or f"exit {r.code}"
+
+    return check
+
+
+def last_line_is(target: str, expected: str):
+    def check() -> tuple[bool, str]:
+        r = sh(f"make -s {target} < /dev/null", timeout=LONG)
+        lines = [line for line in r.out.splitlines() if line.strip()]
+        last = lines[-1].strip() if lines else ""
+        return r.code == 0 and last == expected, f"exit {r.code}; last line: {last}\n{r.text}"
+
+    return check
+
+
+def run_line(prefix: str, expected: str):
+    """A line of `--check-run`'s output starts with `prefix` and is exactly `expected`."""
+
+    def check() -> tuple[bool, str]:
+        r = sh(CHECK_RUN, timeout=LONG)
+        line = next((x for x in r.out.splitlines() if x.startswith(prefix)), "")
+        return line == expected, f"exit {r.code}\n{r.text}"
+
+    return check
+
+
+def first_run_shown() -> tuple[bool, str]:
+    n = pr_number("test/p5-acceptance")
+    if not n:
+        return False, "no PR found from test/p5-acceptance"
+    body = f"gh pr view {n} --json body --jq .body"
+    fails = sh(f"{body} | grep -cE '^T2\\.[1-4] fail'").out.strip()
+    exits = sh(f"{body} | grep -c 'exit 1'").out.strip()
+    ok = fails == "4" and exits.isdigit() and int(exits) >= 1
+    return ok, f"PR #{n}: failing first-run T2 rows shown: {fails}; lines with exit 1: {exits}"
+
+
+def decisions() -> tuple[bool, str]:
+    accepted = sh(f"grep -c '\\*\\*Status:\\*\\* Accepted' {ADR016}").out.strip()
+    n6 = sh(
+        "grep -cE '^\\| N6 .*\\| provided \\(2026-12-05\\)' docs/process/needs-from-you.md"
+    ).out.strip()
+    return accepted == "1" and n6 == "1", f"ADR-016 accepted lines: {accepted}; N6 provided: {n6}"
+
+
+def scan() -> tuple[bool, str]:
+    r = sh("make -s scan-identifiers < /dev/null")
+    ok = r.code == 0 and "gate report docs/phases/P5-gate.md: 0" in r.out.splitlines()
+    return ok, f"exit {r.code}\n{r.text}"
+
+
+ROWS = [
+    Row(
+        "T1.1",
+        "the acceptance tests pass",
+        "uv run pytest tests/evals/test_p5_acceptance.py -q | tail -n 1  → 6 passed",
+        pytest_passes("tests/evals/test_p5_acceptance.py", 6),
+    ),
+    Row(
+        "T1.2",
+        "the acceptance PR shows its first gate run failing",
+        "gh pr view PR(test/p5-acceptance) --json body | grep -cE '^T2\\.[1-4] fail'; … 'exit 1'",
+        first_run_shown,
+    ),
+    Row(
+        "T1.3",
+        "G9: the holdout is unchanged since its hash was committed",
+        "shasum -a 256 -c evals/questions/holdout.sha256",
+        exits_zero("shasum -a 256 -c evals/questions/holdout.sha256"),
+    ),
+    Row(
+        "T1.4",
+        "G9: every reference SQL still returns its recorded answer",
+        "make -s eval-questions < /dev/null  → last line: questions: 51 ok of 51",
+        last_line_is("eval-questions", "questions: 51 ok of 51"),
+    ),
+    Row(
+        "T1.5",
+        "nothing tuned: the layer, the server and the questions as released in v0.5.0",
+        "git diff --quiet v0.5.0 -- semantic packages/semantic_mcp evals/questions",
+        exits_zero(
+            "git diff --quiet v0.5.0 -- semantic packages/semantic_mcp evals/questions",
+            show="git diff --stat v0.5.0 -- semantic packages/semantic_mcp evals/questions",
+        ),
+    ),
+    Row(
+        "T1.6",
+        "ADR-016 accepted; N6 recorded as provided",
+        f"grep -c 'Status:** Accepted' {ADR016}; grep N6 provided (2026-12-05)",
+        decisions,
+    ),
+    Row(
+        "T2.1",
+        "the runner's unit tests pass",
+        "uv run pytest tests/evals/test_run_evals.py -q | tail -n 1  → 7 passed",
+        pytest_passes("tests/evals/test_run_evals.py", 7),
+    ),
+    Row(
+        "T2.2",
+        "G10: the report's totals equal the saved results; every number reply re-scores the same",
+        f"{CHECK_RUN}  → run: 63 results, 51 of 51 number replies rescored the same, "
+        "behaviour 10 of 12 (first judge 8), report totals match",
+        run_line(
+            "run:",
+            "run: 63 results, 51 of 51 number replies rescored the same, "
+            "behaviour 10 of 12 (first judge 8), report totals match",
+        ),
+    ),
+    Row(
+        "T2.3",
+        "G10: the holdout asked exactly once",
+        f"{CHECK_RUN}  → holdout: 15 asked once",
+        run_line("holdout:", "holdout: 15 asked once"),
+    ),
+    Row(
+        "T2.4",
+        "PR from feat/p5-eval-run merged into dev, CI green",
+        "gh pr view PR(feat/p5-eval-run) --json state,baseRefName; gh pr checks",
+        pr_merged_and_green("feat/p5-eval-run"),
+    ),
+]
+
+SCAN = Row(
+    "T1.7",
+    "no account identifier anywhere public, this report included",
+    "make -s scan-identifiers < /dev/null",
+    scan,
+)
+
+HAND = [
+    ("T3.1", "hand check, see G10 (item 1): Itay reads the eval report and its six failures"),
+    ("T3.2", "hand check, see G10 (item 2): Itay accepts the result against the reference bars"),
+    ("T3.3", "hand check, see G10 (item 3): Itay confirms ADR-016, the agent on Sonnet 5.5"),
+]
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv == ["--check-run"]:
+        return check_run()
+    started = dt.datetime.now().astimezone()
+    learn_known()
+    rows = list(ROWS)
+    for row in rows:
+        row.passed, row.output = run_check(row)
+        print(f"{row.id} {'pass' if row.passed else 'fail'}  {row.criterion}", flush=True)
+
+    SCAN.passed, SCAN.output = False, "not run yet"
+    write_report(REPORT, "P5", [*rows, SCAN], HAND, started, scan_done=False)
+    SCAN.passed, SCAN.output = run_check(SCAN)
+    print(f"{SCAN.id} {'pass' if SCAN.passed else 'fail'}  {SCAN.criterion}")
+    rows.append(SCAN)
+    write_report(REPORT, "P5", rows, HAND, started, scan_done=True)
+
+    passed = sum(r.passed for r in rows)
+    print(f"\n{passed} of {len(rows)} automated rows pass. Report: docs/phases/P5-gate.md")
+    return 0 if passed == len(rows) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

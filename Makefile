@@ -157,8 +157,8 @@ gate-p3: ## Gates G6-G7 checks, writes docs/phases/P3-gate.md
 gate-p4: ## Gate G8 checks, writes docs/phases/P4-gate.md
 	uv run python scripts/gates/gate_p4.py
 
-gate-p5: ## Gates G9-G10 checks
-	$(call pending,P5)
+gate-p5: ## Gates G9-G10 checks (as amended by ADR-016), writes docs/phases/P5-gate.md
+	uv run python scripts/gates/gate_p5.py
 
 gate-p6: ## Gate G11 checks
 	$(call pending,P6)
