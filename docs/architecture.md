@@ -21,7 +21,7 @@ Each section below names the component's entities, its decision record and its c
 
 **Code:** `data/out` (generated, not committed). **Decision:** [ADR-012](decisions/ADR-012-data-pipeline.md).
 
-The generator writes what Parcelo's source systems would export: 14 files from an HR system, a time clock and a leave system, as CSV, plus `truth.json` with the planted facts. Anomalies are planted on purpose: missing clock-outs, double punches and late arrivals.
+The generator writes what Parcelo's source systems would export: 14 CSV files from five source systems (HR, time clock, leave, finance and operations), plus `truth.json` with the planted facts. Anomalies are planted on purpose: missing clock-outs, double punches and late arrivals.
 
 **Check:** the 14 invariants (R1 to R5), ported to DuckDB, pass on the files before anything is loaded.
 
@@ -36,7 +36,7 @@ One schema holds four layers, marked by prefix.
 | `raw_` | The loader: files put to an internal stage, then COPY INTO | The source files as delivered, all text, plus load metadata |
 | `stg_` | dbt views | Typed and renamed; anomalies flagged, never deleted |
 | `core_` | dbt tables | The normalised model: effective-dated assignments, pay history, lifecycle events, clock events, leave requests |
-| `mart_` | dbt tables | A star schema for analysis: `mart_fct_employee_month`, `mart_fct_employee_day`, leave and event facts, and `mart_dim_…` dimensions |
+| `mart_` | dbt tables | A star schema for analysis: `mart_fct_employee_month`, `mart_fct_employee_day`, `mart_fct_department_month`, leave and event facts, and `mart_dim_…` dimensions |
 
 Every table and column carries a Snowflake comment generated from the spec. That metadata is what the semantic layer builder reads first.
 
@@ -63,7 +63,7 @@ Every table and column carries a Snowflake comment generated from the spec. That
 2. The dbt manifest: models, sources, tests, descriptions and lineage.
 3. The Tableau workbook: data source fields, calculated fields and the dashboards that use them, read from the workbook file downloaded through Tableau's REST API.
 4. The approved glossary.
-5. Optionally, query history as a usage signal.
+5. Not built: query history as a usage signal (an optional extra in ADR-001).
 
 **Steps:** introspect, draft, corrections, certify, serve.
 

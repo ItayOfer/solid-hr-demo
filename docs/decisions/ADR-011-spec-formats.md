@@ -29,7 +29,7 @@ Option 3, with these choices:
 
 ### Amendment: format extensions made during P1
 
-_Approved by Itay at the P1 close, 2026-12-03._
+_Accepted at the P1 close, 2026-12-03._
 
 Each extension below was made in a task's PR, reviewed there, and approved as part of that artifact at its gate. This amendment records them as format decisions, so P2 (generator, dbt) and P4 (Tableau) can rely on them. `spec/README.md` documents each one field by field.
 

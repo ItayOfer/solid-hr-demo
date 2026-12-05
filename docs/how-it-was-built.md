@@ -23,17 +23,18 @@ G12 comes after G11: the repository is shared and the invitations are sent, by a
 **Every task follows one loop.**
 
 1. An issue states the task, its acceptance criteria and the requirement it serves ([traceability](traceability.md)).
-2. A branch is cut from `dev`, and the acceptance tests are committed first, failing.
+2. A branch is cut from `dev`. The phase's acceptance tests are already there: its first pull request committed them, failing.
 3. A builder agent writes the code in its own worktree.
 4. A pull request opens, and CI runs everything that needs no credentials.
 5. The reviewer agent checks the diff against the issue and the rules, without the builder's reasoning. Its findings are fixed on the same branch.
 6. The owner reads the pull request and gives the OK.
 7. The pull request is squash-merged into `dev`. It carries its own line in the [journal](journal.md).
 
-**A person decides at four kinds of checkpoint.**
+**A person decides at five kinds of checkpoint.**
 
 - The go on each phase's spec, after the phase-auditor's readiness checks.
 - Hand checks at each gate, on top of the automated ones.
+- The OK on every pull request, after the reviewer agent.
 - Certification of the semantic layer. Only a person runs `make certify`.
 - An end-to-end review before anything is shared.
 
@@ -42,7 +43,7 @@ G12 comes after G11: the repository is shared and the invitations are sent, by a
 
 ## Agents
 
-Each agent has a card in `.claude/agents/` that fixes its model, effort and the paths it may touch.
+Each agent has a card in `.claude/agents/` that fixes its model and effort, and a page in `docs/agents/` that says what it owns and must not do. The lead's brief names the paths each task may change.
 
 | Agent | Role | Job | Model | Effort |
 | --- | --- | --- | --- | --- |
@@ -74,8 +75,8 @@ Agents never spawn agents. Only a lead session does, and at most four agents run
 | `make test` | All | pytest without the Snowflake, Tableau and LLM markers | The unit and spec tests pass; this is what CI runs |
 | `make sf-ping` | P0 access | `scripts/sf/ping.py` | Sign-in to Snowflake works and names the schema and method |
 | `make sf-probe` | P0 access | `scripts/sf/probe.py` | What may be created in `TEST_SANDBOX.ASSIGNMENT_ITAY`, then cleans up |
-| `make sf-probe-tableau` | P0 access | `scripts/sf/probe_tableau.py` | Tableau can read a probe table, created or dropped on request |
-| `make scan-identifiers` | P6 delivery | `scripts/gates/scan_identifiers.py` | No account identifier appears in public files |
+| `make sf-probe-tableau` | P0 access | `scripts/sf/probe_tableau.py` | Creates or drops the probe table that Tableau's connection test reads |
+| `make scan-identifiers` | P0 setup (extended in P6) | `scripts/gates/scan_identifiers.py` | No account identifier appears in public files |
 | `make erd` | P1 design | `hr_datagen.erd` | `docs/erd.md` is written from `spec/schema.yml` |
 | `make erd-image` | P6 delivery | `scripts/docs/erd_image.py` | The ERD pictures match the spec, byte for byte |
 | `make summary-pdf` | P6 delivery | `scripts/docs/summary_pdf.py` | The summary renders to PDF with working links |
@@ -92,7 +93,7 @@ Agents never spawn agents. Only a lead session does, and at most four agents run
 | `make row-counts` | P2 data | `scripts/gates/warehouse.py counts` | Every table's row count fits the phase spec's rules |
 | `make qa-p2` | P2 data | `scripts/qa/p2_qa.py` | The gate G5 evidence: charts, samples and three histories |
 | `make semantic-inputs` | P3 semantic layer | dbt parse, then the `semantic-mcp` CLI's `introspect` | The warehouse and the dbt manifest are read into clean snapshots |
-| `make semantic-build` | P3 semantic layer | The `semantic-mcp` CLI's `build` | The layer is drafted, corrected and certified from the inputs |
+| `make semantic-build` | P3 semantic layer | The `semantic-mcp` CLI's `build` | The layer is drafted from the inputs, with the recorded corrections and certifications applied |
 | `make semantic-live` | P3 semantic layer | The `semantic-mcp` CLI's `validate --live` | Every metric compiles and runs on Snowflake |
 | `make certify` | P3 semantic layer | The `semantic-mcp` CLI's `certify` | A person certifies metrics, in their own terminal only |
 | `make semantic-tableau` | P3 semantic layer | The `semantic-mcp` CLI's `introspect tableau` and `validate --tableau` | The workbook's fields match the layer; it stops now that the worksheet views are hidden |

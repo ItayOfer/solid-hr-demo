@@ -21,7 +21,7 @@ What we found on 4 December:
 
 ## Options
 
-1. **Hand build, as planned.** Certain to be possible in the browser, apart from the gaps the guide flags. It costs Itay about five hours, on the busiest day.
+1. **Hand build, as planned.** Certain to be possible in the browser, apart from the gaps the guide flags. It costs Itay about five hours.
 2. **A generator in the repo.** A script writes the data source and workbook files from `workbook.yml` plus a layout file, validates them against Tableau's schema, and publishes them through the REST API. It's agent time, not Itay's, and the spec stays the single source. The risk: the file format is large, and a detail the schema accepts can still render wrongly, so every layer of checking below has to pass.
 3. **Tableau's Document API.** Official, but it only edits connections in existing files; it doesn't author worksheets or dashboards.
 4. **A third-party MCP server or package.** It would be faster to start, but it's unvetted code running against Itay's Tableau site and the Snowflake connection.
@@ -64,7 +64,7 @@ Each layer must pass before the next:
 
 ## Why
 
-- **Itay's time,** on the busiest day, for work whose every field is already specified.
+- **Itay's time,** for work whose every field is already specified.
 - **The spec becomes the build, not a description of it.** That is the same idea as the semantic layer, and it makes a good interview story.
 - **The safety net was already built for the hand route** (the 14 checks and the 51-view parity), and it applies unchanged.
 

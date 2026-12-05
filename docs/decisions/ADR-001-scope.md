@@ -18,11 +18,11 @@ The assignment asks for a data model, two dashboards on one extract, and an agen
 
 ## Decision
 
-Option 3. The semantic layer system is core, not optional. Edge cases beyond what this warehouse needs are out of scope. Query-history signals and a comparison with Tableau's own agent tools are optional extras, first to drop if time is short.
+Option 3. The semantic layer system is core, not optional. Edge cases beyond what this warehouse needs are out of scope. Query-history signals and a comparison with Tableau's own agent tools are optional extras.
 
 ## Why
 
-It answers the real question behind the assignment, whether the agent can be trusted, with something measured. It gives the walkthrough a strong thread (what the semantic layer adds, and how it is checked), and the gates protect the assignment's own requirements first.
+It mirrors the reviewers' own product, it gives the walkthrough a strong thread (what the semantic layer adds, measured), and the gates protect the assignment's own requirements first.
 
 ## At scale
 

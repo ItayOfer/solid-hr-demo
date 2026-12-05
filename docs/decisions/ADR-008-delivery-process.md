@@ -30,7 +30,7 @@ Two more P0 exceptions:
 
 ### P1: hand checks at each task's PR
 
-_Approved by Itay on 2026-12-03, at the P1 go._
+_Accepted at the P1 go, 2026-12-03._
 
 P1 has four gates (G1 to G4), each on one design file made by one task. Itay does each gate's hand check on that task's PR, before it merges, instead of all four after `make gate-p1`: each check then reads one artifact while it is fresh, and the next task builds on an approved one (the glossary on the approved model, the sketches on the approved glossary). The PR records the result in its journal line (G1 also in ADR-002's status). If a later PR changes an approved artifact, that PR asks Itay to re-check the change. At the gate, `make gate-p1` still runs every automated check, and Itay confirms the four records and reads the gate report.
 

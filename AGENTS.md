@@ -9,7 +9,7 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 - `packages/hr_datagen`: simulates a fictional company ("Parcelo") and writes the files its source systems would export.
 - `pipeline/`: a dbt project that models the data in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, inside `TEST_SANDBOX.ASSIGNMENT_ITAY`.
 - Tableau Cloud: one published extract on the marts and exactly two dashboards, generated from the spec in `tableau/` by script and checked by Itay (ADR-015).
-- `packages/semantic_mcp`: the reusable part. It reads what a client already has (warehouse metadata, dbt code, the Tableau workbook, an approved glossary, optionally query history), drafts a semantic layer, lets a human certify it, and serves the certified layer to any agent over MCP.
+- `packages/semantic_mcp`: the reusable part. It reads what a client already has (warehouse metadata, dbt code, the Tableau workbook, an approved glossary), drafts a semantic layer, lets a human certify it, and serves the certified layer to any agent over MCP.
 - `evals/`: proves the agent matches the dashboards exactly and handles questions beyond them.
 
 **The assignment is the north star.** `docs/traceability.md` maps every requirement to a phase and a check. Work that serves no row there does not happen without a decision record that Itay approved.
@@ -41,7 +41,7 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 - **Conventional commits**, for example `feat(datagen): simulate clock events`, `test(semantic): compiler snapshots`, `docs: ERD`.
 - **PRs follow `.github/pull_request_template.md`** and must be understandable in under two minutes.
 - **Every real choice gets a decision record** in `docs/decisions/` (copy `ADR-000-template.md`).
-- **Journal.** One dated line in `docs/journal.md` per merged PR, decision, model override and gate. Each PR carries its own journal line, since nobody commits on `dev`.
+- **Journal.** One line in `docs/journal.md` per merged PR, decision, model override (with its reason) and gate, under its phase's heading, oldest first: `- YYYY-MM-DD: what happened (#NN)`. No clock times, no quotes. Each PR carries its own journal line, since nobody commits on `dev`.
 - **Phase transitions follow `docs/process/phase-transition.md`** exactly: plan, readiness check, tests first, build, exit audit.
 
 ## Quality bar

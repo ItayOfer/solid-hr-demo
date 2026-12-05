@@ -334,9 +334,9 @@ def draw(out: Path) -> None:
     ax.text(
         0.55,
         0.78,
-        "Gates G0 to G12 (make gate-pN: automated rows, then hand checks)  ·  CI on "
-        "every PR (lint, tests, secret scan)  ·  dbt invariant tests (R1 to R5)  ·  Tableau "
-        "parity (every view equals SQL)  ·  evals (63 questions)  ·  identifier scan",
+        "Gates G0 to G11 (make gate-pN, then hand checks; G12 by hand)  ·  CI on every PR "
+        "(lint, tests, secret scan)  ·  dbt invariant tests (R1 to R5)  ·  Tableau parity "
+        "at G8 (every view equals SQL)  ·  evals (63 questions)  ·  identifier scan",
         fontsize=9,
         color=INK,
         va="center",

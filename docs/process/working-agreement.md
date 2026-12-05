@@ -14,7 +14,7 @@
 4. Hooks and CI run lint, unit, spec and consistency checks.
 5. The reviewer agent checks the diff against the issue and AGENTS.md without the builder's reasoning; findings are fixed on the same branch.
 6. Itay reads the PR and can explain it back in his own words. Anything he can't explain gets simplified or documented.
-7. The lead squash-merges into `dev` after Itay's OK and closes the issue. The PR itself carries its journal line, plus a decision record if a real choice was made, since nobody commits on `dev`.
+7. The lead squash-merges into `dev` after Itay's OK and closes the issue. The PR itself carries its journal line (format below), plus a decision record if a real choice was made, since nobody commits on `dev`.
 
 ## Models and effort
 
@@ -22,11 +22,11 @@ Each agent file in `.claude/agents/` sets a default model and effort (see `docs/
 
 ## Decision records
 
-Copy `docs/decisions/ADR-000-template.md` to the next number. Write one whenever there were real options: context, options, the choice, why, what changes at scale, and what we would do differently with more time. Status starts as `Proposed`; Itay's OK makes it `Accepted`.
+Copy `docs/decisions/ADR-000-template.md` to the next number. Write one whenever there were real options: context, options, the choice, why, what changes at scale, and what we would do differently with more time. Status starts as `Proposed`; Itay's OK makes it `Accepted, <YYYY-MM-DD>`.
 
 ## Journal
 
-`docs/journal.md`, newest first, one line each: date and time, what happened, link (PR, issue, ADR, gate report). It feeds the interview notes at the end.
+`docs/journal.md`: one heading per phase, oldest first, one line each: `- YYYY-MM-DD: what happened (#NN)`, with a link to an ADR or gate report where it helps. No clock times and no quotes. It feeds the interview notes at the end.
 
 ## Credentials and private files
 
