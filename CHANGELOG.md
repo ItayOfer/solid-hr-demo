@@ -28,7 +28,7 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 - chore(semantic): Itay's corrections and certification (P3-T8) (#103)
 - docs: README quickstart and semantic-mcp package README (P3-T7) (#106)
 - feat(semantic): Tableau input and the view-numbers check (P3-T9) (#119)
-- docs: close P3 at gates G6 and G7 (#CLOSE)
+- docs: close P3 at gates G6 and G7 (#122)
 
 P3 ran alongside P4 on the same `dev`, so this release's tree also carries P4's work (#98 to #116), released as `v0.5.0` right after it.
 
