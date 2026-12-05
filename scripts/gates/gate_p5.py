@@ -221,6 +221,12 @@ ROWS = [
         decisions,
     ),
     Row(
+        "T1.8",
+        "G9: the question set's format, counts, tables and independence rule (P3's tests)",
+        "uv run pytest tests/evals/test_p3_questions.py -q | tail -n 1  → 5 passed",
+        pytest_passes("tests/evals/test_p3_questions.py", 5),
+    ),
+    Row(
         "T2.1",
         "the runner's unit tests pass",
         "uv run pytest tests/evals/test_run_evals.py -q | tail -n 1  → 7 passed",
@@ -228,7 +234,7 @@ ROWS = [
     ),
     Row(
         "T2.2",
-        "G10: the report's totals equal the saved results; every number reply re-scores the same",
+        "G10: the report's totals equal the saved results; extracted figures re-score the same",
         f"{CHECK_RUN}  → run: 63 results, 51 of 51 number replies rescored the same, "
         "behaviour 10 of 12 (first judge 8), report totals match",
         run_line(
@@ -259,9 +265,12 @@ SCAN = Row(
 )
 
 HAND = [
-    ("T3.1", "hand check, see G10 (item 1): Itay reads the eval report and its six failures"),
-    ("T3.2", "hand check, see G10 (item 2): Itay accepts the result against the reference bars"),
-    ("T3.3", "hand check, see G10 (item 3): Itay confirms ADR-016, the agent on Sonnet 5.5"),
+    ("T3.1", "hand check, see P5.md (item 1): Itay reads the report and its six failures"),
+    (
+        "T3.2",
+        "hand check, see P5.md (item 2): the judge's correction; accept the result or send back",
+    ),
+    ("T3.3", "hand check, see P5.md (item 3): Itay confirms ADR-016 and its amendment"),
 ]
 
 

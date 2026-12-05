@@ -1,6 +1,6 @@
 # ADR-009 How we prove it works: evals
 
-- **Status:** Accepted
+- **Status:** Accepted; its runs, baseline and pass bars amended for this submission by [ADR-016](ADR-016-p5-one-scored-run.md) (one scored run, bars reported, not enforced)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A3.2, A3.3, D3
