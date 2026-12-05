@@ -74,7 +74,7 @@ def wide_pictures(text: str) -> str:
 
 
 def sources_digest(text: str) -> str:
-    digest = hashlib.sha256(text.encode())
+    digest = hashlib.sha256(SOURCE.read_bytes())  # the file as stored, as the test reads it
     for target in PICTURE.findall(text):
         digest.update((SOURCE.parent / target).read_bytes())
     return digest.hexdigest()

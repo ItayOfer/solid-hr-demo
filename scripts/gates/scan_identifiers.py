@@ -11,7 +11,8 @@ is a failure, never a clean scan.
 ADR-017 (P6-T3): the Tableau site content URL is one more identifier, read from the main checkout's
 `.env` (`TABLEAU_SITE_CONTENT_URL`) and never printed; a missing or empty key fails the scan. It is
 counted everywhere above and in the release notes, except in `deliverables/summary.md` and
-`deliverables/summary.pdf`, where `site_problems` allows it only inside the two dashboard links.
+`deliverables/summary.pdf`, where `site_problems` allows it only inside the two dashboard links;
+the PDF's visible text, read with pdftotext where it is installed, must not show it at all.
 
 Usage: make scan-identifiers   (run with input closed, so a sign-in prompt fails instead of waiting)
 """
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 from collections.abc import Iterable, Iterator
@@ -153,12 +155,38 @@ def read_site() -> str:
     return ""
 
 
+def pdf_text(pdf: Path) -> str | None:
+    """The PDF's visible text through pdftotext, or None where pdftotext isn't installed."""
+    if not shutil.which("pdftotext") or not pdf.exists():
+        return None
+    return subprocess.run(
+        ["pdftotext", "-raw", str(pdf), "-"], capture_output=True, text=True, check=True
+    ).stdout
+
+
+def summary_problems(site: str) -> list[str]:
+    """ADR-017 on the two summary files: the raw bytes, and the PDF's visible text when it
+    can be read (the page text is compressed, so the raw bytes alone can't show it)."""
+    summary, pdf = ROOT / SUMMARY_MD, ROOT / SUMMARY_PDF
+    problems = site_problems(
+        site,
+        summary.read_text() if summary.exists() else "",
+        pdf.read_bytes() if pdf.exists() else b"",
+    )
+    visible = pdf_text(pdf)
+    if visible is None:
+        print("summary and PDF (ADR-017): pdftotext not installed, the PDF's visible text not read")
+    elif _spans(visible, site):
+        problems.append(f"{len(_spans(visible, site))} match(es) in the PDF's visible text")
+    return problems
+
+
 def release_bodies() -> list[str]:
     raw = run(["gh", "api", "--paginate", f"repos/{REPO}/releases"])
     decoder, bodies, pos, raw = json.JSONDecoder(), [], 0, raw.strip()
     while pos < len(raw):
         doc, end = decoder.raw_decode(raw, pos)
-        bodies += [release.get("body") or "" for release in doc]
+        bodies += [f"{r.get('name') or ''}\n{r.get('body') or ''}" for r in doc]  # title, body
         pos = end
         while pos < len(raw) and raw[pos].isspace():
             pos += 1
@@ -197,7 +225,11 @@ def main() -> int:
     if not values:
         print("cannot read the account identifiers: Snowflake returned none")
         return 1
-    site = read_site()
+    try:
+        site = read_site()
+    except Exception as exc:  # print only the type, as above
+        print(f"cannot read the Tableau site content URL: {type(exc).__name__}")
+        return 1
     if not site:
         print(
             "cannot read the Tableau site content URL: TABLEAU_SITE_CONTENT_URL in .env (ADR-017)"
@@ -210,13 +242,11 @@ def main() -> int:
         return 1
     for place, n in counts.items():
         print(f"{place}: {n}")
-    summary = ROOT / SUMMARY_MD
-    pdf = ROOT / SUMMARY_PDF
-    problems = site_problems(
-        site,
-        summary.read_text() if summary.exists() else "",
-        pdf.read_bytes() if pdf.exists() else b"",
-    )
+    try:
+        problems = summary_problems(site)
+    except Exception as exc:
+        print(f"summary and PDF (ADR-017) could not be read: {type(exc).__name__}")
+        return 1
     for problem in problems:
         print(f"summary and PDF (ADR-017): {problem}")
     if not problems:
