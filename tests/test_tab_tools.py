@@ -582,3 +582,49 @@ def test_a_republish_does_not_move_the_refresh_time() -> None:
     }
     model = check.parse(records, xmlmodel.read_xml(SOURCE), None)
     assert model["data_source"]["refreshed_at"] == "2026-12-05T00:04:13.099000+00:00"
+
+
+# ------------------------------------- check 3: the sqlproxy must point at the published source
+
+
+def test_a_sqlproxy_to_another_data_source_is_not_the_published_one() -> None:
+    spec = {"data_source": {"name": "Parcelo HR marts"}}
+    fields = xmlmodel.parse_source(xmlmodel.read_xml(SOURCE))["fields"]
+    root = xmlmodel.read_xml(BOOK)
+    dbname = next(c.get("dbname") for c in root.iter("connection") if c.get("class") == "sqlproxy")
+    # the published data source's content URL: the fixture's sqlproxy names it
+    same = xmlmodel.parse_workbook(root, fields, dbname)
+    assert same["data_sources"] == ["Parcelo HR marts"]
+    assert check._check_data_source(model_of(same), spec, {}, {})[0]
+    # not checked when the records have no content URL
+    assert xmlmodel.parse_workbook(root, fields)["data_sources"] == ["Parcelo HR marts"]
+    # a content URL it does not name: a copy under the same caption, pointing elsewhere
+    other = xmlmodel.parse_workbook(root, fields, "SomeOtherDataSource")
+    assert other["data_sources"] == [f"Parcelo HR marts (sqlproxy to {dbname})"]
+    ok, detail = check._check_data_source(model_of(other), spec, {}, {})
+    assert not ok
+    assert "sqlproxy to" in detail
+
+
+def test_the_content_url_in_the_records_reaches_the_workbook_parse() -> None:
+    records = {"workbooks": [], "data_sources": [], "built_at": None}
+    source_xml, book_xml = xmlmodel.read_xml(SOURCE), xmlmodel.read_xml(BOOK)
+    records["source"] = {"content_url": "SomeOtherDataSource"}
+    model = check.parse(records, source_xml, book_xml)
+    assert model["workbook"]["data_sources"][0].startswith("Parcelo HR marts (sqlproxy to ")
+    records["source"] = {}  # fake records without it: not checked
+    assert check.parse(records, source_xml, book_xml)["workbook"]["data_sources"] == [
+        "Parcelo HR marts"
+    ]
+
+
+def test_a_link_without_the_s0_marker_is_read_by_its_values() -> None:
+    """The first pattern needs `~s0=`; this link has only `=<[field]~na>`: the fallback reads it."""
+    text = LINK_ONLY.replace(
+        LINK,
+        "tsl:Board?%5Bsqlproxy.123%5D.%5Bsite_id%5D=&lt;[site_id]~na&gt;"
+        "&amp;%5Bsqlproxy.123%5D.%5Bdepartment_id%5D=&lt;[department_id]~na&gt;",
+    )
+    item = action_of(text)
+    assert item is not None
+    assert item["fields"] == ["mart_dim_department.site_id", "mart_dim_department.department_id"]

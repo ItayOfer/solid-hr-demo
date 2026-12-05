@@ -342,8 +342,10 @@ def parse(
     """The parsed workbook (docs/phases/P4.md, "The parsed workbook") from what the site holds.
 
     `records` are the REST facts: `workbooks` and `data_sources` (names in the project),
-    `source` (name, kind, has_extract of the published data source; its refresh time comes from the
-    extract's own record in the downloaded XML, not from the site), `book` (name),
+    `source` (name, kind, has_extract and `content_url` of the published data source; its refresh
+    time comes from the extract's own record in the downloaded XML, not from the site. When
+    `content_url` is given, the workbook's `sqlproxy` connection must name it; without it that is
+    not checked), `book` (name),
     `views` (names) and `built_at` (the marts' latest build, UTC ISO). The XML is the downloaded
     data source and workbook, without their extract. A part that is missing from the site (no
     workbook, or no data source) parses as empty, so that its checks fail with a clear detail.
@@ -352,7 +354,7 @@ def parse(
     fields = source.get("fields", {})
     record = records.get("source") or {}
     book = (
-        xmlmodel.parse_workbook(book_xml, fields)
+        xmlmodel.parse_workbook(book_xml, fields, record.get("content_url"))
         if book_xml is not None
         else {
             "data_sources": [],
@@ -426,6 +428,7 @@ def fetch(server: Any, spec: dict[str, Any], folder: Path) -> dict[str, Any]:
             "name": source.name,
             "kind": source.datasource_type,
             "has_extract": source.has_extracts,
+            "content_url": source.content_url,
         }
     if book is not None:
         target = str(folder / "book")

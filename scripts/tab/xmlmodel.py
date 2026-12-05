@@ -422,20 +422,33 @@ def _action(
     }
 
 
-def _data_source_label(item: Element) -> str:
-    """A workbook data source's caption when it is the published one (class `sqlproxy`), else the
-    caption with its kind: a copy that connects on its own is not the published data source."""
+def _data_source_label(item: Element, published: str | None = None) -> str:
+    """A workbook data source's caption when it is the published one, else the caption with its
+    kind: a copy that connects on its own is not the published data source.
+
+    It is the published one when its connection is `sqlproxy` and, if `published` (the data
+    source's content URL on the site) is given, its `dbname` equals that. Without `published`
+    the `dbname` is not checked.
+    """
     caption = item.get("caption") or item.get("name") or ""
     connection = item.find("connection")
     kind = (connection.get("class") if connection is not None else None) or "unknown"
     if kind == "sqlproxy":
-        return caption
+        dbname = connection.get("dbname") or ""
+        if published is None or dbname == published:
+            return caption
+        return f"{caption} (sqlproxy to {dbname})"
     inner = sorted({c.get("class") or "" for c in item.iter("connection")} - {"federated", ""})
     return f"{caption} (embedded {inner[0] if inner else kind})"
 
 
-def parse_workbook(root: Element, columns: dict[str, tuple[str, str]]) -> dict[str, Any]:
-    """The workbook's file as: data sources, parameters, calculated fields, sheets, dashboards."""
+def parse_workbook(
+    root: Element, columns: dict[str, tuple[str, str]], published: str | None = None
+) -> dict[str, Any]:
+    """The workbook's file as: data sources, parameters, calculated fields, sheets, dashboards.
+
+    `published` is the published data source's content URL, which a `sqlproxy` connection must
+    name to count as the published data source (None: not checked)."""
     names = Names(root, columns)
     book_sources = [
         d for d in root.findall("datasources/datasource") if d.get("name") != "Parameters"
@@ -479,7 +492,9 @@ def parse_workbook(root: Element, columns: dict[str, tuple[str, str]]) -> dict[s
         sheet.pop("_global")
     return {
         "data_sources": [
-            _data_source_label(d) for d in book_sources if d.find("connection") is not None
+            _data_source_label(d, published)
+            for d in book_sources
+            if d.find("connection") is not None
         ],
         "parameters": parameters,
         "calculated_fields": calculated,
