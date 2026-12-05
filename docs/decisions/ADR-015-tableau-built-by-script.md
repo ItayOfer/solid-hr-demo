@@ -89,7 +89,7 @@ Generate the data source's calculations into the published data source, and keep
   1. the TIME columns were declared as measures, so Tableau couldn't load the data source;
   2. the metadata ordinals repeated across tables;
   3. the connection listed its tables in the spec's order, not in the order Tableau walks the relationship tree (depth first from the root, children alphabetically). The extract then put three tables' columns under the wrong logical tables. Tableau's own sample data sources list them in that walk order.
-- **Safety stop.** `--publish-source` now refuses to replace a data source that already has an extract unless `--replace-source` is given, and says the credential would be wiped.
+- **Safety stop.** `--publish-source` now refuses to replace a data source that already exists, with or without an extract, unless `--replace-source` is given, and says the credential would be wiped. (The first version stopped only when an extract existed, which left the window between Itay's credential step and the extract open; the review closed it.)
 - **The look,** with the workbook republished only:
   - site legends with every site, from a wider legend zone in `layout.yml` (lead-approved);
   - staggered event-marker labels, keeping the full titles;
@@ -102,7 +102,7 @@ Generate the data source's calculations into the published data source, and keep
   - **Charts.**
     - Weekly absence is a full chart beside the weekly overtime chart (Itay's choice over removing it: the in-tile sparkline was too small to read), so all five tiles are plain numbers. Its data, worksheet and parity check are unchanged; the sketch records the change.
     - The risk matrix's rates are centred in their cells.
-    - **Titles name the metric** (Itay, 5 December): each chart title is the glossary metric's name, plus "by <dimension>" when the chart splits by it, so it holds under any filter ("Weekly overtime, North vs South" became "Average weekly overtime per hourly worker, by site"). Tile labels use the same names, axis ticks drop pointless decimals, and single-series marks are a neutral grey rather than a site's colour.
+    - **Titles name the metric** (Itay, 5 December): each chart title is the glossary metric's name, plus "by <dimension>" when the chart splits by it, so it holds under any filter ("Weekly overtime, North vs South" became "Average weekly overtime per hourly worker, by site"). Tile labels use the same names (the overtime tile drops "Average" to fit), axis ticks drop pointless decimals, and single-series marks are a neutral grey rather than a site's colour.
     - Axis and legend titles are plain and short.
     - The department heatmap has month headers.
     - A line under the risk matrix and the managers chart says what their rows and columns are.
