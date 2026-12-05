@@ -73,7 +73,7 @@ def last_line(cmd: str, expected: str) -> Check:
         r = sh(cmd, LONG)
         lines = [line for line in r.out.splitlines() if line.strip()]
         last = lines[-1].strip() if lines else ""
-        tail = "\n".join(lines[-8:])
+        tail = "\n".join([*lines[-8:], *r.err.strip().splitlines()[-3:]])
         return r.code == 0 and last == expected, f"exit {r.code}; last line: {last}\n{tail}"
 
     return check
@@ -85,7 +85,7 @@ def has_line(cmd: str, expected: str) -> Check:
     def check() -> tuple[bool, str]:
         r = sh(cmd, LONG)
         lines = [line.strip() for line in r.out.splitlines() if line.strip()]
-        tail = "\n".join(lines[-4:])
+        tail = "\n".join([*lines[-4:], *r.err.strip().splitlines()[-3:]])
         return r.code == 0 and expected in lines, f"exit {r.code}\n{tail}"
 
     return check
@@ -95,7 +95,8 @@ def long_exits_zero(cmd: str) -> Check:
     def check() -> tuple[bool, str]:
         r = sh(cmd, LONG)
         lines = [line for line in r.out.splitlines() if line.strip()]
-        return r.code == 0, f"exit {r.code}\n" + "\n".join(lines[-6:])
+        err = r.err.strip().splitlines()[-3:]  # make's own error line goes to stderr
+        return r.code == 0, f"exit {r.code}\n" + "\n".join([*lines[-6:], *err])
 
     return check
 

@@ -124,11 +124,13 @@ def test_t2_relative_links_resolve(path):
 def test_t2_sample_questions():
     found, holdout, passed = questions(), holdout_ids(), passed_in_report()
     rows = samples()
-    assert 3 <= len(rows) <= 5, rows
+    if not 3 <= len(rows) <= 5:
+        pytest.fail(f"{len(rows)} sample questions, not 3 to 5")
     for qid, text in rows:
         assert qid not in holdout, f"{qid} is a holdout question"
         assert qid in found, f"{qid} is not in {SAMPLE_SETS}"
-        assert text == found[qid][1], f"{qid} is not quoted word for word"
+        if text != found[qid][1]:
+            pytest.fail(f"{qid} is not quoted word for word")
         assert qid in passed, f"{qid} did not pass in {REPORT.name}"
 
 
