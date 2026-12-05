@@ -3,7 +3,7 @@ title: Who is leaving, from where, and what predicts it?
 headline: "South's early-2025 wave: one team, long overtime, no promotion"
 palette: palette.yml
 filters: [date, site, department]
-# Itay, 5 December: titles name the metric, so they hold under any filter.
+# Titles name the metric, so they hold under any filter.
 kpi_tiles:
   - {id: headcount_tile, label: Headcount, metric: headcount}
   - {id: turnover_tile, label: Voluntary turnover rate (monthly), metric: voluntary_turnover_rate}
