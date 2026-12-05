@@ -1,6 +1,6 @@
 # ADR-018 Clean the repository in place before submission
 
-- **Status:** Proposed (accepted or not at P6-T5's go, after P5 closes)
+- **Status:** Draft, for P6-T5's amendment after P5 closes. It becomes Proposed with that amendment, and is accepted or not at its go.
 - **Date:** 2026-12-05
 - **Decided by:** Itay
 - **Serves:** the submission as a whole (D1 to D3 are read alongside it)

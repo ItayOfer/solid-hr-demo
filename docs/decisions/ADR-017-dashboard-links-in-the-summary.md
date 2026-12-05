@@ -29,13 +29,15 @@ It appears nowhere else: no other tracked file, gate report, commit message, pul
 - It reads the value from the main checkout's `.env` and never prints it.
 - If the key is missing or empty, the scan fails; it never skips.
 - It counts the value whole-word and ignoring case, as it does the Snowflake identifiers.
-- It also scans the release notes, for every identifier.
+- Its count of tracked files leaves out exactly `deliverables/summary.md` and `deliverables/summary.pdf`. `git grep` reads the PDF's raw bytes, so both files are checked by the rule above instead.
+- It also scans the release notes, for every identifier, and prints a `release notes` line.
+- No test or gate row prints the value or a link.
 
 Snowflake's account identifiers stay at zero everywhere, as before. AGENTS.md's hard rule on identifiers, and the reviewer's and docs-writer's cards, point to this record.
 
 ## Why
 
-The reviewers are invited to the Tableau site anyway (D4), so the links reveal nothing they won't see, and the repository is shared only with them. A link that works in both copies is what D2 asks for. An exception that is counted and enforced is safer than a convention. Before this record, a count-only run found the value 0 times in tracked files, and it doesn't clash with the repository owner's name.
+The reviewers are invited to the Tableau site anyway (D4), so the links reveal nothing they won't see. The repository is shared with them only, unless Itay makes it public at G12 (N7). If he does, he decides then whether the Markdown keeps the links or only the PDF carries them. A link that works in both copies is what D2 asks for. An exception that is counted and enforced is safer than a convention. Before this record, a count-only run found the value 0 times in tracked files, and it doesn't clash with the repository owner's name.
 
 ## At scale
 
