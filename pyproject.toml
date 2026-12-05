@@ -26,6 +26,10 @@ dev = [
     "matplotlib>=3.11.2",
     # The P4 reference-SQL tests (tests/tableau/) parse each query with it.
     "sqlglot>=26",
+    # The P4 Tableau scripts (scripts/tab/) read the site through its REST API (read-only).
+    "tableauserverclient>=0.42,<0.43",
+    # Reads the downloaded workbook and data source XML (untrusted input): no entity expansion.
+    "defusedxml>=0.7",
 ]
 
 [tool.uv]

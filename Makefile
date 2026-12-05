@@ -108,13 +108,13 @@ fresh-clone: ## Clone BRANCH (default dev), follow the README quickstart, get an
 	uv run python scripts/gates/fresh_clone.py --branch $(BRANCH)
 
 tableau-check: ## The published workbook and extract against tableau/workbook.yml, 14 checks (G8)
-	$(call pending,P4-T4)
+	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.check
 
 tableau-parity: ## Every view's numbers against the reference SQL, in three states (G8)
-	$(call pending,P4-T4)
+	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.parity
 
 tableau-screenshots: ## Both dashboards as PNG images in tableau/screenshots
-	$(call pending,P4-T4)
+	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.screenshots
 
 verify: ## All local checks, including Snowflake
 	$(MAKE) -s lint test
@@ -125,6 +125,8 @@ verify: ## All local checks, including Snowflake
 	$(MAKE) -s eval-questions
 	$(MAKE) -s semantic-live
 	$(MAKE) -s layer-facts
+	$(MAKE) -s tableau-check
+	$(MAKE) -s tableau-parity
 
 gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
 	uv run python scripts/gates/gate_p0.py

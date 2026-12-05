@@ -9,7 +9,7 @@ The Tableau layer of Parcelo's demo: one published extract on the marts, and exa
 | `guide/` | The click-by-click build guide, in five parts, ending with "Check your work" | P4-T2 |
 | `parity/checks.yml` | Reference SQL for every worksheet, written from the glossary | P4-T1 |
 | `../scripts/tab/reference.py` | Renders the reference SQL for a state, and prints a check's rows | P4-T1 |
-| `parity/export/` | Each view's data in the default state, read through the REST API | `make tableau-parity` (P4-T4) |
+| `parity/export/` (not committed) | Each view's data in the default state, read back from the dashboards through the REST API, for a local look when a check fails | `make tableau-parity` (P4-T4) |
 | `screenshots/` | Both dashboards, rendered through the REST API | `make tableau-screenshots` (P4-T4) |
 | `layout.yml` | Every zone's position and size on both dashboards (ADR-015) | P4-T3 |
 | `layout/` | A preview of each dashboard, rendered from `layout.yml` by `make tableau-preview` | P4-T3 |
