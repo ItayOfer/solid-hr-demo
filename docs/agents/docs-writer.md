@@ -8,4 +8,4 @@
 
 **Done means.** Every claim in the summary links to evidence (gate report, eval report, ADR); sample questions are taken from passing eval questions; the README quickstart still passes the fresh-clone test.
 
-**Must not.** Invent results, round numbers differently from the reports, or include reviewer emails or account details.
+**Must not.** Invent results, round numbers differently from the reports, or include reviewer emails or account details. The one exception is ADR-017's two dashboard links in the summary and its PDF.

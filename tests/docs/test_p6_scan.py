@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import pytest
 
-T3 = pytest.mark.xfail(strict=True, reason="P6-T3 adds site_problems; its PR removes this mark")
-
 SITE = "acmehrsite"
 HOST = "https://eu-west-1a.online.tableau.com"
 LINK_A = f"{HOST}/t/{SITE}/views/ParceloHRdashboards/Attendanceandovertimeanomalies"
@@ -36,47 +34,39 @@ def problems(site: str | None, summary: str = SUMMARY, pdf: bytes = PDF) -> list
     return site_problems(site, summary, pdf)
 
 
-@T3
 def test_right_summary_and_pdf_pass():
     assert problems(SITE) == []
 
 
-@T3
 def test_case_is_ignored_for_the_allowed_links():
     assert problems(SITE.upper()) == []
 
 
-@T3
 def test_a_third_match_in_the_summary_fails():
     assert problems(SITE, SUMMARY + f"\nOur site is {SITE}.\n")
 
 
-@T3
 def test_a_match_moved_out_of_a_link_fails():
     moved = SUMMARY.replace(f"({LINK_B})", f"({HOST}/views/x/y) on {SITE}")
     assert moved.lower().count(SITE) == 2
     assert problems(SITE, moved)
 
 
-@T3
 def test_a_third_link_fails():
     extra = SUMMARY + f"\n[Other]({HOST}/t/{SITE}/views/Other/Sheet)\n"
     assert problems(SITE, extra)
 
 
-@T3
 def test_a_stray_match_in_the_pdf_fails():
     assert problems(SITE, SUMMARY, PDF + f"(Site: {SITE}) Tj\n".encode())
 
 
-@T3
 @pytest.mark.parametrize("site", ["", None, "   "], ids=["empty", "missing", "blank"])
 def test_an_unset_site_fails(site):
     found = problems(site)
     assert found and all(SITE not in p for p in found)
 
 
-@T3
 def test_count_tracked_counts_other_files_and_leaves_out_the_summary(tmp_path):
     import subprocess
 
@@ -100,7 +90,6 @@ def test_count_tracked_counts_other_files_and_leaves_out_the_summary(tmp_path):
     assert count_tracked([SITE], root=tmp_path, exclude=excluded) == 0
 
 
-@T3
 def test_count_release_notes():
     from gates.scan_identifiers import count_release_notes
 

@@ -59,7 +59,7 @@ Both dashboards read the same data source. Each has a site filter, a department 
 
 ![Attendance and overtime anomalies](../tableau/screenshots/attendance_anomalies.png)
 
-Link: <LINK: Attendance and overtime anomalies>
+[Open the dashboard](https://prod-ch-a.online.tableau.com/t/itayofer157-95c169d600/views/ParceloHRdashboards/Attendanceandovertimeanomalies)
 
 ### Retention and turnover risk
 
@@ -74,7 +74,7 @@ Link: <LINK: Attendance and overtime anomalies>
 
 ![Retention and turnover risk](../tableau/screenshots/retention_risk.png)
 
-Link: <LINK: Retention and turnover risk>
+[Open the dashboard](https://prod-ch-a.online.tableau.com/t/itayofer157-95c169d600/views/ParceloHRdashboards/Retentionandturnoverrisk)
 
 ### The data layer in Tableau
 
