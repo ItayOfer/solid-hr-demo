@@ -60,6 +60,9 @@ GLOBAL_FIELDS = (SITE_FIELD, DEPARTMENT_FIELD)  # the dashboards' site and depar
 CONTROL_TITLES = {SITE_FIELD: "Site", DEPARTMENT_FIELD: "Department"}
 PROXY = "sqlproxy"
 GREY = "#555555"
+BOLD = "Tableau Bold"  # Tableau writes bold text as this font, not as an attribute
+UNTITLED = {"data_as_of", "absence_sparkline"}  # zones shown without their worksheet's title
+ZOOM = {"turnover_by_manager": "fit-width"}  # 80 managers: the bars scroll; the rest fit
 
 ET.register_namespace("user", USER_NS)
 
@@ -627,7 +630,7 @@ def _tooltip(pane: ET.Element, sheet: dict[str, Any], lines: list[tuple[str, str
     runs: list[tuple[str, dict[str, Any]]] = []
     for label, ref in lines:
         runs.append((f"{label}:\t", {"fontcolor": TOOLTIP_GREY}))
-        runs.append((f"<{ref}>", {"bold": "true"}))
+        runs.append((f"<{ref}>", {"fontname": BOLD}))
         runs.append(("Æ\n", {}))
     runs.append(("Æ\n", {}))
     runs.append((sheet["tooltip"], {}))
@@ -748,7 +751,9 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
     used += [(k, "dim") for k in sheet["filters"]]
     item = _el(parent, "worksheet", {"name": sheet["name"]})
     options = _el(item, "layout-options")
-    _formatted(_el(options, "title"), [(sheet["title"], {})])
+    tile = shelves["kind"] in {"tile", "text"}
+    look = {"fontcolor": GREY, "fontsize": "10"} if tile else {"fontname": BOLD, "fontsize": "11"}
+    _formatted(_el(options, "title"), [(sheet["title"], look)])
     table = _el(item, "table")
     view = _el(table, "view")
     book.dependencies(view, used)
@@ -795,10 +800,15 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
     if shelves["kind"] in {"tile", "text"}:
         value = f"<{book.ref(sheet['field'])}>"
         if shelves["kind"] == "text":
-            runs = [("Data as of ", {"fontsize": "10"}), (value, {"fontsize": "10"})]
+            small = {"fontcolor": GREY, "fontsize": "9"}
+            runs = [("Data as of ", small), (value, small)]
         else:
-            runs = [(value, {"bold": "true", "fontsize": "20"})]
+            runs = [(value, {"fontname": BOLD, "fontsize": "20"})]
         _formatted(_el(pane, "customized-label"), runs)
+    # labels on: the rate printed in each cell, and the tiles' custom labels
+    if shelves["kind"] in {"highlight_table", "tile", "text"}:
+        rule = _el(_el(pane, "style"), "style-rule", {"element": "mark"})
+        _el(rule, "format", {"attr": "mark-labels-show", "value": "true"})
     for tag in ("rows", "cols"):
         _text(table, tag, shelves[tag]) if shelves[tag] else _el(table, tag)
     _el(item, "simple-id", {"uuid": _uuid("worksheet", sheet["name"])})
@@ -818,16 +828,35 @@ def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: 
         ):
             attrs = {"attr": "display", "class": "0", "field": book.ref(key, how)}
             _el(rule, "format", {**attrs, "scope": scope, "value": "false"})
+    if kind == "heatmap":  # one column a month: the month names don't fit, the tooltip has them
+        month = next(d for d in sheet["dimensions"] if d.endswith("month_start_date"))
+        rule = _el(style, "style-rule", {"element": "label"})
+        _el(
+            rule, "format", {"attr": "display", "field": book.ref(month, "month"), "value": "false"}
+        )
+    if kind == "tile":  # the number, big and bold, under the tile's title
+        rule = _el(style, "style-rule", {"element": "cell"})
+        for attr, value in (("font-size", "20"), ("font-weight", "bold"), ("text-align", "left")):
+            _el(rule, "format", {"attr": attr, "value": value})
     if kind == "text":
         rule = _el(style, "style-rule", {"element": "cell"})
         attrs = {"attr": "text-format", "field": book.ref(sheet["field"])}
         _el(rule, "format", {**attrs, "value": "*d mmmm yyyy"})
+        for attr, value in (("font-size", "9"), ("text-align", "right")):
+            _el(rule, "format", {"attr": attr, "value": value})
+    rule = _el(style, "style-rule", {"element": "quick-filter"})  # the controls' titles
+    for key in GLOBAL_FIELDS:
+        attrs = {"attr": "title", "field": book.ref(key), "value": CONTROL_TITLES[key]}
+        _el(rule, "format", attrs)
     if sheet["colour"]:
         _palette(book, _el(style, "style-rule", {"element": "mark"}), sheet["colour"])
 
 
-def _palette(book: Book, rule: ET.Element, key: str) -> None:
-    encoding = _el(rule, "encoding", {"attr": "color", "field": book.ref(key), "type": "palette"})
+def _palette(book: Book, rule: ET.Element, key: str, local: bool = False) -> None:
+    """Site colours. In the data source the field is named without the data source, as Tableau
+    writes it there; in a worksheet, with it."""
+    field = book.instance(key)[0] if local else book.ref(key)
+    encoding = _el(rule, "encoding", {"attr": "color", "field": field, "type": "palette"})
     for value, colour in book.spec["colours"][key].items():
         _text(_el(encoding, "map", {"to": str(colour).lower()}), "bucket", f'"{value}"')
 
@@ -844,7 +873,7 @@ def _dashboard(book: Book, parent: ET.Element, board: dict[str, Any]) -> None:
     width, height = layout["size"]["width"], layout["size"]["height"]
     item = _el(parent, "dashboard", {"name": board["name"]})
     title = _el(_el(item, "layout-options"), "title")
-    _formatted(title, [(board["title"], {"bold": "true", "fontsize": "16"})])
+    _formatted(title, [(board["title"], {"fontname": BOLD, "fontsize": "16"})])
     _el(item, "style")
     size = {"maxheight": height, "maxwidth": width, "minheight": height, "minwidth": width}
     _el(item, "size", {**size, "sizing-mode": "fixed"})
@@ -882,11 +911,13 @@ def _dashboard(book: Book, parent: ET.Element, board: dict[str, Any]) -> None:
             ctrl = _el(root, "zone", {**box, **attrs, "name": anchor, "param": book.ref(name)})
             _formatted(ctrl, [(CONTROL_TITLES[name], {"fontsize": "9"})])
         elif name.startswith("legend:"):
-            attrs = {"pane-specification-id": PANE, "type-v2": "color"}
+            # no "site_id" title: the four sites fit the zone without it
+            attrs = {"pane-specification-id": PANE, "show-title": "false", "type-v2": "color"}
             sheet = name[len("legend:") :]
             _el(root, "zone", {**box, **attrs, "name": sheet, "param": legends[name]})
         else:
-            show = "false" if not book.sheets[name]["sketch"] else None
+            # data_as_of carries its own words; the sparkline sits under the absence tile's title
+            show = "false" if name in UNTITLED else None
             _el(root, "zone", {**box, "name": name, "show-title": show})
     _el(item, "simple-id", {"uuid": _uuid("dashboard", board["name"])})
 
@@ -944,7 +975,8 @@ def _windows(book: Book, parent: ET.Element) -> None:
         )
         points = _el(window, "viewpoints")
         for sheet in board["worksheets"]:
-            _el(points, "viewpoint", {"name": sheet})
+            point = _el(points, "viewpoint", {"name": sheet})
+            _el(point, "zoom", {"type": ZOOM.get(sheet, "entire-view")})
         _el(window, "active", {"id": "-1"})
         _el(window, "simple-id", {"uuid": _uuid("window", board["name"])})
     for sheet in book.spec["workbook"]["worksheets"]:
@@ -1057,11 +1089,13 @@ def _proxy(book: Book, parent: ET.Element) -> None:
         book.column_el(item, key)
     for column in sorted(book.m.visible, key=lambda c: c.name):
         book.column_el(item, column.qualified)
+    for key in book.spec["colours"]:  # the instance the colour map below is keyed on
+        book.instance_el(item, key, "dim")
     order = {"dim-ordering": "alphabetic", "measure-ordering": "alphabetic"}
     _el(item, "layout", {**order, "show-structure": "true"})
     rule = _el(_el(item, "style"), "style-rule", {"element": "mark"})
     for key in book.spec["colours"]:
-        _palette(book, rule, key)
+        _palette(book, rule, key, local=True)
 
 
 # ------------------------------------------------------------------------------- validation

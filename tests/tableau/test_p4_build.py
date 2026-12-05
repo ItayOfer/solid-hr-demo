@@ -18,12 +18,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
-
-# Each test still waiting for the generator is marked strict xfail on its own; step 1 (the layout)
-# already passes. T3's PR removes every remaining mark.
-PENDING = pytest.mark.xfail(strict=True)
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKBOOK = ROOT / "tableau" / "workbook.yml"
@@ -114,7 +109,6 @@ def test_layout_places_everything():
                 assert not overlap(a, b), (stem, a["item"], b["item"])
 
 
-@PENDING
 def test_workbook_validates_against_tableau_schema():
     import xmlschema
     from tab import build
@@ -133,7 +127,6 @@ def test_workbook_validates_against_tableau_schema():
     assert build.validate(bad), "validate passes a bad workbook"
 
 
-@PENDING
 def test_generated_files_pass_the_checks():
     from tab import check, xmlmodel
 
@@ -165,7 +158,6 @@ def test_generated_files_pass_the_checks():
     assert not failed, failed
 
 
-@PENDING
 def test_generated_files_hold_no_secret():
     source, book = generated()
     assert CONNECTION["server"] in source, "the data source must use the given connection"
@@ -182,7 +174,6 @@ def test_generated_files_hold_no_secret():
     assert SITE["datasource_url"] in book
 
 
-@PENDING
 def test_build_is_deterministic():
     from tab import build  # noqa: F401 (the module must exist before the subprocesses run)
 
