@@ -160,8 +160,8 @@ gate-p4: ## Gate G8 checks, writes docs/phases/P4-gate.md
 gate-p5: ## Gates G9-G10 checks (as amended by ADR-016), writes docs/phases/P5-gate.md
 	uv run python scripts/gates/gate_p5.py
 
-gate-p6: ## Gate G11 checks
-	$(call pending,P6)
+gate-p6: ## Gate G11 checks, writes docs/phases/P6-gate.md
+	uv run python scripts/gates/gate_p6.py
 
 eval: ## One scored run through the agent (ADR-016): dev sets; ARGS=--holdout once; ARGS=--report
 	uv run python scripts/evals/run_evals.py $(ARGS)
