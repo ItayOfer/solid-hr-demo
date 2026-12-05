@@ -33,6 +33,10 @@ _Approved by Itay on 2026-12-03, at the P1 go._
 
 P1 has four gates (G1 to G4), each on one design file made by one task. Itay does each gate's hand check on that task's PR, before it merges, instead of all four after `make gate-p1`: each check then reads one artifact while it is fresh, and the next task builds on an approved one (the glossary on the approved model, the sketches on the approved glossary). The PR records the result in its journal line (G1 also in ADR-002's status). If a later PR changes an approved artifact, that PR asks Itay to re-check the change. At the gate, `make gate-p1` still runs every automated check, and Itay confirms the four records and reads the gate report.
 
+### P6: one test that came with its code
+
+_Accepted with P6's spec, 5 December 2026._ The ERD pictures' script and its test (`tests/spec/test_erd_image.py`) were drafted together, before P6's spec, while the summary's format was being decided. They enter through P6-T2's PR after P6's acceptance tests are on `dev`; every other P6 test is written first.
+
 ## Why
 
 It costs minutes per phase, keeps agents from drifting, and the PR history becomes part of what reviewers see.

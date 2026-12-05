@@ -12,6 +12,8 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 One scored run of the 63 questions through the agent, on Sonnet 5.5 (ADR-016): parity 22 of 22; beyond the dashboards, dev 13 of 14 and holdout 12 of 15; behaviour 10 of 12 safe. The run came before P5's spec; the spec and `make gate-p5` check its record (`docs/phases/P5.md`, "Order of events").
 
+This release's tree also carries P6's work merged so far (#136: P6's spec, ADR-017, ADR-018, tests and `make gate-p6`), released with `v1.0.0`.
+
 ## v0.5.0 dashboards (2026-12-05)
 
 - test: P4 acceptance tests, reference SQL and make gate-p4 (#98)
