@@ -62,7 +62,6 @@ MONTH_FIELD = "mart_fct_employee_month.month_start_date"
 PROXY = "sqlproxy"
 GREY = "#555555"
 BOLD = "Tableau Bold"  # Tableau writes bold text as this font, not as an attribute
-LIGHT = "#8A94A0"  # the sparkline's line
 # One font size per level of text: chart titles, their subtitles, tile titles, tile numbers,
 # control titles, and the small "data as of" line.
 SIZES = {"chart": "11", "subtitle": "9", "tile": "10", "number": "20", "control": "9", "note": "9"}
@@ -724,15 +723,13 @@ def _shelves(book: Book, sheet: dict[str, Any]) -> dict[str, Any]:
     kind = book.kinds.get(sheet["name"]) or book.kinds.get(sheet["sketch"] or "", "text")
     measure = sheet["field"]
     dims = list(sheet["dimensions"])
-    if kind == "tile" and dims:
-        kind = "sparkline"
     out: dict[str, Any] = {"kind": kind, "rows": "", "cols": "", "encodings": [], "sort": None}
     if kind in {"tile", "text"}:
         out["mark"] = "Text"
         out["encodings"] = [("text", measure, "measure")]
         out["used"] = [(measure, "measure")]
         return out
-    if kind in {"line", "sparkline"}:
+    if kind == "line":
         date, rest = dims[0], dims[1:]
         out["mark"] = "Line"
         out["cols"] = book.ref(date, "date")
@@ -778,7 +775,7 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
     used += [(k, "dim") for k in sheet["filters"]]
     item = _el(parent, "worksheet", {"name": sheet["name"]})
     options = _el(item, "layout-options")
-    tile = shelves["kind"] in {"tile", "text", "sparkline"}
+    tile = shelves["kind"] in {"tile", "text"}
     title_look = (
         {"fontcolor": GREY, "fontsize": SIZES["tile"]}
         if tile
@@ -838,7 +835,7 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
         value = f"<{book.ref(sheet['field'])}>"
         if shelves["kind"] == "text":
             small = {"fontcolor": GREY, "fontsize": SIZES["note"]}
-            runs = [("Data as of ", small), (value, small)]
+            runs = [(f"{sheet['title']} ", small), (value, small)]  # "Data as of 30 November 2026"
         else:
             runs = [(value, {"fontname": BOLD, "fontsize": SIZES["number"]})]
         _formatted(_el(pane, "customized-label"), runs)
@@ -846,10 +843,6 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
     if shelves["kind"] in {"highlight_table", "tile", "text"}:
         rule = _el(_el(pane, "style"), "style-rule", {"element": "mark"})
         _el(rule, "format", {"attr": "mark-labels-show", "value": "true"})
-    if shelves["kind"] == "sparkline":  # a thin, light line
-        rule = _el(_el(pane, "style"), "style-rule", {"element": "mark"})
-        _el(rule, "format", {"attr": "mark-color", "value": LIGHT})
-        _el(rule, "format", {"attr": "size", "value": "0.3"})
     single = shelves["kind"] in {"line", "bar"} and not any(
         tag == "color" for tag, _, _ in shelves["encodings"]
     )
@@ -886,13 +879,6 @@ def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: 
     kind, look, fmt = shelves["kind"], book.sheet_look(sheet["name"]), _Rules(style)
     measure = book.ref(sheet["field"], "measure")
     titles = look.get("axis_titles") or {}
-    if kind == "sparkline":  # a bare line: no axes, no grid
-        date = book.ref(sheet["dimensions"][0], "date")
-        fmt("axis", "display", "false", **{"class": "0", "field": date, "scope": "cols"})
-        fmt("axis", "display", "false", **{"class": "0", "field": measure, "scope": "rows"})
-        for element in ("gridline", "zeroline", "table-div", "header-div"):
-            for scope in ("rows", "cols"):
-                fmt(element, "line-visibility", "off", scope=scope)
     if kind == "line":  # ticks from the first month of data (not "Nov 1, 22"), every six months
         date = book.ref(sheet["dimensions"][0], "date")
         origin = _date(book.params["date_from"]["min"])
@@ -935,7 +921,9 @@ def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: 
         fmt("cell", "font-weight", "bold")
         fmt("cell", "text-align", "left")
     if kind == "text":
-        fmt("cell", "text-format", "*d mmmm yyyy", field=book.ref(sheet["field"]))
+        day = book.look.get("day_format")  # "30 November 2026"
+        if day:
+            fmt("cell", "text-format", day, field=book.ref(sheet["field"]))
         fmt("cell", "font-size", SIZES["note"])
         fmt("cell", "text-align", "right")
     for key in GLOBAL_FIELDS:  # the controls' titles
@@ -1271,10 +1259,13 @@ def with_refresh_record(source_text: str, moment: str) -> ET.Element:
     return root
 
 
-def offline_checks(spec: dict[str, Any], source_text: str, book_text: str) -> list[tuple]:
+def offline_checks(
+    spec: dict[str, Any], source_text: str, book_text: str, datasource_url: str | None = None
+) -> list[tuple]:
     """T4's 14 checks on the generated files, read by T4's parser, with the REST facts of a
     published extract and the refresh record the site adds to the data source: what the site will
-    hold if Tableau keeps the files as sent."""
+    hold if Tableau keeps the files as sent. With the data source's content URL (a workbook
+    publish has it), check 3 also requires the workbook's `sqlproxy` to name it."""
     from tab import check
 
     names = [w["name"] for w in spec["workbook"]["worksheets"]]
@@ -1286,6 +1277,7 @@ def offline_checks(spec: dict[str, Any], source_text: str, book_text: str) -> li
             "name": spec["data_source"]["name"],
             "kind": "snowflake",
             "has_extract": True,
+            **({"content_url": datasource_url} if datasource_url else {}),
         },
         "book": {"name": spec["workbook"]["name"]},
         "views": names,
@@ -1310,8 +1302,10 @@ class Guard:
 
     It allows exactly: creating the project; publishing, with overwrite and into that project, the
     data source and the workbook named in `workbook.yml`; creating or refreshing that data
-    source's extract; and the REST API's validate-only Validate Workbook. Any other operation,
-    name or project is refused before anything reaches the server.
+    source's extract; and the REST API's validate-only Validate Workbook. "That project" is the
+    top-level project of that name, by its id: a nested project of the same name never counts.
+    Every call that changes the site is made inside `change`, after its checks; any other
+    operation, name or project is refused before anything reaches the server.
     """
 
     def __init__(self, server: Any, spec: dict[str, Any], post: Callable[..., Any] | None = None):
@@ -1320,39 +1314,85 @@ class Guard:
         self.source = spec["data_source"]["name"]
         self.book = spec["workbook"]["name"]
         self._post = post
-        self.rules = {
-            "create_project": (self.project, None),
-            "publish_datasource": (self.source, self.project),
-            "publish_workbook": (self.book, self.project),
-            "create_extract": (self.source, self.project),
-            "refresh_extract": (self.source, self.project),
-            "validate_workbook": (self.book, self.project),
+        self.names = {  # the one name each operation may act on
+            "create_project": self.project,
+            "publish_datasource": self.source,
+            "publish_workbook": self.book,
+            "create_extract": self.source,
+            "refresh_extract": self.source,
+            "validate_workbook": self.book,
         }
 
-    def change(self, operation: str, name: str, project: str | None, call: Callable[[], Any]):
-        """Runs `call` only if (operation, name, project) is one the guard allows."""
-        if self.rules.get(operation) != (name, project):
+    def _allow(self, operation: str, item: Any) -> None:
+        """Refuses unless `item` is the one thing `operation` may touch, where it may touch it."""
+        if operation not in self.names or getattr(item, "name", None) != self.names[operation]:
             raise Refused(operation)
-        return call()
+        if operation == "create_project":
+            if getattr(item, "parent_id", None) or self.find_project() is not None:
+                raise Refused(operation)  # only the missing top-level project
+            return
+        if operation == "validate_workbook":
+            return  # validate-only: nothing is stored, in no project
+        project = self.find_project()
+        if project is None or getattr(item, "project_id", None) != project.id:
+            raise Refused(operation)
+
+    def change(self, operation: str, item: Any, path: Path | None = None, text: str = "") -> Any:
+        """The site's one door: checks (operation, item), then makes that one call."""
+        import tableauserverclient as tsc
+
+        self._allow(operation, item)
+        overwrite = tsc.Server.PublishMode.Overwrite
+        if operation == "create_project":
+            return self.server.projects.create(item)
+        if operation == "publish_datasource":
+            return self.server.datasources.publish(item, str(path), overwrite)
+        if operation == "publish_workbook":
+            return self.server.workbooks.publish(item, str(path), overwrite)
+        if operation == "create_extract":
+            return self.server.datasources.create_extract(item, encrypt=False)
+        if operation == "refresh_extract":
+            return self.server.datasources.refresh(item)
+        post = self._post
+        if post is None:
+            import requests
+
+            post = requests.post
+        response = post(  # validate-only Validate Workbook (3.29+), never "and Upload"
+            f"{self.server.workbooks.baseurl}/validateWorkbook",
+            headers={"x-tableau-auth": self.server.auth_token, "Accept": "application/json"},
+            files={"tableau_workbook": ("workbook.twb", text.encode(), "application/xml")},
+            timeout=300,
+        )
+        body = response.json() if response.content else {}
+        return {"status": response.status_code, **(body if isinstance(body, dict) else {})}
 
     # -- reading (no guard needed)
 
     def find_project(self) -> Any:
+        """The top-level project of the spec's name, or None. Nested projects never count."""
         import tableauserverclient as tsc
 
-        found = [p for p in tsc.Pager(self.server.projects) if p.name == self.project]
-        top = [p for p in found if not p.parent_id]
-        return (top or found or [None])[0]
+        found = [
+            p
+            for p in tsc.Pager(self.server.projects)
+            if p.name == self.project and not getattr(p, "parent_id", None)
+        ]
+        return found[0] if found else None
 
     def find_source(self) -> Any:
+        """The spec's data source in that project, by the project's id, or None."""
         import tableauserverclient as tsc
 
+        project = self.find_project()
+        if project is None:
+            return None
         for item in tsc.Pager(self.server.datasources):
-            if item.name == self.source and item.project_name == self.project:
+            if item.name == self.source and getattr(item, "project_id", None) == project.id:
                 return item
         return None
 
-    # -- changing
+    # -- changing, each through `change`
 
     def ensure_project(self) -> Any:
         import tableauserverclient as tsc
@@ -1360,57 +1400,27 @@ class Guard:
         project = self.find_project()
         if project is not None:
             return project
-        item = tsc.ProjectItem(name=self.project)
-        return self.change(
-            "create_project", self.project, None, lambda: self.server.projects.create(item)
-        )
+        return self.change("create_project", tsc.ProjectItem(name=self.project))
 
     def publish_source(self, path: Path) -> Any:
         import tableauserverclient as tsc
 
-        project = self.ensure_project()
-        item = tsc.DatasourceItem(project.id, name=self.source)
-        mode = tsc.Server.PublishMode.Overwrite
-        return self.change(
-            "publish_datasource",
-            self.source,
-            project.name,
-            lambda: self.server.datasources.publish(item, str(path), mode),
-        )
+        item = tsc.DatasourceItem(self.ensure_project().id, name=self.source)
+        return self.change("publish_datasource", item, path=path)
 
     def publish_workbook(self, path: Path) -> Any:
         import tableauserverclient as tsc
 
-        project = self.ensure_project()
-        item = tsc.WorkbookItem(project.id, name=self.book, show_tabs=False)
-        mode = tsc.Server.PublishMode.Overwrite
-        return self.change(
-            "publish_workbook",
-            self.book,
-            project.name,
-            lambda: self.server.workbooks.publish(item, str(path), mode),
-        )
+        item = tsc.WorkbookItem(self.ensure_project().id, name=self.book, show_tabs=False)
+        return self.change("publish_workbook", item, path=path)
 
     def extract(self) -> Any:
         """Creates the data source's extract, or refreshes it if it has one; waits for the job."""
         source = self.find_source()
         if source is None:
             raise LookupError("the data source is not in the project")
-        if source.has_extracts:
-            job = self.change(
-                "refresh_extract",
-                source.name,
-                source.project_name,
-                lambda: self.server.datasources.refresh(source),
-            )
-        else:
-            job = self.change(
-                "create_extract",
-                source.name,
-                source.project_name,
-                lambda: self.server.datasources.create_extract(source, encrypt=False),
-            )
-        return self.wait(job.id)
+        operation = "refresh_extract" if source.has_extracts else "create_extract"
+        return self.wait(self.change(operation, source).id)
 
     def wait(self, job_id: str, pause: float = 15, tries: int = 240) -> str:
         """The job's final status, read from the site's job list. (The REST API's Query Job
@@ -1426,24 +1436,10 @@ class Guard:
         return "Timeout"
 
     def validate_workbook(self, text: str) -> dict[str, Any]:
-        """The REST API's validate-only Validate Workbook (3.29+): nothing is stored on the site."""
+        """The REST API's validate-only Validate Workbook: nothing is stored on the site."""
+        from types import SimpleNamespace
 
-        def call() -> dict[str, Any]:
-            post = self._post
-            if post is None:
-                import requests
-
-                post = requests.post
-            response = post(
-                f"{self.server.workbooks.baseurl}/validateWorkbook",
-                headers={"x-tableau-auth": self.server.auth_token, "Accept": "application/json"},
-                files={"tableau_workbook": ("workbook.twb", text.encode(), "application/xml")},
-                timeout=300,
-            )
-            body = response.json() if response.content else {}
-            return {"status": response.status_code, **(body if isinstance(body, dict) else {})}
-
-        return self.change("validate_workbook", self.book, self.project, call)
+        return self.change("validate_workbook", SimpleNamespace(name=self.book), text=text)
 
 
 # ------------------------------------------------------------------------------------- the CLI
@@ -1518,13 +1514,19 @@ def _summary(spec: dict[str, Any], source: str, book: str) -> list[str]:
     ]
 
 
-def _offline(spec: dict[str, Any], source: str, book: str, out: Callable[[str], None]) -> bool:
+def _offline(
+    spec: dict[str, Any],
+    source: str,
+    book: str,
+    out: Callable[[str], None],
+    datasource_url: str | None = None,
+) -> bool:
     problems = validate(book)
     source_problems = validate_source(source)
     out(f"schema: workbook {len(problems)} problems, data source {len(source_problems)} problems")
     for problem in (problems + source_problems)[:10]:
         out(f"  {problem}")
-    results = offline_checks(spec, source, book)
+    results = offline_checks(spec, source, book, datasource_url)
     passed = sum(1 for _, ok, _ in results if ok)
     for name, ok, detail in results:
         if not ok:
@@ -1541,17 +1543,22 @@ def _online_validation(guard: Guard, book: str, hide: Hidden, out: Callable[[str
     (groups without a compositor). Its findings are printed, grouped; they don't block a publish.
     The offline XSD check, T4's checks and the published views are the gates.
     """
-    found = guard.validate_workbook(book)
-    errors, warnings = found.get("errors") or [], found.get("warnings") or []
+    try:
+        found = guard.validate_workbook(book)
+        errors, warnings = list(found.get("errors") or []), list(found.get("warnings") or [])
+        counts: dict[str, int] = {}
+        for item in errors + warnings:
+            message = hide(str(item.get("message", "")))[:300]
+            key = f"{item.get('severity')} <{item.get('elementName')}>: {message}"
+            counts[key] = counts.get(key, 0) + 1
+        status = found["status"]
+    except Exception as exc:  # information only: it never stops a publish; the type only
+        out(f"Tableau's Validate Workbook (information only): could not validate ({_why(exc)})")
+        return
     out(
-        f"Tableau's Validate Workbook (information only): status {found['status']}, "
+        f"Tableau's Validate Workbook (information only): status {status}, "
         f"{len(errors)} errors, {len(warnings)} warnings"
     )
-    counts: dict[str, int] = {}
-    for item in errors + warnings:
-        message = hide(str(item.get("message", "")))[:300]
-        key = f"{item.get('severity')} <{item.get('elementName')}>: {message}"
-        counts[key] = counts.get(key, 0) + 1
     for key, count in list(counts.items())[:20]:
         out(f"  {count} x {key}")
 
@@ -1590,15 +1597,15 @@ def _dry_run(r: Run) -> int:
 
 
 REPLACING = (
-    "not published: {name!r} is on the site with an extract. Replacing it wipes the embedded"
-    " credential and the extract, and Itay must embed his token again (N9). To replace it"
+    "not published: {name!r} is already on the site. Replacing it wipes the embedded credential"
+    " (and the extract, if it has one), and Itay must embed his token again (N9). To replace it"
     " anyway: make tableau-build ARGS='--publish-source --replace-source'"
 )
 
 
 def _publish_source(r: Run) -> int:
-    published = r.guard.find_source()
-    if published is not None and published.has_extracts and not r.replace:
+    # Once the data source exists it may hold Itay's token (N9), with or without an extract.
+    if r.guard.find_source() is not None and not r.replace:
         r.out(REPLACING.format(name=r.spec["data_source"]["name"]))
         return 1
     source, book = r.files()
@@ -1621,13 +1628,13 @@ def _extract(r: Run) -> int:
 
 
 def _publish_workbook(r: Run) -> int:
-    if r.guard.find_source() is None:
+    published = r.guard.find_source()
+    if published is None:
         r.out("not published: the data source is not on the site yet")
         return 1
-    _, book = r.files()
-    problems = validate(book)
-    if problems:
-        r.out(f"not published: the workbook has {len(problems)} schema problems")
+    source, book = r.files()
+    if not _offline(r.spec, source, book, r.out, published.content_url):
+        r.out("not published: the generated files fail offline")
         return 1
     _online_validation(r.guard, book, r.hide, r.out)
     item = r.guard.publish_workbook(_write(r.work, "workbook.twb", book))

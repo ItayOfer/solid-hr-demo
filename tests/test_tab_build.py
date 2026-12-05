@@ -134,6 +134,7 @@ CONNECTION = {
     "user": "XXUSERXX",
 }
 HIDDEN = [*SENTINELS.values(), *CONNECTION.values(), "xxtableauhostxx"]
+SITE_KEY = "mart_dim_department.site_id"
 
 
 class FakeEndpoint:
@@ -152,7 +153,7 @@ class FakeEndpoint:
 
     def create(self, item, samples=False):
         self._record("create", item.name)
-        made = SimpleNamespace(id=f"id-{item.name}", name=item.name, parent_id=None)
+        made = SimpleNamespace(id=f"id-{item.name}", name=item.name, parent_id=item.parent_id)
         self.items.append(made)
         return made
 
@@ -163,11 +164,11 @@ class FakeEndpoint:
         return SimpleNamespace(name=item.name, content_url=item.name.replace(" ", ""))
 
     def create_extract(self, item, encrypt=False):
-        self._record("create_extract", item.name, item.project_name)
+        self._record("create_extract", item.name, item.project_id)
         return SimpleNamespace(id="job-1")
 
     def refresh(self, item, incremental=False):
-        self._record("refresh", item.name, item.project_name)
+        self._record("refresh", item.name, item.project_id)
         return SimpleNamespace(id="job-1")
 
     def delete(self, item_id):  # exists on the real server; the build must never reach it
@@ -189,9 +190,9 @@ def _project(name=PROJECT):
     return SimpleNamespace(id=f"id-{name}", name=name, parent_id=None)
 
 
-def _source(name=SOURCE, project=PROJECT, extract=False):
+def _source(project_id=f"id-{PROJECT}", name=SOURCE, extract=False):
     return SimpleNamespace(
-        name=name, project_name=project, has_extracts=extract, content_url="ParceloHRmarts"
+        name=name, project_id=project_id, has_extracts=extract, content_url="ParceloHRmarts"
     )
 
 
@@ -226,41 +227,64 @@ def test_guard_allows_exactly_the_adr_operations(pager, tmp_path):
         ("projects", "create", PROJECT),  # the project was missing: created once
         ("datasources", "publish", SOURCE, f"id-{PROJECT}", overwrite, ".tds"),
         ("workbooks", "publish", BOOK, f"id-{PROJECT}", overwrite, ".twb"),
-        ("datasources", "create_extract", SOURCE, PROJECT),
-        ("datasources", "refresh", SOURCE, PROJECT),
+        ("datasources", "create_extract", SOURCE, f"id-{PROJECT}"),
+        ("datasources", "refresh", SOURCE, f"id-{PROJECT}"),
     ]
 
 
+def _item(name, project_id=f"id-{PROJECT}", parent_id=None):
+    return SimpleNamespace(name=name, project_id=project_id, parent_id=parent_id)
+
+
 @pytest.mark.parametrize(
-    "operation, name, project",
+    "operation, item",
     [
-        ("delete_datasource", SOURCE, PROJECT),
-        ("delete_workbook", BOOK, PROJECT),
-        ("update_permissions", BOOK, PROJECT),
-        ("validate_workbook_and_upload", BOOK, PROJECT),
-        ("publish_datasource", "Another source", PROJECT),
-        ("publish_datasource", SOURCE, "default"),
-        ("publish_workbook", "Another workbook", PROJECT),
-        ("publish_workbook", BOOK, "Samples"),
-        ("publish_workbook", SOURCE, PROJECT),
-        ("create_project", "Samples", None),
-        ("create_project", PROJECT, "default"),
-        ("create_extract", "Superstore Datasource", "Samples"),
-        ("refresh_extract", SOURCE, "Samples"),
-        ("refresh_extract", BOOK, PROJECT),
+        ("delete_datasource", _item(SOURCE)),
+        ("delete_workbook", _item(BOOK)),
+        ("update_permissions", _item(BOOK)),
+        ("validate_workbook_and_upload", _item(BOOK)),
+        ("publish_datasource", _item("Another source")),
+        ("publish_datasource", _item(SOURCE, project_id="id-default")),
+        ("publish_datasource", _item(SOURCE, project_id="id-nested")),
+        ("publish_workbook", _item("Another workbook")),
+        ("publish_workbook", _item(BOOK, project_id="id-Samples")),
+        ("publish_workbook", _item(SOURCE)),
+        ("create_project", _item("Samples")),
+        ("create_project", _item(PROJECT)),  # the top-level project exists already
+        ("create_project", _item(PROJECT, parent_id="id-default")),  # never a nested one
+        ("create_extract", _item("Superstore Datasource", project_id="id-Samples")),
+        ("refresh_extract", _item(SOURCE, project_id="id-Samples")),
+        ("refresh_extract", _item(BOOK)),
     ],
 )
-def test_guard_refuses_anything_else(operation, name, project):
-    server = FakeServer()
-    reached = []
+def test_guard_refuses_anything_else(pager, operation, item):
+    """Name and project are the item's own, checked against the top-level project's id."""
+    server = FakeServer(projects=[_project(), _project("default"), _nested()])
     with pytest.raises(build.Refused) as caught:
-        build.Guard(server, SPEC).change(operation, name, project, lambda: reached.append(1))
-    assert not reached and not server.calls
+        build.Guard(server, SPEC, post=_post).change(operation, item, path=Path("x"))
+    assert not server.calls
     assert str(caught.value) == operation
 
 
+def _nested():
+    """A project named like ours, but inside another project: it never counts."""
+    return SimpleNamespace(id="id-nested", name=PROJECT, parent_id="id-default")
+
+
+def test_a_nested_project_of_that_name_is_ignored(pager, tmp_path):
+    server = FakeServer(projects=[_project("default"), _nested()], sources=[_source("id-nested")])
+    guard = build.Guard(server, SPEC)
+    assert guard.find_project() is None and guard.find_source() is None
+    guard.publish_source(tmp_path / "source.tds")
+    assert server.calls == [  # a new top-level project, and the data source in it
+        ("projects", "create", PROJECT),
+        ("datasources", "publish", SOURCE, f"id-{PROJECT}", "Overwrite", ".tds"),
+    ]
+
+
 def test_extract_only_on_the_projects_own_data_source(pager):
-    server = FakeServer(sources=[_source(project="Samples"), _source(name="Other")])
+    sources = [_source(project_id="id-Samples"), _source(name="Other"), _source("id-nested")]
+    server = FakeServer(projects=[_project(), _nested()], sources=sources)
     with pytest.raises(LookupError):
         build.Guard(server, SPEC).extract()
     assert not server.calls
@@ -274,22 +298,41 @@ def test_an_existing_project_is_used_not_created(pager, tmp_path):
     ]
 
 
-CHANGING = {"publish", "create", "delete", "update", "refresh", "create_extract", "post", "put"}
+# Calls on the server that only read. Any other call on it changes the site, and must sit inside
+# `Guard.change`, after its checks.
+READS = {"get", "get_by_id", "populate_views", "populate_connections", "download"}
+READS |= {"populate_csv", "populate_image", "sign_in", "sign_out", "wait"}
+
+
+def _rooted_at_server(node: ast.AST) -> bool:
+    """Whether an expression is `server.x...` or `self.server.x...`."""
+    while isinstance(node, ast.Attribute):
+        if node.attr == "server":
+            return True
+        node = node.value
+    return isinstance(node, ast.Name) and node.id == "server"
 
 
 def test_only_the_guard_changes_the_site():
-    """Every call that could change the site sits inside `Guard` (read as code, not run)."""
+    """Read as code: every call on the server that isn't a read, and the validate request, sits
+    inside `Guard.change`."""
     tree = ast.parse((ROOT / "scripts" / "tab" / "build.py").read_text())
     guard = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Guard")
-    inside = {id(n) for n in ast.walk(guard)}
-    outside = []
+    change = next(n for n in guard.body if isinstance(n, ast.FunctionDef) and n.name == "change")
+    inside = {id(n) for n in ast.walk(change)}
+    changing, outside = [], []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            func = node.func
-            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-            if name in CHANGING and id(node) not in inside:
-                outside.append((name, node.lineno))
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        on_server = isinstance(func, ast.Attribute) and _rooted_at_server(func.value)
+        is_post = isinstance(func, ast.Name) and func.id == "post"
+        if (on_server and func.attr not in READS) or is_post:
+            changing.append(node.lineno)
+            if id(node) not in inside:
+                outside.append((ast.unparse(func), node.lineno))
     assert not outside, outside
+    assert len(changing) >= 6, "the guard's calls (create, publish x2, extract x2, validate)"
 
 
 @contextmanager
@@ -309,6 +352,7 @@ def test_build_never_shows_values(pager, tmp_path, action):
         out=lines.append,
         folder=tmp_path,
         post=_post,
+        replace=action == "publish-source",  # the fake site already holds the data source
     )
     printed = "\n".join(lines)
     assert code == 0, printed
@@ -335,6 +379,7 @@ def test_errors_print_their_type_only(pager, tmp_path, where):
         out=lines.append,
         folder=tmp_path,
         post=_post,
+        replace=True,
     )
     assert code == 1
     assert lines[-1] == "cannot run: RuntimeError", lines
@@ -417,9 +462,10 @@ def test_the_connection_lists_tables_in_tableaus_tree_order():
     assert build.table_order(SPEC)[1] == "mart_fct_employee_month"
 
 
+@pytest.mark.parametrize("extract", [False, True])  # without one: after N9, before --extract
 @pytest.mark.parametrize("replace", [False, True])
-def test_publish_source_keeps_an_extracted_source_unless_told(pager, tmp_path, replace):
-    server = FakeServer(projects=[_project()], sources=[_source(extract=True)])
+def test_publish_source_keeps_an_existing_source_unless_told(pager, tmp_path, replace, extract):
+    server = FakeServer(projects=[_project()], sources=[_source(extract=extract)])
     lines: list[str] = []
     code = build.run(
         "publish-source",
@@ -436,6 +482,61 @@ def test_publish_source_keeps_an_extracted_source_unless_told(pager, tmp_path, r
     else:
         assert code == 1 and not server.calls, lines
         assert len(lines) == 1 and "N9" in lines[0] and "wipes the embedded credential" in lines[0]
+
+
+def _publish_workbook(server, tmp_path, post=_post):
+    lines: list[str] = []
+    code = build.run(
+        "publish-workbook",
+        tableau=lambda: _fake_tableau(server),
+        snowflake=lambda: dict(CONNECTION),
+        out=lines.append,
+        folder=tmp_path,
+        post=post,
+    )
+    return code, lines
+
+
+def test_publish_workbook_runs_the_offline_checks_first(pager, tmp_path, monkeypatch):
+    server = FakeServer(projects=[_project()], sources=[_source()])
+    seen = []
+
+    def checks(spec, source, book, datasource_url=None):
+        seen.append(datasource_url)
+        return [("data-source", False, "the workbook names another data source")]
+
+    monkeypatch.setattr(build, "offline_checks", checks)
+    code, lines = _publish_workbook(server, tmp_path)
+    assert code == 1 and not server.calls, lines
+    assert seen == ["ParceloHRmarts"]  # check 3 gets the site's content URL
+    assert lines[-1] == "not published: the generated files fail offline"
+
+
+def test_offline_check_3_compares_the_content_url():
+    site = {"server": "https://t.example", "site": "x", "datasource_url": "ParceloHRmarts"}
+    source = build.datasource_xml(SPEC, CONNECTION)
+    book = build.workbook_xml(SPEC, LAYOUT, site)
+    ok = {n: ok for n, ok, _ in build.offline_checks(SPEC, source, book, "ParceloHRmarts")}
+    assert all(ok.values()), ok
+    wrong = {n: ok for n, ok, _ in build.offline_checks(SPEC, source, book, "SomethingElse")}
+    assert not wrong["data-source"]
+
+
+@pytest.mark.parametrize("answer", ["raises", "unparseable"])
+def test_validate_only_never_stops_a_publish(pager, tmp_path, answer):
+    def post(url, **kwargs):
+        if answer == "raises":
+            raise ConnectionError(" ".join(HIDDEN))
+        return SimpleNamespace(status_code=200, content=b"x", json=lambda: ["not", "a", "dict"])
+
+    server = FakeServer(projects=[_project()], sources=[_source()])
+    code, lines = _publish_workbook(server, tmp_path, post)
+    printed = "\n".join(lines)
+    assert code == 0, printed
+    assert [c[:2] for c in server.calls] == [("workbooks", "publish")]
+    if answer == "raises":
+        assert "could not validate (ConnectionError)" in printed
+    assert not any(value in printed for value in HIDDEN)
 
 
 def test_replace_source_goes_with_publish_source_only():
@@ -521,3 +622,81 @@ def test_formulas_use_the_parameters_and_the_names_of_decision_2():
     assert "[Parameters].[date_from]" in formulas["date range (month)"]
     assert "[site_id (mart_fct_employee_day)]" in formulas["Absence rate (weekly)"]
     assert re.search(r"(?<!\]\.)\[date_from\]", "".join(formulas.values())) is None
+
+
+# ------------------------------------------------------------ the look reaches the workbook
+
+
+def _book() -> ET.Element:
+    return ET.fromstring(build.workbook_xml(SPEC, LAYOUT, _site()))
+
+
+def _sheet(root: ET.Element, name: str) -> ET.Element:
+    return next(w for w in root.iter("worksheet") if w.get("name") == name)
+
+
+def _formats(element: ET.Element, attr: str) -> list[ET.Element]:
+    return [f for f in element.iter("format") if f.get("attr") == attr]
+
+
+def test_single_series_marks_take_the_neutral_colour():
+    look, root = LAYOUT["look"], _book()
+    neutral = look["neutral_colour"]
+    assert neutral.upper() not in {c.upper() for c in SPEC["colours"][SITE_KEY].values()}
+    for name in ("absence_sparkline", "turnover_by_manager"):
+        colours = [f.get("value") for f in _formats(_sheet(root, name), "mark-color")]
+        assert colours == [neutral], name
+    for name in ("overtime_by_month_site", "turnover_by_month_site"):  # site-coloured: no grey
+        assert not _formats(_sheet(root, name), "mark-color"), name
+
+
+def test_axis_ticks_take_the_tick_formats():
+    ticks, root = LAYOUT["look"]["tick_formats"], _book()
+    formats = {f["caption"]: f["format"] for f in SPEC["workbook"]["calculated_fields"]}
+    for sheet in SPEC["workbook"]["worksheets"]:
+        element = _sheet(root, sheet["name"])
+        labels = [f for f in _formats(element, "text-format") if f.get("field", "").count("usr:")]
+        if sheet["name"] in {"overtime_by_month_site", "absence_sparkline", "turnover_by_manager"}:
+            assert [f.get("value") for f in labels] == [ticks[formats[sheet["field"]]]], sheet
+    # the tiles keep their two decimals: no tick format on them
+    assert not _formats(_sheet(root, "late_tile"), "text-format")
+
+
+def test_controls_take_their_titles():
+    controls, root = LAYOUT["look"]["controls"], _book()
+    for dashboard in root.iter("dashboard"):
+        shown = {
+            z.get("param"): "".join(r.text or "" for r in z.iter("run"))
+            for z in dashboard.iter("zone")
+            if z.get("type-v2") in {"filter", "paramctrl"}
+        }
+        assert sorted(shown.values()) == sorted(
+            [controls[k] for k in build.GLOBAL_FIELDS]
+            + [p["title"] for p in SPEC["workbook"]["parameters"]]
+        )
+    titles = {f.get("value") for f in _formats(_sheet(root, "late_tile"), "title")}
+    assert {controls[k] for k in build.GLOBAL_FIELDS} <= titles  # the filter cards' titles
+
+
+def test_months_take_the_month_format():
+    month, root = LAYOUT["look"]["month_format"], _book()
+    proxy = next(d for d in root.iter("datasource") if d.get("caption") == SOURCE)
+    column = next(c for c in proxy.iter("column") if c.get("name") == "[month_start_date]")
+    assert column.get("default-format") == month
+    params = next(d for d in root.iter("datasource") if d.get("name") == "Parameters")
+    assert {c.get("default-format") for c in params.iter("column")} == {month}
+    day = LAYOUT["look"]["day_format"]
+    assert [f.get("value") for f in _formats(_sheet(root, "data_as_of"), "text-format")] == [day]
+
+
+def test_event_markers_carry_the_scenario_titles():
+    scenario = yaml.safe_load((ROOT / "spec" / "scenario.yml").read_text())
+    titles = {e["id"]: e["title"] for e in scenario["events"]}
+    root = _book()
+    for sheet in SPEC["workbook"]["worksheets"]:
+        lines = list(_sheet(root, sheet["name"]).iter("reference-line"))
+        assert len(lines) == len(sheet["event_markers"]), sheet["name"]
+        for line, marker in zip(lines, sheet["event_markers"], strict=True):
+            assert line.get("label") == marker["label"]
+            assert line.get("tooltip") == titles[marker["event"]]
+            assert line.get("tooltip-type") == "custom"
