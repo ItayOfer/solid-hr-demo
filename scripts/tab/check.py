@@ -171,11 +171,19 @@ def _check_calculated_fields(model, spec, glossary, palette) -> tuple[bool, str]
 
 def _check_worksheets(model, spec, glossary, palette) -> tuple[bool, str]:
     book = model["workbook"]
-    views = book["views"]
     problems = []
-    missing = [w["name"] for w in spec["workbook"]["worksheets"] if w["name"] not in views]
-    if missing:
-        problems.append(f"not published as views: {_few(missing)}")
+    in_book = {w["name"] for w in book["worksheets"]}
+    absent = [w["name"] for w in spec["workbook"]["worksheets"] if w["name"] not in in_book]
+    if absent:
+        problems.append(f"worksheets not in the workbook: {_few(absent)}")
+    # a worksheet with `published: false` is hidden (P6-T4): only the dashboards are views
+    views = [d["name"] for d in spec["workbook"]["dashboards"]]
+    views += [
+        w["name"] for w in spec["workbook"]["worksheets"] if w.get("published", True) is not False
+    ]
+    problem = _same("published views", views, list(book["views"]))
+    if problem:
+        problems.append(problem)
     found = {d["name"]: d for d in book["dashboards"]}
     on_board: dict[str, list[str]] = {d["name"]: [] for d in spec["workbook"]["dashboards"]}
     for sheet in spec["workbook"]["worksheets"]:
@@ -189,7 +197,7 @@ def _check_worksheets(model, spec, glossary, palette) -> tuple[bool, str]:
         problem = _same(f"worksheets on {name!r}", wanted, found[name]["worksheets"])
         if problem:
             problems.append(problem)
-    return not problems, "; ".join(problems) or "every worksheet is a view, on its dashboards"
+    return not problems, "; ".join(problems) or "only the dashboards are views"
 
 
 def _check_filters(model, spec, glossary, palette) -> tuple[bool, str]:

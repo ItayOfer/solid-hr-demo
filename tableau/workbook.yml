@@ -238,6 +238,7 @@ workbook:
     # Attendance and overtime anomalies
     - name: overtime_tile
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: overtime_tile
       title: Weekly overtime per hourly worker
       field: Average weekly overtime per hourly worker
@@ -251,6 +252,7 @@ workbook:
 
     - name: late_tile
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: late_tile
       title: Late-arrival rate
       field: Late-arrival rate
@@ -264,6 +266,7 @@ workbook:
 
     - name: missing_tile
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: missing_tile
       title: Missing clock-out rate
       field: Missing clock-out rate
@@ -277,6 +280,7 @@ workbook:
 
     - name: budget_tile
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: budget_tile
       title: Budget used
       field: Budget used
@@ -290,6 +294,7 @@ workbook:
 
     - name: absence_tile
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: absence_tile
       title: Absence rate (weekly)
       field: Absence rate (weekly)
@@ -303,6 +308,7 @@ workbook:
 
     - name: absence_sparkline
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: absence_tile
       title: Absence rate (weekly)
       field: Absence rate (weekly)
@@ -316,6 +322,7 @@ workbook:
 
     - name: overtime_by_month_site
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: overtime_by_month_site
       title: Average weekly overtime per hourly worker, by site
       field: Average weekly overtime per hourly worker
@@ -332,6 +339,7 @@ workbook:
 
     - name: overtime_heatmap
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: overtime_heatmap
       title: Average weekly overtime per hourly worker, by department and month
       field: Average weekly overtime per hourly worker
@@ -346,6 +354,7 @@ workbook:
 
     - name: missing_clock_outs_by_week_site
       dashboards: [attendance_anomalies]
+      published: false          # hidden since P6-T4 (#113)
       sketch: missing_clock_outs_by_week_site
       title: Missing clock-out rate, by site
       field: Missing clock-out rate
@@ -362,6 +371,7 @@ workbook:
     # Retention and turnover risk
     - name: headcount_tile
       dashboards: [retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: headcount_tile
       title: Headcount
       field: Headcount
@@ -375,6 +385,7 @@ workbook:
 
     - name: turnover_tile
       dashboards: [retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: turnover_tile
       title: Voluntary turnover rate (monthly)
       field: Voluntary turnover rate (monthly)
@@ -388,6 +399,7 @@ workbook:
 
     - name: exits_tile
       dashboards: [retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: exits_tile
       title: Leavers
       field: Leavers
@@ -401,6 +413,7 @@ workbook:
 
     - name: hires_tile
       dashboards: [retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: hires_tile
       title: Hires
       field: Hires
@@ -414,6 +427,7 @@ workbook:
 
     - name: turnover_by_month_site
       dashboards: [retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: turnover_by_month_site
       title: Voluntary turnover rate (monthly), by site
       field: Voluntary turnover rate (monthly)
@@ -430,6 +444,7 @@ workbook:
 
     - name: risk_matrix
       dashboards: [retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: risk_matrix
       title: Voluntary turnover rate (monthly), by overtime streak and promotion gap
       field: Voluntary turnover rate (monthly)
@@ -444,6 +459,7 @@ workbook:
 
     - name: turnover_by_manager
       dashboards: [retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: turnover_by_manager
       title: Voluntary turnover rate (monthly), by manager
       field: Voluntary turnover rate (monthly)
@@ -458,6 +474,7 @@ workbook:
     # On both dashboards
     - name: data_as_of
       dashboards: [attendance_anomalies, retention_risk]
+      published: false          # hidden since P6-T4 (#113)
       sketch: null
       title: Data as of
       field: data as of

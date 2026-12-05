@@ -8,10 +8,7 @@ from __future__ import annotations
 
 import copy
 
-import pytest
 from test_p4_tools import failing, inputs
-
-T4 = pytest.mark.xfail(strict=True, reason="P6-T4 hides the worksheets; its PR removes this mark")
 
 
 def hidden_model():
@@ -22,7 +19,6 @@ def hidden_model():
     return model, spec, glossary, palette
 
 
-@T4
 def test_spec_unpublishes_every_worksheet():
     _, spec, _, _ = inputs()
     book = spec["workbook"]
@@ -35,12 +31,10 @@ def test_spec_unpublishes_every_worksheet():
         assert "published" not in board, board["name"]
 
 
-@T4
 def test_check_accepts_only_the_dashboards_as_views():
     assert failing(*hidden_model()) == []
 
 
-@T4
 def test_check_refuses_a_published_hidden_worksheet():
     model, spec, glossary, palette = hidden_model()
     assert failing(model, spec, glossary, palette) == []  # the hidden build passes first
@@ -48,7 +42,6 @@ def test_check_refuses_a_published_hidden_worksheet():
     assert "worksheets" in failing(model, spec, glossary, palette)
 
 
-@T4
 def test_check_refuses_another_view():
     model, spec, glossary, palette = hidden_model()
     assert failing(model, spec, glossary, palette) == []  # the hidden build passes first
@@ -56,7 +49,6 @@ def test_check_refuses_another_view():
     assert "worksheets" in failing(model, spec, glossary, palette)
 
 
-@T4
 def test_check_refuses_a_dashboard_that_is_not_a_view():
     model, spec, glossary, palette = hidden_model()
     assert failing(model, spec, glossary, palette) == []  # the hidden build passes first
@@ -64,7 +56,6 @@ def test_check_refuses_a_dashboard_that_is_not_a_view():
     assert "worksheets" in failing(model, spec, glossary, palette)
 
 
-@T4
 def test_check_refuses_a_missing_worksheet():
     model, spec, glossary, palette = hidden_model()
     assert failing(model, spec, glossary, palette) == []  # the hidden build passes first
@@ -72,7 +63,6 @@ def test_check_refuses_a_missing_worksheet():
     assert "worksheets" in failing(model, spec, glossary, palette)
 
 
-@T4
 def test_hidden_stops_without_signing_in(monkeypatch, capsys):
     from tab import hidden, settings
 

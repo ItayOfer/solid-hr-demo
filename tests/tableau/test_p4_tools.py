@@ -126,7 +126,7 @@ def model_from(spec: dict[str, Any], palette: dict[str, Any]) -> dict[str, Any]:
         "workbook": {
             "name": book["name"],
             "data_sources": [source["name"]],
-            "views": [w["name"] for w in book["worksheets"]] + [d["name"] for d in boards],
+            "views": [d["name"] for d in boards],  # the worksheets are hidden (P6-T4)
             "parameters": [
                 {"name": p["name"], "default": str(p["default"])} for p in book["parameters"]
             ],
@@ -206,8 +206,8 @@ def test_check_finds_each_problem():
             if "1" in first_formula
             else first_formula + "+"
         ),
-        "worksheets": lambda m: m["workbook"]["views"].remove(
-            m["workbook"]["worksheets"][0]["name"]
+        "worksheets": lambda m: m["workbook"]["views"].append(
+            m["workbook"]["worksheets"][0]["name"]  # a hidden worksheet published as a view
         ),
         "filters": lambda m: m["workbook"]["worksheets"][0]["filters"].append("extra filter"),
         "actions": lambda m: m["workbook"]["dashboards"][0]["actions"].pop(),
