@@ -13,6 +13,7 @@ import re
 import zipfile
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 from xml.etree.ElementTree import Element
 
 from defusedxml import ElementTree as ET
@@ -343,8 +344,12 @@ def _action(
         fields = [names.qualified(f"[{f}]") for f in params["field-captions"].split(",")]
     link = action.find("link")
     if link is not None and not fields:
-        expression = link.get("expression") or ""
-        fields = [names.qualified(f"[{m}]") for m in re.findall(r"\]\.%5B([^%]+)%5D~s", expression)]
+        # Tableau writes the link as `tsl:<board>?%5B<source>%5D.%5B<field>%5D~s0=<[<field>]~na>`,
+        # joined by `&`: decoded, each field is the name after the data source's brackets
+        expression = unquote(link.get("expression") or "")
+        fields = [
+            names.qualified(f"[{m}]") for m in re.findall(r"\]\.\[([^\]]+)\]~s\d*=", expression)
+        ]
         fields = fields or [
             names.qualified(f"[{m}]") for m in re.findall(r"=<\[([^\]~]+)~", expression)
         ]

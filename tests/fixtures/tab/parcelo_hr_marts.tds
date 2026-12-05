@@ -1,0 +1,247 @@
+<?xml version='1.0' encoding='utf-8'?>
+<datasource formatted-name="Parcelo HR marts" inline="true" source-platform="linux" version="18.1">
+  <document-format-change-manifest>
+    <ObjectModelEncapsulateLegacy />
+    <ObjectModelExtractV2 />
+    <ObjectModelTableType />
+    <SchemaViewerObjectModel />
+    <VConnDownstreamExtractsWithWarnings />
+  </document-format-change-manifest>
+  <connection class="federated">
+    <named-connections>
+      <named-connection caption="account.example" name="snowflake.fixture">
+        <connection authentication="Username Password" class="snowflake" dbname="TEST_SANDBOX" odbc-connect-string-extras="" one-time-sql="" schema="ASSIGNMENT_ITAY" server="account.example" service="role" username="user" warehouse="warehouse" workgroup-auth-mode="" />
+      </named-connection>
+    </named-connections>
+    <relation type="collection">
+      <relation connection="snowflake.fixture" name="MART_DIM_DEPARTMENT" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_DIM_DEPARTMENT]" type="table" />
+      <relation connection="snowflake.fixture" name="MART_FCT_DEPARTMENT_MONTH" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_FCT_DEPARTMENT_MONTH]" type="table" />
+      <relation connection="snowflake.fixture" name="MART_FCT_EMPLOYEE_DAY" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_FCT_EMPLOYEE_DAY]" type="table" />
+      <relation connection="snowflake.fixture" name="MART_DIM_DATE" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_DIM_DATE]" type="table" />
+      <relation connection="snowflake.fixture" name="MART_FCT_EMPLOYEE_MONTH" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_FCT_EMPLOYEE_MONTH]" type="table" />
+    </relation>
+    <cols>
+      <map key="[annualized_pay_usd]" value="[MART_FCT_EMPLOYEE_MONTH].[ANNUALIZED_PAY_USD]" />
+      <map key="[budget_usd]" value="[MART_FCT_DEPARTMENT_MONTH].[BUDGET_USD]" />
+      <map key="[budget_variance_usd]" value="[MART_FCT_DEPARTMENT_MONTH].[BUDGET_VARIANCE_USD]" />
+      <map key="[budgeted_headcount]" value="[MART_FCT_DEPARTMENT_MONTH].[BUDGETED_HEADCOUNT]" />
+      <map key="[calendar_date]" value="[MART_DIM_DATE].[CALENDAR_DATE]" />
+      <map key="[calendar_year]" value="[MART_DIM_DATE].[CALENDAR_YEAR]" />
+      <map key="[current_overtime_streak_weeks]" value="[MART_FCT_EMPLOYEE_MONTH].[CURRENT_OVERTIME_STREAK_WEEKS]" />
+      <map key="[day_name]" value="[MART_DIM_DATE].[DAY_NAME]" />
+      <map key="[day_of_week_number]" value="[MART_DIM_DATE].[DAY_OF_WEEK_NUMBER]" />
+      <map key="[department_id (mart_fct_department_month)]" value="[MART_FCT_DEPARTMENT_MONTH].[DEPARTMENT_ID]" />
+      <map key="[department_id (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[DEPARTMENT_ID]" />
+      <map key="[department_id (mart_fct_employee_month)]" value="[MART_FCT_EMPLOYEE_MONTH].[DEPARTMENT_ID]" />
+      <map key="[department_id]" value="[MART_DIM_DEPARTMENT].[DEPARTMENT_ID]" />
+      <map key="[department_name]" value="[MART_DIM_DEPARTMENT].[DEPARTMENT_NAME]" />
+      <map key="[employed_days]" value="[MART_FCT_EMPLOYEE_MONTH].[EMPLOYED_DAYS]" />
+      <map key="[employee_id (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[EMPLOYEE_ID]" />
+      <map key="[employee_id]" value="[MART_FCT_EMPLOYEE_MONTH].[EMPLOYEE_ID]" />
+      <map key="[exit_count]" value="[MART_FCT_DEPARTMENT_MONTH].[EXIT_COUNT]" />
+      <map key="[exit_reason]" value="[MART_FCT_EMPLOYEE_MONTH].[EXIT_REASON]" />
+      <map key="[first_clock_in_time]" value="[MART_FCT_EMPLOYEE_DAY].[FIRST_CLOCK_IN_TIME]" />
+      <map key="[headcount_at_month_end]" value="[MART_FCT_DEPARTMENT_MONTH].[HEADCOUNT_AT_MONTH_END]" />
+      <map key="[headcount_at_month_start]" value="[MART_FCT_DEPARTMENT_MONTH].[HEADCOUNT_AT_MONTH_START]" />
+      <map key="[hire_count]" value="[MART_FCT_DEPARTMENT_MONTH].[HIRE_COUNT]" />
+      <map key="[holiday_name]" value="[MART_DIM_DATE].[HOLIDAY_NAME]" />
+      <map key="[is_active_at_month_end]" value="[MART_FCT_EMPLOYEE_MONTH].[IS_ACTIVE_AT_MONTH_END]" />
+      <map key="[is_active_at_month_start]" value="[MART_FCT_EMPLOYEE_MONTH].[IS_ACTIVE_AT_MONTH_START]" />
+      <map key="[is_double_punch]" value="[MART_FCT_EMPLOYEE_DAY].[IS_DOUBLE_PUNCH]" />
+      <map key="[is_exited_this_month]" value="[MART_FCT_EMPLOYEE_MONTH].[IS_EXITED_THIS_MONTH]" />
+      <map key="[is_hired_this_month]" value="[MART_FCT_EMPLOYEE_MONTH].[IS_HIRED_THIS_MONTH]" />
+      <map key="[is_late_arrival]" value="[MART_FCT_EMPLOYEE_DAY].[IS_LATE_ARRIVAL]" />
+      <map key="[is_missing_clock_out]" value="[MART_FCT_EMPLOYEE_DAY].[IS_MISSING_CLOCK_OUT]" />
+      <map key="[is_on_leave]" value="[MART_FCT_EMPLOYEE_DAY].[IS_ON_LEAVE]" />
+      <map key="[is_promoted_this_month]" value="[MART_FCT_EMPLOYEE_MONTH].[IS_PROMOTED_THIS_MONTH]" />
+      <map key="[is_public_holiday]" value="[MART_DIM_DATE].[IS_PUBLIC_HOLIDAY]" />
+      <map key="[is_scheduled]" value="[MART_FCT_EMPLOYEE_DAY].[IS_SCHEDULED]" />
+      <map key="[is_voluntary_exit]" value="[MART_FCT_EMPLOYEE_MONTH].[IS_VOLUNTARY_EXIT]" />
+      <map key="[is_weekend]" value="[MART_DIM_DATE].[IS_WEEKEND]" />
+      <map key="[job_id (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[JOB_ID]" />
+      <map key="[job_id]" value="[MART_FCT_EMPLOYEE_MONTH].[JOB_ID]" />
+      <map key="[job_level]" value="[MART_FCT_EMPLOYEE_MONTH].[JOB_LEVEL]" />
+      <map key="[last_clock_out_time]" value="[MART_FCT_EMPLOYEE_DAY].[LAST_CLOCK_OUT_TIME]" />
+      <map key="[late_minutes]" value="[MART_FCT_EMPLOYEE_DAY].[LATE_MINUTES]" />
+      <map key="[leave_type_id]" value="[MART_FCT_EMPLOYEE_DAY].[LEAVE_TYPE_ID]" />
+      <map key="[longest_overtime_streak_weeks]" value="[MART_FCT_EMPLOYEE_MONTH].[LONGEST_OVERTIME_STREAK_WEEKS]" />
+      <map key="[manager_employee_id (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[MANAGER_EMPLOYEE_ID]" />
+      <map key="[manager_employee_id]" value="[MART_FCT_EMPLOYEE_MONTH].[MANAGER_EMPLOYEE_ID]" />
+      <map key="[month_start_date (mart_dim_date)]" value="[MART_DIM_DATE].[MONTH_START_DATE]" />
+      <map key="[month_start_date (mart_fct_department_month)]" value="[MART_FCT_DEPARTMENT_MONTH].[MONTH_START_DATE]" />
+      <map key="[month_start_date]" value="[MART_FCT_EMPLOYEE_MONTH].[MONTH_START_DATE]" />
+      <map key="[months_since_last_promotion]" value="[MART_FCT_EMPLOYEE_MONTH].[MONTHS_SINCE_LAST_PROMOTION]" />
+      <map key="[overtime_hours (mart_fct_department_month)]" value="[MART_FCT_DEPARTMENT_MONTH].[OVERTIME_HOURS]" />
+      <map key="[overtime_hours (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[OVERTIME_HOURS]" />
+      <map key="[overtime_hours]" value="[MART_FCT_EMPLOYEE_MONTH].[OVERTIME_HOURS]" />
+      <map key="[parent_department_id]" value="[MART_DIM_DEPARTMENT].[PARENT_DEPARTMENT_ID]" />
+      <map key="[parent_department_name]" value="[MART_DIM_DEPARTMENT].[PARENT_DEPARTMENT_NAME]" />
+      <map key="[pay_basis (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[PAY_BASIS]" />
+      <map key="[pay_basis]" value="[MART_FCT_EMPLOYEE_MONTH].[PAY_BASIS]" />
+      <map key="[pay_cost_usd (mart_fct_department_month)]" value="[MART_FCT_DEPARTMENT_MONTH].[PAY_COST_USD]" />
+      <map key="[pay_cost_usd]" value="[MART_FCT_EMPLOYEE_MONTH].[PAY_COST_USD]" />
+      <map key="[punch_count]" value="[MART_FCT_EMPLOYEE_DAY].[PUNCH_COUNT]" />
+      <map key="[scheduled_end_time]" value="[MART_FCT_EMPLOYEE_DAY].[SCHEDULED_END_TIME]" />
+      <map key="[scheduled_hours (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[SCHEDULED_HOURS]" />
+      <map key="[scheduled_hours]" value="[MART_FCT_EMPLOYEE_MONTH].[SCHEDULED_HOURS]" />
+      <map key="[scheduled_shift_days]" value="[MART_FCT_EMPLOYEE_MONTH].[SCHEDULED_SHIFT_DAYS]" />
+      <map key="[scheduled_start_time]" value="[MART_FCT_EMPLOYEE_DAY].[SCHEDULED_START_TIME]" />
+      <map key="[shift_planning_method]" value="[MART_FCT_EMPLOYEE_DAY].[SHIFT_PLANNING_METHOD]" />
+      <map key="[sick_leave_days]" value="[MART_FCT_EMPLOYEE_MONTH].[SICK_LEAVE_DAYS]" />
+      <map key="[site_id (mart_fct_department_month)]" value="[MART_FCT_DEPARTMENT_MONTH].[SITE_ID]" />
+      <map key="[site_id (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[SITE_ID]" />
+      <map key="[site_id (mart_fct_employee_month)]" value="[MART_FCT_EMPLOYEE_MONTH].[SITE_ID]" />
+      <map key="[site_id]" value="[MART_DIM_DEPARTMENT].[SITE_ID]" />
+      <map key="[tenure_months]" value="[MART_FCT_EMPLOYEE_MONTH].[TENURE_MONTHS]" />
+      <map key="[unpaid_leave_days]" value="[MART_FCT_EMPLOYEE_MONTH].[UNPAID_LEAVE_DAYS]" />
+      <map key="[vacation_leave_days]" value="[MART_FCT_EMPLOYEE_MONTH].[VACATION_LEAVE_DAYS]" />
+      <map key="[voluntary_exit_count]" value="[MART_FCT_DEPARTMENT_MONTH].[VOLUNTARY_EXIT_COUNT]" />
+      <map key="[week_start_date]" value="[MART_DIM_DATE].[WEEK_START_DATE]" />
+      <map key="[work_date]" value="[MART_FCT_EMPLOYEE_DAY].[WORK_DATE]" />
+      <map key="[worked_hours (mart_fct_employee_day)]" value="[MART_FCT_EMPLOYEE_DAY].[WORKED_HOURS]" />
+      <map key="[worked_hours]" value="[MART_FCT_EMPLOYEE_MONTH].[WORKED_HOURS]" />
+    </cols>
+  </connection>
+  <aliases enabled="yes" />
+  <column caption="MART_DIM_DATE" datatype="table" name="[__tableau_internal_object_id__].[MART_DIM_DATE_72480D0A172DBEF8AE652771DC3569DF]" role="measure" type="quantitative" />
+  <column caption="MART_DIM_DEPARTMENT" datatype="table" name="[__tableau_internal_object_id__].[MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225]" role="measure" type="quantitative" />
+  <column caption="MART_FCT_DEPARTMENT_MONTH" datatype="table" name="[__tableau_internal_object_id__].[MART_FCT_DEPARTMENT_MONTH_8926227FE7EAA5C342136D2B2F53A7D4]" role="measure" type="quantitative" />
+  <column caption="MART_FCT_EMPLOYEE_DAY" datatype="table" name="[__tableau_internal_object_id__].[MART_FCT_EMPLOYEE_DAY_B5C0A3F090E8B2EF480135E7B2257ED7]" role="measure" type="quantitative" />
+  <column caption="MART_FCT_EMPLOYEE_MONTH" datatype="table" name="[__tableau_internal_object_id__].[MART_FCT_EMPLOYEE_MONTH_10D63EEFB3A4CF58C79DEC62D205BCDF]" role="measure" type="quantitative" />
+  <column datatype="real" hidden="true" name="[annualized_pay_usd]" role="measure" type="quantitative" />
+  <column datatype="real" hidden="true" name="[budget_variance_usd]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[budgeted_headcount]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[calendar_year]" role="measure" type="quantitative" />
+  <column datatype="string" hidden="true" name="[day_name]" role="dimension" type="nominal" />
+  <column datatype="integer" hidden="true" name="[day_of_week_number]" role="measure" type="quantitative" />
+  <column datatype="string" hidden="true" name="[department_name]" role="dimension" type="nominal" />
+  <column datatype="integer" name="[employee_id (mart_fct_employee_day)]" role="dimension" type="ordinal" />
+  <column datatype="integer" hidden="true" name="[employee_id]" role="dimension" type="ordinal" />
+  <column datatype="integer" hidden="true" name="[exit_count]" role="measure" type="quantitative" />
+  <column datatype="string" hidden="true" name="[exit_reason]" role="dimension" type="nominal" />
+  <column datatype="datetime" hidden="true" name="[first_clock_in_time]" role="dimension" type="ordinal" />
+  <column datatype="integer" hidden="true" name="[headcount_at_month_end]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[headcount_at_month_start]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[hire_count]" role="measure" type="quantitative" />
+  <column datatype="string" hidden="true" name="[holiday_name]" role="dimension" type="nominal" />
+  <column datatype="boolean" hidden="true" name="[is_double_punch]" role="dimension" type="nominal" />
+  <column datatype="boolean" hidden="true" name="[is_promoted_this_month]" role="dimension" type="nominal" />
+  <column datatype="boolean" hidden="true" name="[is_public_holiday]" role="dimension" type="nominal" />
+  <column datatype="boolean" hidden="true" name="[is_weekend]" role="dimension" type="nominal" />
+  <column datatype="string" hidden="true" name="[job_id (mart_fct_employee_day)]" role="dimension" type="nominal" />
+  <column datatype="string" hidden="true" name="[job_id]" role="dimension" type="nominal" />
+  <column datatype="integer" hidden="true" name="[job_level]" role="measure" type="quantitative" />
+  <column datatype="datetime" hidden="true" name="[last_clock_out_time]" role="dimension" type="ordinal" />
+  <column datatype="integer" hidden="true" name="[late_minutes]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[longest_overtime_streak_weeks]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[manager_employee_id (mart_fct_employee_day)]" role="dimension" type="ordinal" />
+  <column datatype="integer" name="[manager_employee_id]" role="dimension" type="ordinal" />
+  <column datatype="date" hidden="true" name="[month_start_date (mart_dim_date)]" role="dimension" type="ordinal" />
+  <column datatype="real" hidden="true" name="[overtime_hours (mart_fct_department_month)]" role="measure" type="quantitative" />
+  <column datatype="real" hidden="true" name="[overtime_hours (mart_fct_employee_day)]" role="measure" type="quantitative" />
+  <column datatype="string" hidden="true" name="[parent_department_id]" role="dimension" type="nominal" />
+  <column datatype="string" hidden="true" name="[parent_department_name]" role="dimension" type="nominal" />
+  <column datatype="string" hidden="true" name="[pay_basis (mart_fct_employee_day)]" role="dimension" type="nominal" />
+  <column datatype="real" hidden="true" name="[pay_cost_usd]" role="measure" type="quantitative" />
+  <column datatype="datetime" hidden="true" name="[scheduled_end_time]" role="dimension" type="ordinal" />
+  <column datatype="real" hidden="true" name="[scheduled_hours (mart_fct_employee_day)]" role="measure" type="quantitative" />
+  <column datatype="real" hidden="true" name="[scheduled_hours]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[scheduled_shift_days]" role="measure" type="quantitative" />
+  <column datatype="datetime" hidden="true" name="[scheduled_start_time]" role="dimension" type="ordinal" />
+  <column datatype="string" hidden="true" name="[shift_planning_method]" role="dimension" type="nominal" />
+  <column datatype="integer" hidden="true" name="[sick_leave_days]" role="measure" type="quantitative" />
+  <column datatype="string" hidden="true" name="[site_id (mart_fct_department_month)]" role="dimension" type="nominal" />
+  <column datatype="integer" hidden="true" name="[tenure_months]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[unpaid_leave_days]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[vacation_leave_days]" role="measure" type="quantitative" />
+  <column datatype="integer" hidden="true" name="[voluntary_exit_count]" role="measure" type="quantitative" />
+  <column datatype="real" hidden="true" name="[worked_hours (mart_fct_employee_day)]" role="measure" type="quantitative" />
+  <column datatype="real" hidden="true" name="[worked_hours]" role="measure" type="quantitative" />
+  <extract count="-1" enabled="true" object-id="MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225" units="records" user-specific="false">
+    <refresh>
+      <refresh-event refresh-type="create" rows-inserted="796720" />
+    </refresh>
+  </extract>
+  <layout dim-ordering="alphabetic" measure-ordering="alphabetic" show-structure="true" />
+  <semantic-values>
+    <semantic-value key="[Country].[Name]" value="&quot;United States&quot;" />
+  </semantic-values>
+  <object-graph>
+    <objects>
+      <object caption="MART_DIM_DATE" id="MART_DIM_DATE_72480D0A172DBEF8AE652771DC3569DF">
+        <properties context="">
+          <relation connection="snowflake.fixture" name="MART_DIM_DATE" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_DIM_DATE]" type="table" />
+        </properties>
+        <properties context="extract">
+          <relation name="MART_DIM_DATE_72480D0A172DBEF8AE652771DC3569DF" table="[Extract].[MART_DIM_DATE_72480D0A172DBEF8AE652771DC3569DF]" type="table" />
+        </properties>
+      </object>
+      <object caption="MART_DIM_DEPARTMENT" id="MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225">
+        <properties context="">
+          <relation connection="snowflake.fixture" name="MART_DIM_DEPARTMENT" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_DIM_DEPARTMENT]" type="table" />
+        </properties>
+        <properties context="extract">
+          <relation name="MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225" table="[Extract].[MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225]" type="table" />
+        </properties>
+      </object>
+      <object caption="MART_FCT_DEPARTMENT_MONTH" id="MART_FCT_DEPARTMENT_MONTH_8926227FE7EAA5C342136D2B2F53A7D4">
+        <properties context="">
+          <relation connection="snowflake.fixture" name="MART_FCT_DEPARTMENT_MONTH" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_FCT_DEPARTMENT_MONTH]" type="table" />
+        </properties>
+        <properties context="extract">
+          <relation name="MART_FCT_DEPARTMENT_MONTH_8926227FE7EAA5C342136D2B2F53A7D4" table="[Extract].[MART_FCT_DEPARTMENT_MONTH_8926227FE7EAA5C342136D2B2F53A7D4]" type="table" />
+        </properties>
+      </object>
+      <object caption="MART_FCT_EMPLOYEE_DAY" id="MART_FCT_EMPLOYEE_DAY_B5C0A3F090E8B2EF480135E7B2257ED7">
+        <properties context="">
+          <relation connection="snowflake.fixture" name="MART_FCT_EMPLOYEE_DAY" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_FCT_EMPLOYEE_DAY]" type="table" />
+        </properties>
+        <properties context="extract">
+          <relation name="MART_FCT_EMPLOYEE_DAY_B5C0A3F090E8B2EF480135E7B2257ED7" table="[Extract].[MART_FCT_EMPLOYEE_DAY_B5C0A3F090E8B2EF480135E7B2257ED7]" type="table" />
+        </properties>
+      </object>
+      <object caption="MART_FCT_EMPLOYEE_MONTH" id="MART_FCT_EMPLOYEE_MONTH_10D63EEFB3A4CF58C79DEC62D205BCDF">
+        <properties context="">
+          <relation connection="snowflake.fixture" name="MART_FCT_EMPLOYEE_MONTH" table="[TEST_SANDBOX].[ASSIGNMENT_ITAY].[MART_FCT_EMPLOYEE_MONTH]" type="table" />
+        </properties>
+        <properties context="extract">
+          <relation name="MART_FCT_EMPLOYEE_MONTH_10D63EEFB3A4CF58C79DEC62D205BCDF" table="[Extract].[MART_FCT_EMPLOYEE_MONTH_10D63EEFB3A4CF58C79DEC62D205BCDF]" type="table" />
+        </properties>
+      </object>
+    </objects>
+    <relationships>
+      <relationship>
+        <expression op="=">
+          <expression op="[work_date]" />
+          <expression op="[calendar_date]" />
+        </expression>
+        <first-end-point object-id="MART_FCT_EMPLOYEE_DAY_B5C0A3F090E8B2EF480135E7B2257ED7" />
+        <second-end-point object-id="MART_DIM_DATE_72480D0A172DBEF8AE652771DC3569DF" />
+      </relationship>
+      <relationship>
+        <expression op="=">
+          <expression op="[department_id]" />
+          <expression op="[department_id (mart_fct_department_month)]" />
+        </expression>
+        <first-end-point object-id="MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225" />
+        <second-end-point object-id="MART_FCT_DEPARTMENT_MONTH_8926227FE7EAA5C342136D2B2F53A7D4" />
+      </relationship>
+      <relationship>
+        <expression op="=">
+          <expression op="[department_id]" />
+          <expression op="[department_id (mart_fct_employee_day)]" />
+        </expression>
+        <first-end-point object-id="MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225" />
+        <second-end-point object-id="MART_FCT_EMPLOYEE_DAY_B5C0A3F090E8B2EF480135E7B2257ED7" />
+      </relationship>
+      <relationship>
+        <expression op="=">
+          <expression op="[department_id]" />
+          <expression op="[department_id (mart_fct_employee_month)]" />
+        </expression>
+        <first-end-point object-id="MART_DIM_DEPARTMENT_8C4CC8D91B9A6F9DAC57C667D39A8225" />
+        <second-end-point object-id="MART_FCT_EMPLOYEE_MONTH_10D63EEFB3A4CF58C79DEC62D205BCDF" />
+      </relationship>
+    </relationships>
+  </object-graph>
+</datasource>
