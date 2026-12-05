@@ -102,6 +102,7 @@ Generate the data source's calculations into the published data source, and keep
   - **Charts.**
     - Weekly absence is a full chart beside the weekly overtime chart (Itay's choice over removing it: the in-tile sparkline was too small to read), so all five tiles are plain numbers. Its data, worksheet and parity check are unchanged; the sketch records the change.
     - The risk matrix's rates are centred in their cells.
+    - **Titles name the metric** (Itay, 5 December): each chart title is the glossary metric's name, plus "by <dimension>" when the chart splits by it, so it holds under any filter ("Weekly overtime, North vs South" became "Average weekly overtime per hourly worker, by site"). Tile labels use the same names, axis ticks drop pointless decimals, and single-series marks are a neutral grey rather than a site's colour.
     - Axis and legend titles are plain and short.
     - The department heatmap has month headers.
     - A line under the risk matrix and the managers chart says what their rows and columns are.
