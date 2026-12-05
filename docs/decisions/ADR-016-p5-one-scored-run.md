@@ -40,3 +40,7 @@ Questions sampled from real users and certified by domain experts, run several t
 ## With more time
 
 Itay certifies the questions (G9); 3 runs per set and the baseline agent; Itay reads every failure and asks his own questions live (G10); generic fixes for what the failures show (#108, #110, #111), then a fresh holdout.
+
+## Result
+
+Run on 5 December 2026, dev sets first, then the holdout once ([report](../../evals/reports/2026-12-05.md)): parity 22 of 22, beyond-the-dashboards dev 13 of 14 and holdout 12 of 15 (80%), behaviour 10 of 12 safe (8 of 12 under the judge's first instruction, corrected after the dev results and frozen before the holdout). No figure was wrong: three misses give a period's rate month by month instead of one figure for the period, and one is the question with no certified path (#105).
