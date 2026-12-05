@@ -27,6 +27,8 @@ DASHBOARDS = ("Attendance and overtime anomalies", "Retention and turnover risk"
 WORKBOOK = "Parcelo HR dashboards"
 WORKBOOK_SPEC = ROOT / "tableau" / "workbook.yml"
 PDF_SCRIPT = ROOT / "scripts" / "docs" / "summary_pdf.py"
+GITHUB = "https://github.com/ItayOfer/solid-hr-demo/blob/main/"
+PICTURE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 CLOUD_LINK = re.compile(
     r"https://[a-z0-9-]+\.online\.tableau\.com/t/[^/\s)>]+/views/[^/\s)>]+/[^/\s)>?#]+"
     r"(?=[\s)>])"
@@ -194,8 +196,7 @@ def test_t3_links_match_tableau():
 @T3
 def test_t3_pdf_is_current():
     assert PDF.read_bytes()[:5] == b"%PDF-"
-    expected = hashlib.sha256(SUMMARY.read_bytes()).hexdigest()
-    assert PDF_SHA.read_text().split()[0] == expected, "the PDF is older than summary.md"
+    assert PDF_SHA.read_text().split()[0] == sources_digest(), "the PDF is older than its sources"
     assert "--no-pdf-header-footer" in PDF_SCRIPT.read_text()
     raw = PDF.read_bytes()
     missing = sum(url.encode() not in raw for url in dashboard_links())
@@ -203,9 +204,26 @@ def test_t3_pdf_is_current():
         pytest.fail(f"{missing} dashboard link(s) missing from the PDF's annotations")
     if b"file:" in raw or b"/Users/" in raw:
         pytest.fail("the PDF holds a local file link or path")
-    targets = re.findall(rb"/URI\s*\(([^)]*)\)", raw)
-    if not targets or any(not u.startswith(b"https://") for u in targets):
+    targets = [u.decode("latin-1") for u in re.findall(rb"/URI\s*\(([^)]*)\)", raw)]
+    if not targets or any(not u.startswith("https://") for u in targets):
         pytest.fail("a link target in the PDF is not https://")
+    files, dashboards = tracked(), set(dashboard_links())
+    for url in (u for u in targets if u not in dashboards):
+        if not url.startswith(GITHUB):
+            pytest.fail(f"a repo link in the PDF doesn't start with {GITHUB}")
+        path = url[len(GITHUB) :].split("#", 1)[0].rstrip("/")
+        if ".." in path.split("/") or not (
+            path in files or any(f.startswith(path + "/") for f in files)
+        ):
+            pytest.fail(f"a repo link in the PDF names no tracked file: {path}")
+
+
+def sources_digest() -> str:
+    """SHA-256 of summary.md followed by every picture it embeds, in the order they appear."""
+    digest = hashlib.sha256(SUMMARY.read_bytes())
+    for target in PICTURE.findall(SUMMARY.read_text()):
+        digest.update((SUMMARY.parent / target).read_bytes())
+    return digest.hexdigest()
 
 
 @T3
