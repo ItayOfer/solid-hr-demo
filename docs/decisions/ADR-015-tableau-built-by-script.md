@@ -100,7 +100,8 @@ Generate the data source's calculations into the published data source, and keep
   - **Canvas.** 1400 × 820 with real margins. Tableau had stretched the outer zone over the layout's margins, so everything came out about 4% wider than `layout.yml` said and touched the right edge. The root zone now carries the margins as its padding.
   - **Controls.** Each control's title sits above its value, and the months read "Jan 2023".
   - **Charts.**
-    - The absence sparkline sits beside its number.
+    - Weekly absence is a full chart beside the weekly overtime chart (Itay's choice over removing it: the in-tile sparkline was too small to read), so all five tiles are plain numbers. Its data, worksheet and parity check are unchanged; the sketch records the change.
+    - The risk matrix's rates are centred in their cells.
     - Axis and legend titles are plain and short.
     - The department heatmap has month headers.
     - A line under the risk matrix and the managers chart says what their rows and columns are.
