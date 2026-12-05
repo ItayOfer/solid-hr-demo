@@ -407,6 +407,20 @@ def run_one(
 # ---------------------------------------------------------------- report
 
 
+SUMMARY_START, SUMMARY_END = (
+    "<!-- summary: written by hand, kept when the report is rewritten -->",
+    "<!-- /summary -->",
+)
+
+
+def kept_summary(report: Path) -> str:
+    """The hand-written summary of an existing report, or a placeholder."""
+    text = report.read_text() if report.exists() else ""
+    if SUMMARY_START in text and SUMMARY_END in text:
+        return text.split(SUMMARY_START, 1)[1].split(SUMMARY_END, 1)[0].strip()
+    return "## Summary\n\n(to write after the run)"
+
+
 def write_report(run_dir: Path, report: Path, model_note: str) -> dict[str, tuple[int, int]]:
     results = [json.loads(p.read_text()) for p in sorted(run_dir.glob("*.result.json"))]
     sets = ("parity", "beyond_dev", HOLDOUT, "behaviour")
@@ -434,12 +448,19 @@ def write_report(run_dir: Path, report: Path, model_note: str) -> dict[str, tupl
     ok_all = sum(t[0] for t in totals.values())
     n_all = sum(t[1] for t in totals.values())
     lines += [f"| **All** | **{ok_all}** | **{n_all}** | **{ok_all / max(n_all, 1):.0%}** | |", ""]
-    shown = sum(1 for r in results if r.get("sql_ran") and r["sql_shown"] == r["sql_ran"])
-    with_sql = sum(1 for r in results if r.get("sql_ran"))
+    ran = [r for r in results if r.get("sql_ran")]
+    every = sum(1 for r in ran if r["sql_shown"] == r["sql_ran"])
+    some = sum(1 for r in ran if 0 < r["sql_shown"] < r["sql_ran"])
     cost = sum(r.get("cost_usd") or 0 for r in results)
     lines += [
-        f"Replies showing every SQL statement that ran, as it ran (#111): {shown} of "
-        f"{with_sql} replies that ran SQL. Agent usage at list prices: about ${cost:.2f}.",
+        f"The SQL in the replies (#111): of {len(ran)} replies whose questions ran SQL, {every} "
+        f"show every statement that ran exactly as it ran (line breaks aside), {some} show some "
+        f"of them, and {len(ran) - every - some} show none as it ran (tidied, or left out). "
+        f"Agent usage at list prices: about ${cost:.2f}.",
+        "",
+        SUMMARY_START,
+        kept_summary(report),
+        SUMMARY_END,
         "",
     ]
     lines += ["## Questions", "", "| Question | Set | Result | Why |", "| --- | --- | --- | --- |"]

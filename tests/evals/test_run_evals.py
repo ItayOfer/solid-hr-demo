@@ -100,3 +100,12 @@ def test_holdout_hash_matches_and_behaviour_has_no_figures_line():
     assert run_evals.holdout_hash_ok()
     assert all("reference_sql" not in q for q in run_evals.load_set("behaviour"))
     assert "json" in run_evals.FIGURES_LINE
+
+
+def test_hand_written_summary_survives_a_rewrite(tmp_path):
+    report = tmp_path / "r.md"
+    assert "to write after the run" in run_evals.kept_summary(report)
+    report.write_text(
+        f"x\n{run_evals.SUMMARY_START}\n## Summary\n\nMine.\n{run_evals.SUMMARY_END}\ny"
+    )
+    assert run_evals.kept_summary(report) == "## Summary\n\nMine."
