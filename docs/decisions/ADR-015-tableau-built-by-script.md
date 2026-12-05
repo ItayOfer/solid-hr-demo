@@ -96,3 +96,17 @@ Generate the data source's calculations into the published data source, and keep
   - plain axis titles, with no raw field labels.
 
   Tableau ignored a custom date format on the axes, so the axis ticks keep Tableau's default ("Nov 1, 22"). That is a known, cosmetic limit.
+- **Fine-tuning after Itay's first look at the site** (5 December), again with the workbook republished only:
+  - **Canvas.** 1400 × 820 with real margins. Tableau had stretched the outer zone over the layout's margins, so everything came out about 4% wider than `layout.yml` said and touched the right edge. The root zone now carries the margins as its padding.
+  - **Controls.** Each control's title sits above its value, and the months read "Jan 2023".
+  - **Charts.**
+    - The absence sparkline sits beside its number.
+    - Axis and legend titles are plain and short.
+    - The department heatmap has month headers.
+    - A line under the risk matrix and the managers chart says what their rows and columns are.
+  - **Event markers.** Short labels ("North planner"), with each event's full title in its tooltip. Tableau ignored horizontal alignment on reference-line labels.
+  - **Where the settings live.** A `look:` section in `layout.yml`, since T2's test fixes `workbook.yml`'s keys.
+  - **Left as they are:**
+    - The managers chart scrolls: over the whole history it lists 80 managers, all of them, as the sketch says. The story's click narrows it to a few.
+    - Departments keep their ids (`north_picking`), the names the agent uses.
+    - Continuous date axes keep "Jan 1, 23".
