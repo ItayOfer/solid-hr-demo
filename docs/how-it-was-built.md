@@ -111,4 +111,4 @@ Every real choice has a decision record in [decisions](decisions/).
 - [Pull requests](https://github.com/ItayOfer/solid-hr-demo/pulls?q=is%3Apr): one per task, each with its review.
 - [CI runs](https://github.com/ItayOfer/solid-hr-demo/actions): the checks that need no credentials.
 - [Releases](https://github.com/ItayOfer/solid-hr-demo/releases): one per phase.
-- Gate reports: [P0](phases/P0-gate.md), [P1](phases/P1-gate.md), [P2](phases/P2-gate.md), [P3](phases/P3-gate.md), [P4](phases/P4-gate.md), [P5](phases/P5-gate.md).
+- Gate reports: [P0](phases/P0-gate.md), [P1](phases/P1-gate.md), [P2](phases/P2-gate.md), [P3](phases/P3-gate.md), [P4](phases/P4-gate.md), [P5](phases/P5-gate.md), [P6](phases/P6-gate.md).
