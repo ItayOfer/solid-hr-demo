@@ -1,9 +1,10 @@
 # ADR-008 Delivery like a real product
 
-- **Status:** Accepted (amended 2026-12-02 with the P0 exceptions and the hook scripts' location; amended 2026-12-03 with P1's hand checks at each task's PR; approved by Itay)
+- **Status:** Accepted, 2026-12-02; amended 2026-12-02 (the P0 exceptions and the hook scripts' location), 2026-12-03 (P1's hand checks at each task's PR) and 2026-12-05 (P6: one test that came with its code)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** how every requirement is delivered and shown
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
@@ -25,7 +26,7 @@ P0 builds the process itself, so four tasks come before their tests: T1 (the rep
 Two more P0 exceptions:
 
 - The initial commit that creates `main` (only `.gitignore`) is made on `main`, once, after Itay's OK, before the pre-commit hook is enabled.
-- G0 hand check 1 (Tableau shows the probe table) is done during P0-T6, before `make gate-p0` runs, because the probe table must be dropped before the gate's cleanup check. Itay's confirmation is recorded in ADR-005, the T6 PR and the journal.
+- G0 hand check 1 (Tableau shows the probe table) is done during P0-T6, before `make gate-p0` runs, because the probe table must be dropped before the gate's cleanup check. The check's result is recorded in ADR-005, the T6 PR and the journal.
 
 ### P1: hand checks at each task's PR
 

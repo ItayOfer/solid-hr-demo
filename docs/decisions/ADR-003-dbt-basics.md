@@ -1,9 +1,10 @@
 # ADR-003 dbt for transformations, basics only
 
-- **Status:** Accepted
+- **Status:** Accepted, 2026-12-02
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A1.1, A1.2
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 

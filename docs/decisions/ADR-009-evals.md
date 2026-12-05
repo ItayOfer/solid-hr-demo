@@ -1,9 +1,10 @@
 # ADR-009 How we prove it works: evals
 
-- **Status:** Accepted; its runs, baseline and pass bars amended for this submission by [ADR-016](ADR-016-p5-one-scored-run.md) (one scored run, bars reported, not enforced)
+- **Status:** Accepted, 2026-12-02; its runs, baseline and pass bars amended for this submission by [ADR-016](ADR-016-p5-one-scored-run.md) (one scored run, bars reported, not enforced)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A3.2, A3.3, D3
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
@@ -23,7 +24,7 @@
 - The eval-author writes questions and reference SQL from the story and glossary only, never seeing the semantic layer. The holdout is committed with its hash before any tuning and run once at the end. Tuning changes the layer's descriptions, never the expected answers.
 - A baseline agent that sees only the raw schema answers the same questions; no pass bar, it shows what the semantic layer adds.
 - `make eval` runs everything and writes a dated report to `evals/reports/`. The agent guide's 3 to 5 questions are picked from passing ones.
-- Runs use either an API key with a spend limit or Itay's Claude Code sign-in (headless), decided at P5 after pricing a small run. Eval runs start from a clean folder with an explicit MCP config, so project hooks and memory don't leak into answers.
+- Runs use either an API key with a spend limit or the owner's Claude Code sign-in (headless), decided at P5 after pricing a small run. Eval runs start from a clean folder with an explicit MCP config, so project hooks and memory don't leak into answers.
 
 ## At scale
 

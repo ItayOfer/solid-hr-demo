@@ -1,9 +1,10 @@
 # ADR-004 Our own semantic layer, drafted from the warehouse, dbt code and Tableau, served over MCP
 
-- **Status:** Accepted
+- **Status:** Accepted, 2026-12-02
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A3.1, A3.2, A3.3
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 

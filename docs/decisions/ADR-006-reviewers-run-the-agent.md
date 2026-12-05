@@ -1,9 +1,10 @@
 # ADR-006 Reviewers run the agent themselves, locally
 
-- **Status:** Accepted
+- **Status:** Accepted, 2026-12-02
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A3.1, D3
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 

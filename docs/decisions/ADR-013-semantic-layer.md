@@ -1,9 +1,10 @@
 # ADR-013 The semantic layer: format, builder, certification, compiler, server and guardrails
 
-- **Status:** Accepted (Itay, 2026-12-04, at the P3 go)
+- **Status:** Accepted, 2026-12-04
 - **Date:** 2026-12-04
 - **Decided by:** Itay
 - **Serves:** A3.1; groundwork for A3.2, A3.3 and D3 (gates G6 and G7)
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 

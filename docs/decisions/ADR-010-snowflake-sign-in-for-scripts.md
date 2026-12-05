@@ -1,9 +1,10 @@
 # ADR-010 Snowflake sign-in for scripts: a programmatic access token
 
-- **Status:** Accepted (by Itay's OK on #17, 2026-12-02)
+- **Status:** Accepted, 2026-12-02
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A1.1, A3.1 (scripts, dbt and the agent reach the data); N1
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
@@ -31,7 +32,7 @@ It is the simplest option that works unattended: no key files to manage, nothing
 
 ## Known limits
 
-- The token expires about 30 days after 2 December 2026. If the interview falls later, Itay creates a new one in Snowsight and replaces the `token` line, and also updates the password saved in Tableau Cloud's Snowflake connection, which uses the same token (ADR-005).
+- The token has a limited lifetime. To renew it, the owner creates a new one in Snowsight and replaces the `token` line, and also updates the password saved in Tableau Cloud's Snowflake connection, which uses the same token (ADR-005).
 - It signs in as Itay, with his assignment role. The agent's read-only rules are enforced by our MCP server, not by Snowflake (`docs/architecture.md`; tested at gate G7).
 
 ## At scale

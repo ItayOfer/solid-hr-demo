@@ -1,19 +1,20 @@
 # ADR-005 Tableau's sign-in to Snowflake: the order we try
 
-- **Status:** Accepted (result recorded 2026-12-02, P0-T6)
+- **Status:** Accepted, 2026-12-02 (result recorded in P0-T6)
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A2.1, A2.2
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
-Itay's Snowflake user requires MFA through an authenticator app, and Tableau can't answer a phone prompt. The Tableau Cloud trial doesn't include Tableau Desktop, and Tableau's key-pair sign-in to Snowflake needs a data source published from Desktop.
+The owner's Snowflake user requires MFA through an authenticator app, and Tableau can't answer a phone prompt. Tableau Cloud alone doesn't include Tableau Desktop, and Tableau's key-pair sign-in to Snowflake needs a data source published from Desktop.
 
 ## Options, in the order we try them
 
 1. **A Snowflake programmatic access token** entered as the password in Tableau Cloud's Snowflake connection.
 2. **OAuth sign-in** in the browser, if Tableau Cloud offers it for this Snowflake account.
-3. **Key-pair sign-in** through the separate Tableau Desktop trial.
+3. **Key-pair sign-in** through a separate Tableau Desktop.
 4. **Our own connector:** build the extract in Python (Tableau's Hyper API) from Snowflake and publish it through Tableau's REST API, as we would for a client with an unusual setup.
 
 ## Decision
@@ -27,7 +28,7 @@ Try 1 to 4 in order at P0-T6 and stop at the first that works. Record the result
 - Tableau Cloud's servers reached Snowflake, so no network policy blocks them: options 2 to 4 were not needed.
 - The probe table was dropped right after the check, by the same script that created it (`make sf-probe-tableau ACTION=drop`).
 
-**Known limits.** The token expires about 30 days after 2 December 2026. When it is renewed (ADR-010), the credential saved in Tableau Cloud's Snowflake connection must be updated too, or extract refreshes will fail. Tableau signs in as Itay, with his assignment role.
+**Known limits.** The token has a limited lifetime. When it is renewed (ADR-010), the credential saved in Tableau Cloud's Snowflake connection must be updated too, or extract refreshes will fail. Tableau signs in as the owner, with the assignment's role.
 
 ## Why
 
