@@ -11,7 +11,7 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 - docs: P4 amended by ADR-015, dashboards built by script (#109)
 - feat(tableau): live checks, parity and screenshots (P4-T4) (#112)
 - feat(tableau): build the dashboards by script (P4-T3) (#114)
-- docs: close P4 at gate G8 (#CLOSE)
+- docs: close P4 at gate G8 (#116)
 
 ## v0.3.0 data (2026-12-04)
 
