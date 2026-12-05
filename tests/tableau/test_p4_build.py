@@ -128,6 +128,18 @@ def test_workbook_validates_against_tableau_schema():
     assert build.validate(bad), "validate passes a bad workbook"
 
 
+def test_generated_workbook_hides_every_worksheet_window():
+    """P6-T4 (#113): each `published: false` worksheet's window is hidden, no dashboard's is."""
+    spec = load(WORKBOOK)
+    _, book = generated()
+    windows = {w.get("name"): w for w in ET.fromstring(book).iter("window")}
+    for sheet in spec["workbook"]["worksheets"]:
+        assert windows[sheet["name"]].get("class") == "worksheet"
+        assert windows[sheet["name"]].get("hidden") == "true", sheet["name"]
+    for board in spec["workbook"]["dashboards"]:
+        assert windows[board["name"]].get("hidden") is None, board["name"]
+
+
 def refreshed(source: str) -> ET.Element:
     """The generated data source as the site's copy reads after a refresh. The generated file has
     no extract; Tableau adds it, with the refresh record that check 5 reads (the form of the real
@@ -149,8 +161,7 @@ def test_generated_files_pass_the_checks():
     assert parsed.get("kind") == "snowflake", parsed.get("kind")
     values = {v for e in ET.fromstring(source).iter() for v in e.attrib.values()}
     assert {"TEST_SANDBOX", "ASSIGNMENT_ITAY"} <= values
-    names = [w["name"] for w in spec["workbook"]["worksheets"]]
-    names += [d["name"] for d in spec["workbook"]["dashboards"]]
+    names = [d["name"] for d in spec["workbook"]["dashboards"]]  # the worksheets are hidden (P6-T4)
     records = {  # the REST facts of a published extract; its refresh time is in the XML
         "workbooks": [spec["workbook"]["name"]],
         "data_sources": [spec["data_source"]["name"]],

@@ -104,7 +104,8 @@ certify: ## Itay only, in his own terminal: certify metrics of the layer [METRIC
 # reads the same file. Only the four TABLEAU_* keys are read from it, and never printed.
 TABLEAU_WORKBOOK ?= Parcelo HR dashboards
 TABLEAU_PROJECT ?= Parcelo HR
-semantic-tableau: ## Read the published workbook and check its views against the layer (P3-T9)
+semantic-tableau: ## Check the workbook's views against the layer (P3-T9); stops since P6-T4 hid the views
+	@PYTHONPATH=scripts uv run python -m tab.hidden
 	@env_file="$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.env"; \
 	PYTHONWARNINGS=ignore uv run semantic-mcp introspect tableau --workbook "$(TABLEAU_WORKBOOK)" \
 		--project "$(TABLEAU_PROJECT)" --env-file "$$env_file" \
@@ -124,7 +125,8 @@ fresh-clone: ## Clone BRANCH (default dev), follow the README quickstart, get an
 tableau-check: ## The published workbook and extract against tableau/workbook.yml, 14 checks (G8)
 	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.check
 
-tableau-parity: ## Every view's numbers against the reference SQL, in three states (G8)
+tableau-parity: ## Every view's numbers against the reference SQL (G8); stops since P6-T4 hid the views
+	PYTHONPATH=scripts uv run python -m tab.hidden
 	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.parity
 
 tableau-screenshots: ## Both dashboards as PNG images in tableau/screenshots
@@ -146,7 +148,6 @@ verify: ## All local checks, including Snowflake
 	$(MAKE) -s semantic-live
 	$(MAKE) -s layer-facts
 	$(MAKE) -s tableau-check
-	$(MAKE) -s tableau-parity
 
 gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
 	uv run python scripts/gates/gate_p0.py

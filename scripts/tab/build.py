@@ -1089,7 +1089,11 @@ def _windows(book: Book, parent: ET.Element) -> None:
         _el(window, "active", {"id": "-1"})
         _el(window, "simple-id", {"uuid": _uuid("window", board["name"])})
     for sheet in book.spec["workbook"]["worksheets"]:
-        window = _el(windows, "window", {"class": "worksheet", "name": sheet["name"]})
+        # `published: false` marks the worksheet's window hidden, so Tableau lists it as no view
+        hidden = "true" if sheet.get("published", True) is False else None
+        window = _el(
+            windows, "window", {"class": "worksheet", "name": sheet["name"], "hidden": hidden}
+        )
         cards = _el(window, "cards")
         left = _el(_el(cards, "edge", {"name": "left"}), "strip", {"size": "160"})
         for card in ("pages", "filters", "marks"):
@@ -1268,7 +1272,8 @@ def offline_checks(
     publish has it), check 3 also requires the workbook's `sqlproxy` to name it."""
     from tab import check
 
-    names = [w["name"] for w in spec["workbook"]["worksheets"]]
+    sheets = spec["workbook"]["worksheets"]  # a hidden worksheet is no view
+    names = [w["name"] for w in sheets if w.get("published", True) is not False]
     names += [d["name"] for d in spec["workbook"]["dashboards"]]
     records = {
         "workbooks": [spec["workbook"]["name"]],

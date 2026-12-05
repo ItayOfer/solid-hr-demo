@@ -41,7 +41,7 @@ The Tableau layer of Parcelo's demo: one published extract on the marts, and exa
   - The sketches' `chart_filters` sit on the worksheet's own fact column.
   - `turnover_by_manager` also has `min_team_size`.
   - No other filter.
-- **Worksheets stay published as views,** so the REST API can read their data, and sheet tabs are hidden. Before G11 the 17 worksheet views will be hidden too, so reviewers see only the two dashboards ([#113](https://github.com/ItayOfer/solid-hr-demo/issues/113), Itay's decision on 5 December).
+- **Only the two dashboards are published views.** Each worksheet has `published: false` in `workbook.yml`, and the build marks its window hidden ([#113](https://github.com/ItayOfer/solid-hr-demo/issues/113), Itay's decision on 5 December). Sheet tabs are hidden too. Check 10 of `make tableau-check` requires exactly the two dashboards as views. `make tableau-parity` and `make semantic-tableau` read the 17 worksheet views, so since P6-T4 they stop first (`scripts/tab/hidden.py`), print where their last results are and exit 1; `make verify` no longer runs `tableau-parity`.
 
 ## `workbook.yml`
 
