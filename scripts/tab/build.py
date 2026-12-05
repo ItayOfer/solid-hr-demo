@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKBOOK = ROOT / "tableau" / "workbook.yml"
 LAYOUT = ROOT / "tableau" / "layout.yml"
 SCHEMA = ROOT / "spec" / "schema.yml"
+SCENARIO = ROOT / "spec" / "scenario.yml"  # the company events, for the markers' tooltips
 XSD = ROOT / "tableau" / "xsd" / "2026_3" / "twb_2026.3.0.xsd"
 USER_STUB = ROOT / "tableau" / "xsd" / "user_stub.xsd"
 USER_NS = "http://www.tableausoftware.com/xml/user"
@@ -57,13 +58,14 @@ SOURCE_BUILD = "2026.3.0 (20263.26.1022.1645)"  # the build the vendored XSD was
 SITE_FIELD = "mart_dim_department.site_id"
 DEPARTMENT_FIELD = "mart_dim_department.department_id"
 GLOBAL_FIELDS = (SITE_FIELD, DEPARTMENT_FIELD)  # the dashboards' site and department controls
-CONTROL_TITLES = {SITE_FIELD: "Site", DEPARTMENT_FIELD: "Department"}
+MONTH_FIELD = "mart_fct_employee_month.month_start_date"
 PROXY = "sqlproxy"
 GREY = "#555555"
 BOLD = "Tableau Bold"  # Tableau writes bold text as this font, not as an attribute
-UNTITLED = {"data_as_of", "absence_sparkline"}  # zones shown without their worksheet's title
-AXIS_TITLES = {"month_start_date": "Month", "week_start_date": "Week"}  # captions, not renames
-ZOOM = {"turnover_by_manager": "fit-width"}  # 80 managers: the bars scroll; the rest fit
+LIGHT = "#8A94A0"  # the sparkline's line
+# One font size per level of text: chart titles, their subtitles, tile titles, tile numbers,
+# control titles, and the small "data as of" line.
+SIZES = {"chart": "11", "subtitle": "9", "tile": "10", "number": "20", "control": "9", "note": "9"}
 
 ET.register_namespace("user", USER_NS)
 
@@ -464,6 +466,22 @@ class Book:
         for board in spec["workbook"]["dashboards"]:
             kinds, _ = preview.sketch_kinds(board["sketch"])
             self.kinds |= kinds
+        self.look = layout.get("look") or {}
+        scenario = yaml.safe_load(SCENARIO.read_text())
+        self.events = {e["id"]: e["title"] for e in scenario["events"]}
+
+    def sheet_look(self, name: str) -> dict[str, Any]:
+        """How a worksheet looks beyond its zone (`look.worksheets` in `layout.yml`)."""
+        return (self.look.get("worksheets") or {}).get(name) or {}
+
+    def control_title(self, key: str) -> str:
+        return (self.look.get("controls") or {}).get(key) or key
+
+    def month_format(self, key: str) -> str | None:
+        """The display format of a month: the employee-month's month start, and the months the
+        parameters hold. It changes how they read, never what they hold."""
+        months = key in self.params or key == MONTH_FIELD
+        return self.look.get("month_format") if months else None
 
     # -- field keys: `table.column`, a calculated field's caption, or a parameter's name
 
@@ -557,6 +575,7 @@ class Book:
             "column",
             {
                 "datatype": column.datatype,
+                "default-format": self.month_format(key),
                 "name": f"[{column.name}]",
                 "role": column.role,
                 "type": column.kind,
@@ -571,6 +590,7 @@ class Book:
             {
                 "caption": param["name"],
                 "datatype": "date",
+                "default-format": self.month_format(key),
                 "name": f"[{param['name']}]",
                 "param-domain-type": "range",
                 "role": "measure",
@@ -752,9 +772,17 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
     used += [(k, "dim") for k in sheet["filters"]]
     item = _el(parent, "worksheet", {"name": sheet["name"]})
     options = _el(item, "layout-options")
-    tile = shelves["kind"] in {"tile", "text"}
-    look = {"fontcolor": GREY, "fontsize": "10"} if tile else {"fontname": BOLD, "fontsize": "11"}
-    _formatted(_el(options, "title"), [(sheet["title"], look)])
+    tile = shelves["kind"] in {"tile", "text", "sparkline"}
+    title_look = (
+        {"fontcolor": GREY, "fontsize": SIZES["tile"]}
+        if tile
+        else {"fontname": BOLD, "fontsize": SIZES["chart"]}
+    )
+    runs = [(sheet["title"], title_look)]
+    subtitle = book.sheet_look(sheet["name"]).get("subtitle")
+    if subtitle:  # what the rows and columns are, under the title
+        runs += [("Æ\n", {}), (subtitle, {"fontcolor": GREY, "fontsize": SIZES["subtitle"]})]
+    _formatted(_el(options, "title"), runs)
     table = _el(item, "table")
     view = _el(table, "view")
     book.dependencies(view, used)
@@ -790,6 +818,8 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
                 "label": marker["label"],
                 "label-type": "custom",
                 "scope": "per-table",
+                "tooltip": book.events[marker["event"]],  # the event's full title
+                "tooltip-type": "custom",
                 "value": _date(marker["date"]),
                 "value-column": axis,
                 "z-order": number + 1,
@@ -801,15 +831,19 @@ def _worksheet(book: Book, parent: ET.Element, sheet: dict[str, Any]) -> None:
     if shelves["kind"] in {"tile", "text"}:
         value = f"<{book.ref(sheet['field'])}>"
         if shelves["kind"] == "text":
-            small = {"fontcolor": GREY, "fontsize": "9"}
+            small = {"fontcolor": GREY, "fontsize": SIZES["note"]}
             runs = [("Data as of ", small), (value, small)]
         else:
-            runs = [(value, {"fontname": BOLD, "fontsize": "20"})]
+            runs = [(value, {"fontname": BOLD, "fontsize": SIZES["number"]})]
         _formatted(_el(pane, "customized-label"), runs)
     # labels on: the rate printed in each cell, and the tiles' custom labels
     if shelves["kind"] in {"highlight_table", "tile", "text"}:
         rule = _el(_el(pane, "style"), "style-rule", {"element": "mark"})
         _el(rule, "format", {"attr": "mark-labels-show", "value": "true"})
+    if shelves["kind"] == "sparkline":  # a thin, light line
+        rule = _el(_el(pane, "style"), "style-rule", {"element": "mark"})
+        _el(rule, "format", {"attr": "mark-color", "value": LIGHT})
+        _el(rule, "format", {"attr": "size", "value": "0.3"})
     for tag in ("rows", "cols"):
         _text(table, tag, shelves[tag]) if shelves[tag] else _el(table, tag)
     _el(item, "simple-id", {"uuid": _uuid("worksheet", sheet["name"])})
@@ -819,60 +853,77 @@ def _label(book: Book, key: str) -> str:
     return key if book.is_calc(key) else book.column(key).column
 
 
+class _Rules:
+    """A worksheet's `<style>`: one `<style-rule>` per element, made when first needed."""
+
+    def __init__(self, style: ET.Element):
+        self.style, self.rules = style, {}
+
+    def __call__(self, element: str, attr: str, value: str, **more: str) -> ET.Element:
+        if element not in self.rules:
+            self.rules[element] = _el(self.style, "style-rule", {"element": element})
+        return _el(self.rules[element], "format", {"attr": attr, **more, "value": value})
+
+    def rule(self, element: str) -> ET.Element:
+        if element not in self.rules:
+            self.rules[element] = _el(self.style, "style-rule", {"element": element})
+        return self.rules[element]
+
+
 def _sheet_style(book: Book, style: ET.Element, sheet: dict[str, Any], shelves: dict) -> None:
-    kind = shelves["kind"]
-    if kind == "sparkline":
-        rule = _el(style, "style-rule", {"element": "axis"})
-        for scope, how, key in (
-            ("cols", "date", sheet["dimensions"][0]),
-            ("rows", "measure", sheet["field"]),
-        ):
-            attrs = {"attr": "display", "class": "0", "field": book.ref(key, how)}
-            _el(rule, "format", {**attrs, "scope": scope, "value": "false"})
-    if kind == "heatmap":  # one column a month: the month names don't fit, the tooltip has them
-        month = next(d for d in sheet["dimensions"] if d.endswith("month_start_date"))
-        rule = _el(style, "style-rule", {"element": "label"})
-        _el(
-            rule, "format", {"attr": "display", "field": book.ref(month, "month"), "value": "false"}
+    kind, look, fmt = shelves["kind"], book.sheet_look(sheet["name"]), _Rules(style)
+    measure = book.ref(sheet["field"], "measure")
+    titles = look.get("axis_titles") or {}
+    if kind == "sparkline":  # a bare line: no axes, no grid
+        date = book.ref(sheet["dimensions"][0], "date")
+        fmt("axis", "display", "false", **{"class": "0", "field": date, "scope": "cols"})
+        fmt("axis", "display", "false", **{"class": "0", "field": measure, "scope": "rows"})
+        for element in ("gridline", "zeroline", "table-div", "header-div"):
+            for scope in ("rows", "cols"):
+                fmt(element, "line-visibility", "off", scope=scope)
+    if kind == "line":  # ticks every six months from the first month of data, not "Nov 1, 22"
+        date = book.ref(sheet["dimensions"][0], "date")
+        origin = _date(book.params["date_from"]["min"])
+        space = {"attr": "space", "class": "0", "field": date, "field-type": "quantitative"}
+        ticks = {"major-origin": origin, "major-spacing": "6", "major-units": "months"}
+        _el(fmt.rule("axis"), "encoding", {**space, **ticks, "scope": "cols", "type": "space"})
+    for scope, word in titles.items():  # plain axis titles; no field is renamed
+        field = book.ref(sheet["dimensions"][0], "date") if scope == "cols" else measure
+        if kind == "bar":
+            field = measure
+        fmt("axis", "title", word, **{"class": "0", "field": field, "scope": scope})
+    markers = look.get("markers") or {}
+    for number, marker in enumerate(sheet["event_markers"]):  # each label where no line runs
+        line = f"refline{number}"  # both names, as Tableau's style attributes list them
+        place = markers.get(marker["event"], "top")
+        fmt("refline", "vertical-align", place, id=line)
+        fmt("refline", "valign", place, id=line)
+    if kind == "heatmap":  # month headers, turned on their side so each month has a column
+        month = book.ref(
+            next(d for d in sheet["dimensions"] if d.endswith("month_start_date")), "month"
         )
-    if kind == "tile":  # the number, big and bold, under the tile's title
-        rule = _el(style, "style-rule", {"element": "cell"})
-        for attr, value in (("font-size", "20"), ("font-weight", "bold"), ("text-align", "left")):
-            _el(rule, "format", {"attr": attr, "value": value})
-    if kind == "text":
-        rule = _el(style, "style-rule", {"element": "cell"})
-        attrs = {"attr": "text-format", "field": book.ref(sheet["field"])}
-        _el(rule, "format", {**attrs, "value": "*d mmmm yyyy"})
-        for attr, value in (("font-size", "9"), ("text-align", "right")):
-            _el(rule, "format", {"attr": attr, "value": value})
-    if kind == "line":
-        date = sheet["dimensions"][0]
-        rule = _el(style, "style-rule", {"element": "axis"})
-        attrs = {"class": "0", "field": book.ref(date, "date"), "scope": "cols"}
-        word = AXIS_TITLES[book.column(date).column]
-        _el(rule, "format", {"attr": "title", **attrs, "value": word})  # not the field's name
-        if sheet["event_markers"]:  # the markers' labels staggered, so close dates don't collide
-            rule = _el(style, "style-rule", {"element": "refline"})
-            for number, _ in enumerate(sheet["event_markers"]):
-                place = ("top", "center", "bottom")[number % 3]
-                line = f"refline{number}"  # both names, as Tableau's style attributes list them
-                _el(rule, "format", {"attr": "vertical-align", "id": line, "value": place})
-                _el(rule, "format", {"attr": "valign", "id": line, "value": place})
+        fmt("label", "text-orientation", "-90", field=month)
+        fmt("label", "font-size", "7", field=month)
+        fmt("header", "width", "150", field=book.ref(DEPARTMENT_FIELD))
+    if kind == "highlight_table":  # the short band names need a narrow row header
+        fmt("header", "width", "60", field=book.ref(sheet["dimensions"][0]))
     if kind in {"heatmap", "bar", "highlight_table"}:  # no raw field names over the headers
-        rule = _el(style, "style-rule", {"element": "worksheet"})
         for scope in ("rows", "cols"):
-            attrs = {"attr": "display-field-labels", "scope": scope, "value": "false"}
-            _el(rule, "format", attrs)
-    if kind == "heatmap":  # department names in full
-        rule = _el(style, "style-rule", {"element": "header"})
-        field = book.ref(DEPARTMENT_FIELD)
-        _el(rule, "format", {"attr": "width", "field": field, "value": "170"})
-    rule = _el(style, "style-rule", {"element": "quick-filter"})  # the controls' titles
-    for key in GLOBAL_FIELDS:
-        attrs = {"attr": "title", "field": book.ref(key), "value": CONTROL_TITLES[key]}
-        _el(rule, "format", attrs)
+            fmt("worksheet", "display-field-labels", "false", scope=scope)
+    if look.get("legend_title"):  # the colour scale says what it measures
+        fmt("legend-title-text", "color", look["legend_title"], field=measure)
+    if kind == "tile":  # the number, big and bold, under the tile's title
+        fmt("cell", "font-size", SIZES["number"])
+        fmt("cell", "font-weight", "bold")
+        fmt("cell", "text-align", "left")
+    if kind == "text":
+        fmt("cell", "text-format", "*d mmmm yyyy", field=book.ref(sheet["field"]))
+        fmt("cell", "font-size", SIZES["note"])
+        fmt("cell", "text-align", "right")
+    for key in GLOBAL_FIELDS:  # the controls' titles
+        fmt("quick-filter", "title", book.control_title(key), field=book.ref(key))
     if sheet["colour"]:
-        _palette(book, _el(style, "style-rule", {"element": "mark"}), sheet["colour"])
+        _palette(book, fmt.rule("mark"), sheet["colour"])
 
 
 def _palette(book: Book, rule: ET.Element, key: str, local: bool = False) -> None:
@@ -888,7 +939,24 @@ def _palette(book: Book, rule: ET.Element, key: str, local: bool = False) -> Non
 
 
 def _units(value: int, total: int) -> int:
+    """A pixel position or size as Tableau's zone units (100000 is the whole dashboard)."""
     return round(value * 100000 / total)
+
+
+def _margins(zones: list[dict[str, int]], width: int, height: int) -> dict[str, int]:
+    """The empty band around all the zones, as `layout.yml` draws it.
+
+    Tableau Cloud stretches the zones' outer box to fill its container (seen on our renders,
+    5 December 2026: the layout's 28 px margins came out as 0 and everything 4% wider, so the
+    right-most charts touched the edge). The root zone gets these margins as its padding, so the
+    box is stretched to exactly where the layout puts it.
+    """
+    return {
+        "padding-left": min(z["x"] for z in zones),
+        "padding-top": min(z["y"] for z in zones),
+        "padding-right": width - max(z["x"] + z["w"] for z in zones),
+        "padding-bottom": height - max(z["y"] + z["h"] for z in zones),
+    }
 
 
 def _dashboard(book: Book, parent: ET.Element, board: dict[str, Any]) -> None:
@@ -928,21 +996,33 @@ def _dashboard(book: Book, parent: ET.Element, board: dict[str, Any]) -> None:
         elif name in book.params:
             attrs = {"custom-title": "true", "mode": "compact", "type-v2": "paramctrl"}
             ctrl = _el(root, "zone", {**box, **attrs, "param": f"[Parameters].[{name}]"})
-            _formatted(ctrl, [(book.params[name]["title"], {"fontsize": "9"})])
+            _formatted(ctrl, [(book.params[name]["title"], {"fontsize": SIZES["control"]})])
+            _zone_style(ctrl)
         elif name in GLOBAL_FIELDS:
             attrs = {"custom-title": "true", "mode": "dropdown", "type-v2": "filter"}
             ctrl = _el(root, "zone", {**box, **attrs, "name": anchor, "param": book.ref(name)})
-            _formatted(ctrl, [(CONTROL_TITLES[name], {"fontsize": "9"})])
+            _formatted(ctrl, [(book.control_title(name), {"fontsize": SIZES["control"]})])
+            _zone_style(ctrl)
         elif name.startswith("legend:"):
-            # no "site_id" title: the four sites fit the zone without it
-            attrs = {"pane-specification-id": PANE, "show-title": "false", "type-v2": "color"}
+            # the site legend needs no "site_id" title; a colour scale says what it measures
             sheet = name[len("legend:") :]
-            _el(root, "zone", {**box, **attrs, "name": sheet, "param": legends[name]})
+            titled = "true" if book.sheet_look(sheet).get("legend_title") else "false"
+            attrs = {"pane-specification-id": PANE, "show-title": titled, "type-v2": "color"}
+            _zone_style(_el(root, "zone", {**box, **attrs, "name": sheet, "param": legends[name]}))
         else:
-            # data_as_of carries its own words; the sparkline sits under the absence tile's title
-            show = "false" if name in UNTITLED else None
-            _el(root, "zone", {**box, "name": name, "show-title": show})
+            show = None if book.sheet_look(name).get("show_title", True) else "false"
+            _zone_style(_el(root, "zone", {**box, "name": name, "show-title": show}))
+    padding = _el(root, "zone-style")  # the layout's margins (see _margins)
+    for attr, value in _margins(layout["zones"], width, height).items():
+        _el(padding, "format", {"attr": attr, "value": value})
     _el(item, "simple-id", {"uuid": _uuid("dashboard", board["name"])})
+
+
+def _zone_style(zone: ET.Element) -> None:
+    """No border, and a small margin so nothing touches its zone's edge."""
+    style = _el(zone, "zone-style")
+    for attr, value in (("border-style", "none"), ("border-width", "0"), ("margin", "4")):
+        _el(style, "format", {"attr": attr, "value": value})
 
 
 def _legend_field(sheet: dict[str, Any]) -> tuple[str, str]:
@@ -999,7 +1079,7 @@ def _windows(book: Book, parent: ET.Element) -> None:
         points = _el(window, "viewpoints")
         for sheet in board["worksheets"]:
             point = _el(points, "viewpoint", {"name": sheet})
-            _el(point, "zoom", {"type": ZOOM.get(sheet, "entire-view")})
+            _el(point, "zoom", {"type": book.sheet_look(sheet).get("zoom", "entire-view")})
         _el(window, "active", {"id": "-1"})
         _el(window, "simple-id", {"uuid": _uuid("window", board["name"])})
     for sheet in book.spec["workbook"]["worksheets"]:

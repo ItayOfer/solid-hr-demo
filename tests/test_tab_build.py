@@ -483,6 +483,18 @@ def test_dashboard_zones_are_the_layouts():
         for zone, want in zip(zones, layout["zones"], strict=True):
             for attr, total in (("x", width), ("w", width), ("y", height), ("h", height)):
                 assert abs(int(zone.get(attr)) * total / 100000 - want[attr]) < 1, (zone, want)
+        # the root zone's padding is the layout's margin, so Tableau keeps it (see build._margins)
+        padding = {
+            f.get("attr"): int(f.get("value"))
+            for f in element.iter("format")
+            if f.get("attr", "").startswith("padding-")
+        }
+        assert padding == {
+            "padding-left": min(z["x"] for z in layout["zones"]),
+            "padding-top": min(z["y"] for z in layout["zones"]),
+            "padding-right": width - max(z["x"] + z["w"] for z in layout["zones"]),
+            "padding-bottom": height - max(z["y"] + z["h"] for z in layout["zones"]),
+        }
 
 
 def test_validate_names_paths_never_values():
