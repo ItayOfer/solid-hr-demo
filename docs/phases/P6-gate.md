@@ -3,8 +3,8 @@
 Written by `make gate-p6` (`scripts/gates/gate_p6.py`); do not edit by hand.
 Criteria and commands: `docs/phases/P6.md`. Hand checks are listed, not run.
 
-- Run: 2026-12-05 23:05 IST
-- Commit: `0ab79a5` on `dev`
+- Run: 2026-12-05 23:52 IST
+- Commit: `9efe5ce` on `dev`
 - Result: **PASS**, 29 of 29 automated rows pass
 
 ## Summary
@@ -53,7 +53,7 @@ T6.4 hand  hand check, see G11 (item 4): Itay's own end-to-end review, before G1
 - Command: `uv run pytest tests/docs tests/tableau/test_p6_hide_views.py -q --deselect tests/docs/test_p6_traceability.py::test_delivered_rows_point_at_passing_checks  → all pass, none failed, xfailed or skipped`
 
 ```text
-72 passed, 1 deselected, 1 warning in 9.65s
+72 passed, 1 deselected, 1 warning in 9.87s
 ```
 
 ### T1.2 pass
@@ -90,9 +90,9 @@ OK: nothing private or secret is tracked.
 
 ```text
 exit 0
-11:05PM INF 375 commits scanned.
-11:05PM INF scanned ~10358466 bytes (10.36 MB) in 1.76s
-11:05PM INF no leaks found
+11:52PM INF 383 commits scanned.
+11:52PM INF scanned ~10376582 bytes (10.38 MB) in 1.93s
+11:52PM INF no leaks found
 ```
 
 ### T1.7 pass
@@ -128,7 +128,7 @@ exit 0; git status: clean
 - Command: `uv run pytest tests/spec/test_erd_image.py tests/semantic/test_p3_readme.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-9 passed in 3.29s
+9 passed in 3.40s
 ```
 
 ### T2.3 pass
@@ -137,7 +137,7 @@ exit 0; git status: clean
 - Command: `uv run pytest tests/docs/test_p6_deliverables.py -q -k test_t2  → all pass, none failed, xfailed or skipped`
 
 ```text
-6 passed, 4 deselected in 0.08s
+6 passed, 4 deselected in 0.09s
 ```
 
 ### T2.4 pass
@@ -151,9 +151,9 @@ ran: uv sync --frozen  (exit 0)
 server: uv run --frozen --directory $TMP/solid-hr-demo semantic-mcp serve --connection <connection>
 answer: 830
 sql: SELECT COALESCE(COUNT(*), 0) AS value FROM mart_fct_employee_month WHERE is_active_at_month_end AND month_start_date = CAST('<set>' AS DATE)
+warning: `VIRTUAL_ENV=~/dev/solid-hr-demo/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active en
+semantic-mcp serve: 31 certified metrics from parcelo_hr
 Proxy configuration: using environment variable proxy settings
-failed to load region from IMDS err=failed to load IMDS session token: dispatch failure: io error: error sending request for url (http://169.254.169.254/latest/
-failed to load region from IMDS err=failed to load IMDS session token: dispatch failure: io error: error sending request for url (http://169.254.169.254/latest/
 ```
 
 ### T2.5 pass
@@ -171,7 +171,7 @@ PR #139: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/docs/test_p6_deliverables.py -q -k test_t3  → all pass, none failed, xfailed or skipped`
 
 ```text
-4 passed, 6 deselected, 1 warning in 1.45s
+4 passed, 6 deselected, 1 warning in 1.17s
 ```
 
 ### T3.2 pass
@@ -198,7 +198,7 @@ PR #141: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/tableau tests/test_tab_tools.py tests/test_tab_build.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-145 passed, 1 warning in 11.03s
+145 passed, 1 warning in 11.53s
 ```
 
 ### T4.2 pass
@@ -267,7 +267,7 @@ PR #142: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/docs/test_p6_cleanup.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-31 passed in 2.77s
+31 passed in 2.92s
 ```
 
 ### T5.2 pass
@@ -276,7 +276,7 @@ PR #142: ["MERGED","dev"]; gh pr checks exit 0
 - Command: `uv run pytest tests/docs/test_p6_built.py -q  → all pass, none failed, xfailed or skipped`
 
 ```text
-9 passed in 3.64s
+9 passed in 3.91s
 ```
 
 ### T5.3 pass
