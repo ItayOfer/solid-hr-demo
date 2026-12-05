@@ -532,7 +532,8 @@ def test_a_blanket_flags_correction_does_not_resolve_a_tableau_flag(tmp_path, ca
     result = build.build(loaded, loaded.optional_path("corrections"))
     assert "The Tableau field `Headcount`" not in result.layer_text
     (problem,) = validate.open_tableau_flags(config)
-    assert problem.startswith("Headcount headcount: a correction removes the flag without naming")
+    removed_by = "Headcount headcount: the correction on metrics.headcount.flags removes the flag"
+    assert problem.startswith(removed_by)
     env = tmp_path / "env"
     env.write_text("")
     code = validate.main(
@@ -541,19 +542,52 @@ def test_a_blanket_flags_correction_does_not_resolve_a_tableau_flag(tmp_path, ca
     )
     out = capsys.readouterr().out.splitlines()
     assert code == 1
-    assert out[0].startswith("fail Headcount headcount: a correction removes the flag")
+    assert out[0] == f"fail {problem}"
     assert out[-1] == "fields: 0 ok of 17"  # 16 views and the flag; no sign-in was tried
 
 
-def test_a_correction_naming_the_field_resolves_its_flag(tmp_path):
+def with_headcount_flags_reason(reason: str) -> list:
     corrections = real_corrections()
     for item in corrections:
         if item["target"] == "metrics.headcount.flags":
-            item["reason"] += (
-                " The Tableau field `Headcount` also reads is_exited_this_month: fine."
-            )
+            item["reason"] = reason
+    return corrections
+
+
+def test_an_unrelated_correction_mentioning_the_field_resolves_nothing(tmp_path):
+    corrections = real_corrections() + [
+        {
+            "target": "metrics.headcount.description",
+            "set": "The number of people employed on the last day of the month.",
+            "reason": 'Headcount wording tuned for HR readers; Tableau field "Headcount" agrees.',
+        }
+    ]
     config = config_with(tmp_path, mismatched_headcount(), corrections)
+    (problem,) = validate.open_tableau_flags(config)
+    assert "the correction on metrics.headcount.flags removes the flag" in problem
+
+
+def test_the_removing_correction_with_the_marker_resolves_the_flag(tmp_path):
+    reason = 'Tableau field "Headcount": also reading is_exited_this_month is fine.'
+    config = config_with(tmp_path, mismatched_headcount(), with_headcount_flags_reason(reason))
     assert validate.open_tableau_flags(config) == []
+    lower = 'TABLEAU FIELD "Headcount": the phrase in any case.'
+    config = config_with(tmp_path, mismatched_headcount(), with_headcount_flags_reason(lower))
+    assert validate.open_tableau_flags(config) == []
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "The Tableau field `Headcount` also reads is_exited_this_month: fine.",
+        "Headcount: fine.",
+        'Tableau field "headcount": the caption must be exact.',
+    ],
+)
+def test_the_removing_correction_without_the_marker_resolves_nothing(tmp_path, reason):
+    config = config_with(tmp_path, mismatched_headcount(), with_headcount_flags_reason(reason))
+    (problem,) = validate.open_tableau_flags(config)
+    assert problem.startswith("Headcount headcount: the correction on metrics.headcount.flags")
 
 
 def test_an_uncorrected_tableau_flag_is_open(tmp_path):
@@ -570,6 +604,17 @@ def test_a_field_with_an_unknown_glossary_id_is_open(tmp_path):
             item["glossary_id"] = "new_hires"
     (problem,) = validate.open_tableau_flags(config_with(tmp_path, workbook))
     assert problem.startswith("Hires mart_fct_employee_month: the flag is open: Tableau flag")
+    mentioned = real_corrections() + [
+        {
+            "target": "metrics.hires.description",
+            "set": "People who joined Parcelo in the period.",
+            "reason": "Hires is not mapped in Tableau; wording only.",
+        }
+    ]
+    assert len(validate.open_tableau_flags(config_with(tmp_path, workbook, mentioned))) == 1
+    marked = copy.deepcopy(mentioned)
+    marked[-1]["reason"] = 'Tableau field "Hires" names new_hires, which is hires: accepted.'
+    assert validate.open_tableau_flags(config_with(tmp_path, workbook, marked)) == []
 
 
 def checks_for(change) -> dict:

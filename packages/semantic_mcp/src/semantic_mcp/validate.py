@@ -15,8 +15,8 @@ certifications.
   it, against the view's own numbers, read through Tableau's REST API in the dashboards' default
   state and with the date range set to January to March 2025 (see "Tableau views" below). Prints
   `ok <field> <worksheet>: N rows` or `fail …`, then `fields: N ok of M`. Before it signs in, it
-  builds the draft without corrections and fails on any Tableau flag that no correction naming
-  that field resolves (`open_tableau_flags`).
+  builds the draft without corrections and fails on any Tableau flag that isn't removed by a
+  correction whose reason says `Tableau field "<caption>"` (`open_tableau_flags`).
 
 It exits 1 when anything fails. It only reads: SELECT statements through the guard, and Tableau
 views' data.
@@ -735,11 +735,17 @@ def open_tableau_flags(config_path: str | Path) -> list[str]:
     """The Tableau flags of the uncorrected draft that no correction resolves, one line each
     (`<field> <metric or table>: <why>`).
 
-    A Tableau flag is resolved only by a correction whose reason names that Tableau field (its
-    caption): for a metric's flag, a correction on that metric that leaves the flag out of the
-    corrected layer; for a field no metric or dimension carries (a review-page note), any
-    correction. A flag still in the corrected layer is open; one removed by a correction that
-    doesn't name the field (a blanket `flags: []` settled for another reason) is open too."""
+    A Tableau flag is resolved only by a correction whose reason carries the marker
+    `Tableau field "<caption>"` (the phrase in any case, the caption exactly, in double quotes):
+
+    - for a metric's flag, the correction that removed it. The corrections are applied one at a
+      time, in file order, to a copy of the uncorrected draft; the one after which the flag left
+      its metric (the metric's flags changed, or the metric was dropped) is the only one that can
+      resolve it. A flag still in the corrected layer is open.
+    - for a field no metric or dimension carries (a review-page note), any correction.
+
+    So a blanket `flags: []` settled for another reason, or a correction elsewhere on the metric
+    that happens to mention the caption, resolves nothing."""
     from semantic_mcp import build
     from semantic_mcp import draft as draft_module
 
@@ -752,39 +758,52 @@ def open_tableau_flags(config_path: str | Path) -> list[str]:
     vocabulary = draft_module.load_vocabulary(list(config.data.get("vocabularies") or []))
     drafted = draft_module.draft(config, inputs[0], inputs[1], glossary, vocabulary)
     corrections = build.load_corrections(config.optional_path("corrections"))
-    corrected = copy.deepcopy(drafted.data)
-    for correction in corrections:
-        build.apply_correction(corrected, correction)
-    after = {m["id"]: m for m in corrected.get("metrics") or []}
 
-    def named(caption: str, prefix: str | None) -> bool:
-        return any(
-            caption in str(c.get("reason") or "")
-            and (prefix is None or f"{c.get('target')}.".startswith(prefix))
-            for c in corrections
-        )
-
-    problems: list[str] = []
+    flags: dict[tuple[str, str], str] = {}  # (metric id, flag) -> its field's caption
     for metric in drafted.data["metrics"]:
         for flag in metric.get("flags") or []:
             found = TABLEAU_FLAG.search(flag)
-            if found is None:
-                continue
-            caption = found.group(1)
-            still = flag in (after.get(metric["id"], {}).get("flags") or [])
-            if still:
-                problems.append(f"{caption} {metric['id']}: the flag is open: {flag}")
-            elif not named(caption, f"metrics.{metric['id']}."):
-                problems.append(
-                    f"{caption} {metric['id']}: a correction removes the flag without naming "
-                    f"the field in its reason: {flag}"
-                )
+            if found is not None:
+                flags[(metric["id"], flag)] = found.group(1)
+
+    def present(data: dict[str, Any]) -> set[tuple[str, str]]:
+        metrics = {m.get("id"): m for m in data.get("metrics") or []}
+        return {key for key in flags if key[1] in (metrics.get(key[0], {}).get("flags") or [])}
+
+    corrected = copy.deepcopy(drafted.data)
+    remover: dict[tuple[str, str], dict[str, Any]] = {}
+    before = present(corrected)
+    for correction in corrections:
+        build.apply_correction(corrected, correction)
+        now = present(corrected)
+        for key in before - now:
+            remover[key] = correction  # the correction after which the flag left its metric
+        before = now
+
+    problems: list[str] = []
+    for (metric_id, flag), caption in flags.items():
+        if (metric_id, flag) in before:
+            problems.append(f"{caption} {metric_id}: the flag is open: {flag}")
+        elif not has_marker(str(remover[(metric_id, flag)].get("reason") or ""), caption):
+            target = remover[(metric_id, flag)].get("target")
+            problems.append(
+                f"{caption} {metric_id}: the correction on {target} removes the flag, but its "
+                f'reason doesn\'t say Tableau field "{caption}": {flag}'
+            )
     for table, notes in drafted.table_notes.items():
         for text in notes:
             found = TABLEAU_FLAG.search(text) if text.startswith("Tableau flag") else None
-            if found is not None and not named(found.group(1), None):
+            if found is not None and not any(
+                has_marker(str(c.get("reason") or ""), found.group(1)) for c in corrections
+            ):
                 problems.append(f"{found.group(1)} {table}: the flag is open: {text}")
     return problems
+
+
+def has_marker(reason: str, caption: str) -> bool:
+    """Whether a correction's reason says `Tableau field "<caption>"`: the phrase in any case,
+    the caption exactly."""
+    return re.search(r"(?i:tableau\s+field)\s+\"" + re.escape(caption) + '"', reason) is not None
 
 
 def check_tableau(
