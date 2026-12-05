@@ -1,0 +1,10 @@
+overtime_streak_band,promotion_gap_band,pay_basis,value
+0,0-11,hourly,0.033900
+0,12-23,hourly,0.022400
+0,24+,hourly,0.018000
+1-5,0-11,hourly,0.035200
+1-5,12-23,hourly,0.018600
+1-5,24+,hourly,0.016100
+6+,0-11,hourly,0.038200
+6+,12-23,hourly,0.021800
+6+,24+,hourly,0.023100
