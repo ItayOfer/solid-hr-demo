@@ -14,6 +14,6 @@ Secrets never go into chat, git, issues or PRs. They go into `~/.snowflake/conne
 | N6 | A way to run the evals: an Anthropic API key with a spend limit, or Itay's own Claude Code sign-in | P5 readiness | Picks one after the session prices a small run; a key goes in `.env` | open |
 | N7 | How to share the repo at the end: public, or the reviewers' GitHub usernames | G12 | Decides at the very end | open |
 | N8 | The go for the Tableau invitations | G12 | Says go, then sends them himself | open |
-| N9 | His Snowflake token embedded in the published data source "Parcelo HR marts" (ADR-015: no script or agent enters a credential) | P4-T3, after the first `make tableau-build ARGS=--publish-source` | In Tableau Cloud: **Data Sources → Parcelo HR marts → Connections → Edit Connection**, pastes the token, ticks **Embed**, **Save** (about two minutes; again after any republish of the data source) | open |
+| N9 | His Snowflake token embedded in the published data source "Parcelo HR marts" (ADR-015: no script or agent enters a credential) | P4-T3, after the first `make tableau-build ARGS=--publish-source` | In Tableau Cloud: **Data Sources → Parcelo HR marts → Connections → Edit Connection**, pastes the token, ticks **Embed**, **Save** (about two minutes; again after any republish of the data source) | provided 2026-12-05 (four rounds; see ADR-015's Result) |
 
 When an item is provided, the lead sets its status to `provided (date)`, never with the secret itself.

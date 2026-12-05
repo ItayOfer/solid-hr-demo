@@ -2,7 +2,7 @@
 
 ## Roles
 
-- **Itay** owns every decision, approves every gate, merges releases into `main`, builds the Tableau dashboards, and is the only one who sends anything outward.
+- **Itay** owns every decision, approves every gate, merges releases into `main`, approves the Tableau dashboards' look (a script builds them, ADR-015), and is the only one who sends anything outward.
 - **The lead** is the main Claude Code session: it plans phases, creates issues, spawns and briefs agents, integrates their work, keeps the journal, and opens PRs and releases.
 - **Agents** do narrow tasks inside the modules their role card allows (`docs/agents/`). Only a lead session spawns them; when two phases run side by side, each has its own lead session, and together they run at most four agents at once.
 

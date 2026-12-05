@@ -41,7 +41,8 @@ The Tableau layer of Parcelo's demo: one published extract on the marts, and exa
   - The sketches' `chart_filters` sit on the worksheet's own fact column.
   - `turnover_by_manager` also has `min_team_size`.
   - No other filter.
-- **Worksheets stay published as views,** so the REST API can read their data, and sheet tabs are hidden.
+- **Worksheets stay published as views,** so the REST API can read their data, and sheet tabs are hidden. Before G11 they are hidden, so reviewers see only the two dashboards ([#113](https://github.com/ItayOfer/solid-hr-demo/issues/113), Itay's decision on 5 December).
+- **One Tableau sign-in at a time.** Every script signs in with Itay's one token, and Tableau keeps one session per token: a second sign-in ends the first. Never run two `make tableau-*` commands, P3's Tableau reads or P5's evals at the same time.
 
 ## `workbook.yml`
 
