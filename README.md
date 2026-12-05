@@ -54,6 +54,8 @@ claude mcp add parcelo-hr -- uv run --frozen --directory <clone> semantic-mcp se
 
 Then start `claude` in that folder. `/mcp` shows the server as connected. The first question that needs data opens your Snowflake sign-in; later questions reuse that session.
 
+If Claude Code says *Not logged in*, type `/login` and sign in with your Claude account. To set the server up again later, run `claude mcp remove parcelo-hr` in that folder first, then the `claude mcp add` line above.
+
 **3b. Claude Desktop.** Open Settings → Developer → Edit Config, add this to `claude_desktop_config.json` with the same two replacements (`<clone>` as a full path), and replace `<uv>` with the full path that `which uv` prints (Claude Desktop may not see your shell's `PATH`). Then restart Claude Desktop. If the first answer times out while you sign in to Snowflake, ask again.
 
 ```json
@@ -84,6 +86,12 @@ Then start `claude` in that folder. `/mcp` shows the server as connected. The fi
 
 Every statement carries the query tag `semantic_mcp`, so you can find it in your query history. How the layer is drafted, corrected and certified: [`packages/semantic_mcp/README.md`](packages/semantic_mcp/README.md).
 <!-- quickstart:end -->
+
+## Other MCP clients
+
+The server speaks MCP over stdio, so any MCP client can start it, for example Cursor or VS Code's agent mode. Use the same server command as the quickstart: `uv run --frozen --directory <clone> semantic-mcp serve --connection <connection>`.
+
+The quickstart above is the tested path, with Claude. Other clients get the same four tools and the same guardrails, but their answers weren't evaluated. The evals ran on Claude: [`evals/reports/2026-12-05.md`](evals/reports/2026-12-05.md).
 
 ## How it fits together
 
