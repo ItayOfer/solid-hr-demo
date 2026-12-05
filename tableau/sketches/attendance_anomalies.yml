@@ -3,16 +3,17 @@ title: Where and when do hours, overtime and clock-in behaviour look abnormal?
 headline: Overtime split after North's AI planner; South's fell after its own
 palette: palette.yml
 filters: [date, site, department]
+# Itay, 5 December: titles name the metric, so they hold under any filter.
 kpi_tiles:
   - {id: overtime_tile, label: Weekly overtime per hourly worker, metric: avg_weekly_overtime_hours}
-  - {id: late_tile, label: Late arrivals, metric: late_arrival_rate}
-  - {id: missing_tile, label: Missing clock-outs, metric: missing_clock_out_rate}
-  - {id: budget_tile, label: Department budget used, metric: budget_used_rate}
-  - {id: absence_tile, label: Weekly absence, metric: absence_rate_weekly}
+  - {id: late_tile, label: Late-arrival rate, metric: late_arrival_rate}
+  - {id: missing_tile, label: Missing clock-out rate, metric: missing_clock_out_rate}
+  - {id: budget_tile, label: Budget used, metric: budget_used_rate}
+  - {id: absence_tile, label: Absence rate (weekly), metric: absence_rate_weekly}
 main_chart:
   id: overtime_by_month_site
   kind: line
-  title: Weekly overtime, North vs South
+  title: Average weekly overtime per hourly worker, by site
   metrics: [avg_weekly_overtime_hours]
   dimensions: [month_start_date, site_id]
   # Hourly workers only, by the metric's definition: head office and support staff are salaried.
@@ -24,7 +25,7 @@ main_chart:
 supporting_charts:
   - id: overtime_heatmap
     kind: heatmap
-    title: Overtime by department
+    title: Average weekly overtime per hourly worker, by department and month
     metrics: [avg_weekly_overtime_hours]
     dimensions: [department_id, month_start_date, site_id]
     # Departments at North and South only (hourly workers). South's late-2024 cells are the hot spot.
@@ -32,7 +33,7 @@ supporting_charts:
     chart_filters: {site_id: [north, south]}
   - id: missing_clock_outs_by_week_site
     kind: line
-    title: Missing clock-outs by week
+    title: Missing clock-out rate, by site
     metrics: [missing_clock_out_rate]
     dimensions:
       - "week (calendar week of work_date, from mart_dim_date.week_start_date)"
@@ -46,7 +47,7 @@ supporting_charts:
   # The weekly absence trend, beside the main chart (about 40% of its row, the main chart 60%).
   - id: absence_sparkline
     kind: line
-    title: Weekly absence
+    title: Absence rate (weekly)
     metrics: [absence_rate_weekly]
     dimensions:
       - "week (calendar week of work_date, from mart_dim_date.week_start_date)"

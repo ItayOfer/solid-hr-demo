@@ -51,12 +51,12 @@ Each tile must show these values. They come from the reference SQL in `tableau/p
 | Worksheet | Tile | all | south_q1_2025 |
 | --- | --- | --- | --- |
 | `overtime_tile` | Weekly overtime per hourly worker | 4.05 | 4.00 |
-| `late_tile` | Late arrivals | 2.31% | 1.72% |
-| `missing_tile` | Missing clock-outs | 0.89% | 2.53% |
-| `budget_tile` | Department budget used | 97.70% | 96.49% |
-| `absence_tile` | Weekly absence | 3.10% | 3.92% |
+| `late_tile` | Late-arrival rate | 2.31% | 1.72% |
+| `missing_tile` | Missing clock-out rate | 0.89% | 2.53% |
+| `budget_tile` | Budget used | 97.70% | 96.49% |
+| `absence_tile` | Absence rate (weekly) | 3.10% | 3.92% |
 | `headcount_tile` | Headcount | 899 | 314 |
-| `turnover_tile` | Voluntary turnover (monthly) | 2.64% | 6.01% |
+| `turnover_tile` | Voluntary turnover rate (monthly) | 2.64% | 6.01% |
 | `exits_tile` | Leavers | 1,624 | 73 |
 | `hires_tile` | Hires | 1,691 | 69 |
 

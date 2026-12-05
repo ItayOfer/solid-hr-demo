@@ -23,7 +23,7 @@ Help pages this part follows (help.tableau.com): "Use Context Filters", "Apply F
 
 **G. Exact date on a continuous axis.** Drag the date field onto **Columns**. The pill reads `YEAR(...)`. Open its drop-down and click **Exact Date**. Open the drop-down again and click **Continuous**. The pill turns green and reads the field's name.
 
-**H. Title.** Double-click the worksheet's title above the view (if no title shows, use the **Worksheet** menu, then **Show Title**). In the editor, replace `<Sheet Name>` with the title given, exactly. Click **OK**.
+**H. Title.** A chart's title names its metric, and "by <dimension>" when the chart splits by it, so it stays true whatever the filters show (Itay, 5 December). Double-click the worksheet's title above the view (if no title shows, use the **Worksheet** menu, then **Show Title**). In the editor, replace `<Sheet Name>` with the title given, exactly. Click **OK**.
 
 **I. Tooltip.** On the **Marks** card, click **Tooltip**. Keep the lines Tableau wrote. Click at the end of the last line, press Enter twice, and paste the tooltip text given for the worksheet's field (table in 3.3). Click **OK**.
 
@@ -97,12 +97,12 @@ Every tile is built the same way:
 | Worksheet | Field on **Text** | Format | Date-range filter | Title |
 | --- | --- | --- | --- | --- |
 | `overtime_tile` | Average weekly overtime per hourly worker | `number_2` | `date range (month)` | Weekly overtime per hourly worker |
-| `late_tile` | Late-arrival rate | `percent_2` | `date range (day)` | Late arrivals |
-| `missing_tile` | Missing clock-out rate | `percent_2` | `date range (day)` | Missing clock-outs |
-| `budget_tile` | Budget used | `percent_2` | `date range (department month)` | Department budget used |
-| `absence_tile` | Absence rate (weekly) | `percent_2` | `date range (week)` | Weekly absence |
+| `late_tile` | Late-arrival rate | `percent_2` | `date range (day)` | Late-arrival rate |
+| `missing_tile` | Missing clock-out rate | `percent_2` | `date range (day)` | Missing clock-out rate |
+| `budget_tile` | Budget used | `percent_2` | `date range (department month)` | Budget used |
+| `absence_tile` | Absence rate (weekly) | `percent_2` | `date range (week)` | Absence rate (weekly) |
 | `headcount_tile` | Headcount | `number_0` | `date range (month)`, **then move E: Add to Context** | Headcount |
-| `turnover_tile` | Voluntary turnover rate (monthly) | `percent_2` | `date range (month)` | Voluntary turnover (monthly) |
+| `turnover_tile` | Voluntary turnover rate (monthly) | `percent_2` | `date range (month)` | Voluntary turnover rate (monthly) |
 | `exits_tile` | Leavers | `number_0` | `date range (month)` | Leavers |
 | `hires_tile` | Hires | `number_0` | `date range (month)` | Hires |
 
@@ -120,7 +120,7 @@ The weekly absence trend, a full chart beside the main chart (Itay, 5 December: 
 3. Drag `Absence rate (weekly)` onto **Rows**. Move F: `percent_2`.
 4. Move C: `date range (week)`.
 5. Axis titles: double-click the axis at the bottom and set its title to `Week`; double-click the axis on the left and set its title to `Absence rate`.
-6. Move H: `Weekly absence`. Move I.
+6. Move H: `Absence rate (weekly)`, with the subtitle `Everyone in the selected sites and departments.` on a second, smaller line. Move I.
 
 ### `overtime_by_month_site` (the main chart)
 
@@ -137,7 +137,7 @@ The weekly absence trend, a full chart beside the main chart (Itay, 5 December: 
 | `7/1/2024` (1 July 2024) | `North planner` | `AI shift planner at North` |
 | `6/2/2025` (2 June 2025) | `South planner` | `AI shift planner at South` |
 
-8. Move H: `Weekly overtime, North vs South`. Move I.
+8. Move H: `Average weekly overtime per hourly worker, by site`. Move I.
 
 ### `overtime_heatmap`
 
@@ -147,7 +147,7 @@ The weekly absence trend, a full chart beside the main chart (Itay, 5 December: 
 4. Drag `Average weekly overtime per hourly worker` onto **Color**. Move F on that pill: `number_2`. Keep Tableau's sequential colour ramp (darker is more overtime).
 5. Move C: `date range (month)`.
 6. Move D: `site_id (mart_fct_employee_month)`, ticking `north` and `south` only.
-7. Move H: `Overtime by department`. Move I.
+7. Move H: `Average weekly overtime per hourly worker, by department and month`. Move I.
 
 `site_id` stays on **Rows** so that click action 3 can highlight a site here.
 
@@ -165,7 +165,7 @@ The weekly absence trend, a full chart beside the main chart (Itay, 5 December: 
 | --- | --- | --- |
 | `3/10/2025` (10 March 2025) | `South clocks replaced` | `South time clocks replaced` |
 
-8. Move H: `Missing clock-outs by week`. Move I.
+8. Move H: `Missing clock-out rate, by site`. Move I.
 
 ### `data_as_of`
 
@@ -194,7 +194,7 @@ On the dashboards the title and the date read together as "Data as of 30 Novembe
 | `1/6/2025` (6 January 2025) | `Support freeze` | `Support hiring freeze` |
 | `6/2/2025` (2 June 2025) | `South planner` | `AI shift planner at South` |
 
-7. Move H: `Voluntary turnover by site`. Move I.
+7. Move H: `Voluntary turnover rate (monthly), by site`. Move I.
 
 ### `risk_matrix`
 
@@ -205,7 +205,7 @@ A highlight table of hourly workers: overtime streak against promotion gap.
 4. Drag `Voluntary turnover rate (monthly)` onto **Color**, and again onto **Label**. Move F on both pills: `percent_2`.
 5. Move C: `date range (month)`.
 6. Move D: `pay_basis`, ticking `hourly` only.
-7. Move H: `Overtime streak vs promotion gap`. Move I.
+7. Move H: `Voluntary turnover rate (monthly), by overtime streak and promotion gap`. Move I.
 
 ### `turnover_by_manager`
 
@@ -215,7 +215,7 @@ A highlight table of hourly workers: overtime streak against promotion gap.
 4. Sort: open the drop-down of `manager_employee_id` on **Rows** and click **Sort**. **Sort By:** **Field**. **Sort Order:** **Descending**. **Field Name:** `Voluntary turnover rate (monthly)`. Close the dialog ("Sort Data in a Visualization"). No Top-N filter: every qualifying manager shows.
 5. Move C: `date range (month)`.
 6. Drag `min_team_size` onto the **Filters** shelf. In the dialog, tick **True** only and click **OK**. It is the only worksheet with this filter.
-7. Move H: `Top managers by turnover`. Move I.
+7. Move H: `Voluntary turnover rate (monthly), by manager`. Move I.
 
 ## 3.7 Check
 
