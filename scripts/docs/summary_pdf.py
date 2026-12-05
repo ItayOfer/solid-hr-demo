@@ -1,0 +1,133 @@
+"""Render deliverables/summary.md as deliverables/summary.pdf (P6-T3; docs/phases/P6.md).
+
+1. Every relative link (not a picture) is rewritten to its file on GitHub, `blob/main/<path>`,
+   so the PDF never carries a `file://` path from this Mac. Pictures are embedded.
+2. pandoc turns the Markdown into one self-contained HTML page, in a temporary folder.
+3. Headless Chrome prints that page to PDF with `--no-pdf-header-footer` and a throwaway profile, so
+   no local path, user name or date is printed and the user's own Chrome profile is never touched.
+4. `deliverables/summary.pdf.sha256` records the SHA-256 of summary.md followed by every picture it
+   embeds, in order, so a test can tell when the PDF is older than its sources.
+
+Usage: make summary-pdf. Needs pandoc and Google Chrome. Prints nothing from the document.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import posixpath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "deliverables" / "summary.md"
+PDF = ROOT / "deliverables" / "summary.pdf"
+SHA = ROOT / "deliverables" / "summary.pdf.sha256"
+GITHUB = "https://github.com/ItayOfer/solid-hr-demo/blob/main/"
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
+PICTURE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
+WIDE = re.compile(r"^!\[[^\]]*\]\(erd_[a-z]+\.png\)$", re.MULTILINE)
+CSS = """
+@page { size: A4; margin: 16mm 15mm; }
+body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 10pt;
+       line-height: 1.45; color: #1f2328; max-width: none; margin: 0; padding: 0; }
+h1 { font-size: 18pt; margin: 0 0 8pt; }
+h2 { font-size: 13.5pt; margin: 16pt 0 6pt; border-bottom: 1px solid #d0d7de; padding-bottom: 3pt; }
+h3 { font-size: 11pt; margin: 12pt 0 4pt; }
+p, li { margin: 3pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 9pt; }
+th, td { border: 1px solid #d0d7de; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; }
+code { font-family: Menlo, monospace; font-size: 8.5pt; background: #f6f8fa; padding: 0 2pt; }
+img { max-width: 100%; display: block; margin: 6pt auto; }
+a { color: #0969da; text-decoration: none; }
+section.footnotes { font-size: 8.5pt; }
+h2, h3 { break-after: avoid; } img, tr { break-inside: avoid; }
+@page wide { size: A4 landscape; margin: 12mm; }
+div.wide { page: wide; }
+div.wide img { width: 100%; max-height: 180mm; object-fit: contain; }
+"""
+
+
+def to_github(target: str) -> str:
+    """A link relative to deliverables/ → its file on GitHub; URLs and anchors stay as they are."""
+    if re.match(r"^[a-z]+:", target) or target.startswith("#"):
+        return target
+    path, _, anchor = target.partition("#")
+    repo_path = posixpath.normpath(posixpath.join("deliverables", path))
+    if repo_path.startswith(".."):
+        raise ValueError(f"a link leaves the repository: {target}")
+    return GITHUB + repo_path + (f"#{anchor}" if anchor else "")
+
+
+def rewrite_links(text: str) -> str:
+    return LINK.sub(lambda m: f"[{m[1]}]({to_github(m[2])})", text)
+
+
+def wide_pictures(text: str) -> str:
+    """Give each ERD picture a landscape page of its own, so its small text stays legible."""
+    return WIDE.sub(lambda m: f'<div class="wide">\n\n{m[0]}\n\n</div>', text)
+
+
+def sources_digest(text: str) -> str:
+    digest = hashlib.sha256(text.encode())
+    for target in PICTURE.findall(text):
+        digest.update((SOURCE.parent / target).read_bytes())
+    return digest.hexdigest()
+
+
+def render(text: str, out: Path) -> None:
+    for tool in ("pandoc", CHROME):
+        if not shutil.which(tool) and not Path(tool).exists():
+            raise SystemExit(f"summary-pdf needs {Path(tool).name}")
+    with tempfile.TemporaryDirectory(prefix="summary-pdf-") as tmp:
+        work = Path(tmp)
+        (work / "summary.md").write_text(wide_pictures(rewrite_links(text)))
+        (work / "style.css").write_text(CSS)
+        html = work / "summary.html"
+        subprocess.run(
+            [
+                "pandoc",
+                str(work / "summary.md"),
+                "--from=gfm",
+                "--to=html5",
+                "--standalone",
+                "--embed-resources",
+                f"--resource-path={SOURCE.parent}",
+                f"--css={work / 'style.css'}",
+                "--metadata=pagetitle:Parcelo HR analytics: summary",
+                f"--output={html}",
+            ],
+            check=True,
+        )
+        subprocess.run(
+            [
+                CHROME,
+                "--headless=new",
+                "--disable-gpu",
+                "--no-first-run",
+                "--no-default-browser-check",
+                f"--user-data-dir={work / 'profile'}",
+                "--no-pdf-header-footer",
+                f"--print-to-pdf={out}",
+                html.as_uri(),
+            ],
+            check=True,
+            capture_output=True,
+        )
+
+
+def main() -> int:
+    text = SOURCE.read_text()
+    render(text, PDF)
+    SHA.write_text(f"{sources_digest(text)}  deliverables/summary.md and its pictures\n")
+    print(f"wrote {PDF.relative_to(ROOT)} ({PDF.stat().st_size // 1024} KB)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

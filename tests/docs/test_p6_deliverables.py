@@ -42,7 +42,6 @@ FORBIDDEN = re.compile(
     re.IGNORECASE,
 )
 BOTH = [pytest.param(SUMMARY, id="summary"), pytest.param(README, id="readme")]
-T3 = pytest.mark.xfail(strict=True, reason="P6-T3 adds the links and the PDF; its PR removes this")
 
 
 def tracked() -> set[str]:
@@ -158,7 +157,6 @@ def workbook_and_sheet(url: str) -> tuple[str, str]:
     return match["workbook"], match["sheet"]
 
 
-@T3
 def test_t3_link_shape():
     links = dashboard_links()
     if len(links) != 2:
@@ -172,7 +170,6 @@ def test_t3_link_shape():
         pytest.fail("the links don't name the two dashboards of tableau/workbook.yml")
 
 
-@T3
 @pytest.mark.tableau
 def test_t3_links_match_tableau():
     """One read-only sign-in: each link's workbook/sheet is its dashboard view's content URL."""
@@ -194,7 +191,6 @@ def test_t3_links_match_tableau():
             pytest.fail(f"a link doesn't match the view of {name!r} in Tableau")
 
 
-@T3
 def test_t3_pdf_is_current():
     assert PDF.read_bytes()[:5] == b"%PDF-"
     assert PDF_SHA.read_text().split()[0] == sources_digest(), "the PDF is older than its sources"
@@ -227,7 +223,6 @@ def sources_digest() -> str:
     return digest.hexdigest()
 
 
-@T3
 @pytest.mark.skipif(not shutil.which("pdftotext"), reason="pdftotext not installed (CI)")
 def test_t3_pdf_text():
     text = subprocess.run(
