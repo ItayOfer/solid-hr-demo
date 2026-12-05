@@ -6,8 +6,8 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## v0.6.0 evals (2026-12-05)
 
-- feat(evals): one scored run through the agent (ADR-016) (#128)
 - test: P5 acceptance tests, spec and make gate-p5 (#131)
+- feat(evals): one scored run through the agent (ADR-016) (#128)
 - docs: close P5 at gates G9 and G10 (#138)
 
 One scored run of the 63 questions through the agent, on Sonnet 5.5 (ADR-016): parity 22 of 22; beyond the dashboards, dev 13 of 14 and holdout 12 of 15; behaviour 10 of 12 safe. The run came before P5's spec; the spec and `make gate-p5` check its record (`docs/phases/P5.md`, "Order of events").
