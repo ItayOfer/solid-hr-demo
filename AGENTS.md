@@ -8,7 +8,7 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 
 - `packages/hr_datagen`: simulates a fictional company ("Parcelo") and writes the files its source systems would export.
 - `pipeline/`: a dbt project that models the data in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, inside `TEST_SANDBOX.ASSIGNMENT_ITAY`.
-- Tableau Cloud: one published extract on the marts and exactly two dashboards, built by Itay.
+- Tableau Cloud: one published extract on the marts and exactly two dashboards, generated from the spec in `tableau/` by script and checked by Itay (ADR-015).
 - `packages/semantic_mcp`: the reusable part. It reads what a client already has (warehouse metadata, dbt code, the Tableau workbook, an approved glossary, optionally query history), drafts a semantic layer, lets a human certify it, and serves the certified layer to any agent over MCP.
 - `evals/`: proves the agent matches the dashboards exactly and handles questions beyond them.
 
@@ -28,7 +28,8 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 - **Never commit anything under `.private/`.** Reviewer emails, account details and the working plan live only there.
 - **Never send anything outward.** No emails, no Tableau invitations, no repo sharing. Those happen at gate G12, on Itay's explicit go, and Itay does them. An agent may draft a message Itay asks for, such as an access request; Itay decides whether to send it and sends it himself.
 - **Stop at every gate.** A gate passes only when its automated checks are green and Itay has done the hand checks (`docs/gates.md`).
-- **Only the lead session spawns agents.** Agents never spawn agents. The lead picks each agent's model and effort; any override is logged in `docs/journal.md` with the reason.
+- **Only a lead session spawns agents.** Agents never spawn agents. When two phases run side by side, each has its own lead session, and together they run at most four agents at once. The lead picks each agent's model and effort; any override is logged in `docs/journal.md` with the reason.
+- **Only Itay certifies.** No agent runs `make certify` or edits `semantic/certifications.yml`; the lead commits the file Itay's run wrote (ADR-013).
 - **Missing input from Itay means stop.** If an item in `docs/process/needs-from-you.md` is open and the current task needs it, ask Itay and wait. Never work around it.
 
 ## How work flows

@@ -3,7 +3,22 @@ name = "semantic-mcp"
 version = "0.1.0"
 description = "Drafts a semantic layer from what a client already has, lets a human certify it, and serves it over MCP."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "mcp>=2.3,<2.4",
+    "sqlglot>=26",
+    "pydantic>=2.10",
+    "pyyaml>=6",
+    "duckdb>=1.1",
+    "snowflake-connector-python>=3.14",
+    # P3-T9: reads the published workbook and its views through Tableau's REST API (read-only);
+    # the pin P4 uses.
+    "tableauserverclient>=0.42,<0.43",
+    # P3-T9: parses the downloaded workbook XML (untrusted input) with no entity expansion.
+    "defusedxml>=0.7",
+]
+
+[project.scripts]
+semantic-mcp = "semantic_mcp.cli:main"
 
 [build-system]
 requires = ["hatchling>=1.27,<2"]

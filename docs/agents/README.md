@@ -4,10 +4,10 @@ Tool-neutral role cards. Any coding agent can play a role by reading its card an
 
 ## Rules
 
-- Only the lead (the main session Itay talks to) spawns agents. Agents never spawn agents; the adapters deny them the Agent tool.
+- Only a lead session (a main session Itay talks to) spawns agents. When two phases run side by side, each has its own lead session. Agents never spawn agents; the adapters deny them the Agent tool.
 - Each adapter sets a default model and effort. The lead may override them for one task and logs the override and reason in `docs/journal.md`.
 - Builders work in their own git worktree, on the task branch, inside the paths their card allows.
-- At most four agents run at once.
+- At most four agents run at once, across all lead sessions.
 
 ## Roster
 
@@ -19,8 +19,8 @@ Tool-neutral role cards. Any coding agent can play a role by reading its card an
 | [data-engineer](data-engineer.md) | P1, P2 | Spec, ERD, generator, loader, dbt models and tests | Opus 5.5 | high | `spec/`, `packages/hr_datagen/`, `pipeline/`, `scripts/` |
 | [data-qa](data-qa.md) | P2 | Profile report, rates against benchmarks, three full employee histories for G5 | Sonnet 5.5 | medium | Read-only on data; runs queries; writes only its evidence under `docs/phases/`, the script that makes it (`scripts/qa/`), its unit tests (`tests/test_qa_p2.py`), its `make` recipe and the dependencies it needs |
 | [semantic-engineer](semantic-engineer.md) | P3 | Introspection (warehouse, dbt, Tableau workbook), drafting, validation, SQL compiler | Opus 5.5 | high | `packages/semantic_mcp/` (core), `semantic/` |
-| [mcp-engineer](mcp-engineer.md) | P3 | MCP server, CLI, guardrails, packaging, README quickstart | Opus 5.5 | high | `packages/semantic_mcp/` (server, CLI), `README.md`, `.mcp.json` |
-| [tableau-guide](tableau-guide.md) | P1, P4 | Dashboard sketches, click-by-click build guide, calculated fields from the glossary, parity export | Sonnet 5.5 | high | `tableau/` |
+| [mcp-engineer](mcp-engineer.md) | P3 | MCP server, CLI (certify included), guardrails, packaging, README quickstart | Opus 5.5 | high | `packages/semantic_mcp/` (server, CLI, guardrails), `README.md` (the quickstart and the MCP client set-up; no `.mcp.json` at the repo root, ADR-013) |
+| [tableau-guide](tableau-guide.md) | P1, P4 | Dashboard sketches, the workbook spec and click-by-click guide, calculated fields from the glossary, the build by script (ADR-015), checks and parity export | Sonnet 5.5 | high | `tableau/` (not `tableau/parity/checks.yml`); in P4 also `scripts/tab/` (not `reference.py`), `tests/test_tab_tools.py`, `tests/fixtures/tab/`, the `tableau-*` recipes in the `Makefile` (two added to `verify`), and `tableauserverclient` and `defusedxml` in `pyproject.toml` and `uv.lock`; under ADR-015 (P4-T3) also `tableau/layout.yml`, `tableau/layout/`, `scripts/tab/build.py`, `scripts/tab/preview.py`, `tests/test_tab_build.py` (not `tableau/xsd/`) and `xmlschema` |
 | [eval-author](eval-author.md) | P3 to P5 | Question sets, reference SQL and certified answers, from the story and glossary only | Sonnet 5.5 | high | `evals/`; never reads `semantic/` or `packages/semantic_mcp/` |
 | [docs-writer](docs-writer.md) | P6 | Summary doc, agent guide, README polish, interview deck draft | Sonnet 5.5 | medium | `docs/`, `deliverables/`, `README.md` |
 

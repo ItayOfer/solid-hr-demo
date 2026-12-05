@@ -1,0 +1,514 @@
+# Everything the build produces in Tableau Cloud for P4 (format version 1, docs/phases/P4.md).
+# The design is ADR-014. The click-by-click steps are in tableau/guide/.
+# make tableau-check (P4-T4) compares the published workbook and data source with this file.
+#
+# Names follow decision 2: every visible field carries its mart column name in lower case. Where a
+# column name occurs in more than one of the five tables, the first table in data-source order keeps
+# the bare name and the others are written `<column> (<table>)`. Data-source order:
+# mart_dim_department, mart_fct_employee_month, mart_fct_employee_day, mart_fct_department_month,
+# mart_dim_date. In this file a column is written table.column, and a calculated field by its caption.
+#
+# Every metric formula is written from spec/glossary.yml (definition and worked-example SQL).
+
+version: 1
+project: Parcelo HR
+
+data_source:
+  name: Parcelo HR marts
+  extract: true
+  root: mart_dim_department
+  relationships:
+    - {parent: mart_dim_department.department_id, child: mart_fct_employee_month.department_id}
+    - {parent: mart_dim_department.department_id, child: mart_fct_employee_day.department_id}
+    - {parent: mart_dim_department.department_id, child: mart_fct_department_month.department_id}
+    - {parent: mart_fct_employee_day.work_date, child: mart_dim_date.calendar_date}
+  # Every other column is hidden before the extract is made, so the extract leaves it out.
+  visible_columns:
+    mart_dim_department: [department_id, site_id]
+    mart_fct_employee_month:
+      - month_start_date
+      - site_id
+      - department_id
+      - manager_employee_id
+      - pay_basis
+      - employed_days
+      - is_active_at_month_start
+      - is_active_at_month_end
+      - is_hired_this_month
+      - is_exited_this_month
+      - is_voluntary_exit
+      - months_since_last_promotion
+      - current_overtime_streak_weeks
+      - overtime_hours
+    mart_fct_employee_day:
+      - employee_id
+      - work_date
+      - site_id
+      - department_id
+      - is_scheduled
+      - punch_count
+      - is_late_arrival
+      - is_missing_clock_out
+      - is_on_leave
+      - leave_type_id
+    mart_fct_department_month: [department_id, month_start_date, budget_usd, pay_cost_usd]
+    mart_dim_date: [calendar_date, week_start_date]
+
+workbook:
+  name: Parcelo HR dashboards
+
+  parameters:
+    - {name: date_from, title: From month, type: date, default: 2023-01-01, min: 2023-01-01, max: 2026-11-01, step_months: 1}
+    - {name: date_to, title: To month, type: date, default: 2026-11-01, min: 2023-01-01, max: 2026-11-01, step_months: 1}
+
+  calculated_fields:
+    # The nine glossary metrics the sketches use.
+    - caption: Headcount
+      kind: glossary
+      glossary: headcount
+      tables: [mart_fct_employee_month]
+      format: number_0
+      formula: |
+        // glossary: headcount
+        SUM(IF [month_start_date] = {FIXED : MAX([month_start_date])} AND [is_active_at_month_end] THEN 1 ELSE 0 END)
+
+    - caption: Hires
+      kind: glossary
+      glossary: hires
+      tables: [mart_fct_employee_month]
+      format: number_0
+      formula: |
+        // glossary: hires
+        SUM(IF [is_hired_this_month] THEN 1 ELSE 0 END)
+
+    - caption: Leavers
+      kind: glossary
+      glossary: exits
+      tables: [mart_fct_employee_month]
+      format: number_0
+      formula: |
+        // glossary: exits
+        SUM(IF [is_exited_this_month] THEN 1 ELSE 0 END)
+
+    - caption: Voluntary turnover rate (monthly)
+      kind: glossary
+      glossary: voluntary_turnover_rate
+      tables: [mart_fct_employee_month]
+      format: percent_2
+      formula: |
+        // glossary: voluntary_turnover_rate
+        SUM(IF [is_voluntary_exit] THEN 1 ELSE 0 END)
+        / ((SUM(IF [is_active_at_month_start] THEN 1 ELSE 0 END) + SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)) / 2)
+
+    - caption: Average weekly overtime per hourly worker
+      kind: glossary
+      glossary: avg_weekly_overtime_hours
+      tables: [mart_fct_employee_month]
+      format: number_2
+      formula: |
+        // glossary: avg_weekly_overtime_hours
+        SUM(IF [pay_basis] = "hourly" THEN [overtime_hours] END)
+        / (SUM(IF [pay_basis] = "hourly" THEN [employed_days] END) / 7)
+
+    - caption: Late-arrival rate
+      kind: glossary
+      glossary: late_arrival_rate
+      tables: [mart_fct_employee_day]
+      format: percent_2
+      formula: |
+        // glossary: late_arrival_rate
+        SUM(IF [is_late_arrival] THEN 1 ELSE 0 END)
+        / SUM(IF [is_scheduled] AND [punch_count] > 0 THEN 1 ELSE 0 END)
+
+    - caption: Missing clock-out rate
+      kind: glossary
+      glossary: missing_clock_out_rate
+      tables: [mart_fct_employee_day]
+      format: percent_2
+      formula: |
+        // glossary: missing_clock_out_rate
+        SUM(IF [is_missing_clock_out] THEN 1 ELSE 0 END)
+        / SUM(IF [punch_count] > 0 THEN 1 ELSE 0 END)
+
+    - caption: Budget used
+      kind: glossary
+      glossary: budget_used_rate
+      tables: [mart_fct_department_month]
+      format: percent_2
+      formula: |
+        // glossary: budget_used_rate
+        SUM(IF NOT ISNULL([budget_usd]) THEN [pay_cost_usd (mart_fct_department_month)] END)
+        / SUM([budget_usd])
+
+    - caption: Absence rate (weekly)
+      kind: glossary
+      glossary: absence_rate_weekly
+      tables: [mart_fct_employee_day, mart_dim_date]
+      format: percent_2
+      formula: |
+        // glossary: absence_rate_weekly
+        AVG({INCLUDE [employee_id (mart_fct_employee_day)], [week_start_date] :
+        MAX(IF ([is_scheduled] OR [is_on_leave]) AND [site_id (mart_fct_employee_day)] <> "head_office"
+        THEN (IF [leave_type_id] = "sick" OR [leave_type_id] = "unpaid" THEN 1 ELSE 0 END)
+        END)})
+
+    # The risk matrix's two bands, with the sketch's band strings.
+    - caption: overtime streak band
+      kind: band
+      column: current_overtime_streak_weeks
+      tables: [mart_fct_employee_month]
+      format: none
+      formula: |
+        // band: current_overtime_streak_weeks
+        IF [current_overtime_streak_weeks] = 0 THEN "0"
+        ELSEIF [current_overtime_streak_weeks] <= 5 THEN "1-5"
+        ELSE "6+"
+        END
+
+    - caption: promotion gap band
+      kind: band
+      column: months_since_last_promotion
+      tables: [mart_fct_employee_month]
+      format: none
+      formula: |
+        // band: months_since_last_promotion
+        IF [months_since_last_promotion] <= 11 THEN "0-11"
+        ELSEIF [months_since_last_promotion] <= 23 THEN "12-23"
+        ELSE "24+"
+        END
+
+    # Decision 5: one date-range filter per worksheet, for its grain.
+    - caption: date range (month)
+      kind: helper
+      purpose: date range
+      tables: [mart_fct_employee_month]
+      format: none
+      formula: |
+        // helper: date range
+        [month_start_date] >= [date_from] AND [month_start_date] <= [date_to]
+
+    - caption: date range (day)
+      kind: helper
+      purpose: date range
+      tables: [mart_fct_employee_day]
+      format: none
+      formula: |
+        // helper: date range
+        [work_date] >= [date_from] AND [work_date] < DATE(DATEADD('month', 1, [date_to]))
+
+    - caption: date range (week)
+      kind: helper
+      purpose: date range
+      tables: [mart_dim_date]
+      format: none
+      formula: |
+        // helper: date range
+        [week_start_date] >= [date_from] AND [week_start_date] < DATE(DATEADD('month', 1, [date_to]))
+
+    - caption: date range (department month)
+      kind: helper
+      purpose: date range
+      tables: [mart_fct_department_month]
+      format: none
+      formula: |
+        // helper: date range
+        [month_start_date (mart_fct_department_month)] >= [date_from] AND [month_start_date (mart_fct_department_month)] <= [date_to]
+
+    # Decision 6: a manager's whole team at month end, averaged over the months on screen.
+    - caption: min_team_size
+      kind: helper
+      purpose: min_team_size
+      tables: [mart_fct_employee_month]
+      format: none
+      formula: |
+        // helper: min_team_size
+        AVG({INCLUDE [month_start_date] : MAX({FIXED [manager_employee_id], [month_start_date] : SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)})}) >= 10
+
+    # Decision 8: the last day of data, whatever the filters.
+    - caption: data as of
+      kind: helper
+      purpose: data as of
+      tables: [mart_fct_employee_day]
+      format: date
+      formula: |
+        // helper: data as of
+        {FIXED : MAX([work_date])}
+
+  worksheets:
+    # Attendance and overtime anomalies
+    - name: overtime_tile
+      dashboards: [attendance_anomalies]
+      sketch: overtime_tile
+      title: Weekly overtime per hourly worker
+      field: Average weekly overtime per hourly worker
+      dimensions: []
+      colour: null
+      filters: [date range (month)]
+      context: []
+      chart_filters: {}
+      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
+      event_markers: []
+
+    - name: late_tile
+      dashboards: [attendance_anomalies]
+      sketch: late_tile
+      title: Late-arrival rate
+      field: Late-arrival rate
+      dimensions: []
+      colour: null
+      filters: [date range (day)]
+      context: []
+      chart_filters: {}
+      tooltip: Late-arrival rate. The share of scheduled shifts where the person clocked in more than 5 minutes after the shift's start.
+      event_markers: []
+
+    - name: missing_tile
+      dashboards: [attendance_anomalies]
+      sketch: missing_tile
+      title: Missing clock-out rate
+      field: Missing clock-out rate
+      dimensions: []
+      colour: null
+      filters: [date range (day)]
+      context: []
+      chart_filters: {}
+      tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
+      event_markers: []
+
+    - name: budget_tile
+      dashboards: [attendance_anomalies]
+      sketch: budget_tile
+      title: Budget used
+      field: Budget used
+      dimensions: []
+      colour: null
+      filters: [date range (department month)]
+      context: []
+      chart_filters: {}
+      tooltip: Budget used. The share of the planned pay budget that departments actually spent on pay.
+      event_markers: []
+
+    - name: absence_tile
+      dashboards: [attendance_anomalies]
+      sketch: absence_tile
+      title: Absence rate (weekly)
+      field: Absence rate (weekly)
+      dimensions: []
+      colour: null
+      filters: [date range (week)]
+      context: []
+      chart_filters: {}
+      tooltip: Absence rate (weekly). The share of people on a roster who were absent from work for at least one day in a given week, for illness or other unplanned reasons.
+      event_markers: []
+
+    - name: absence_sparkline
+      dashboards: [attendance_anomalies]
+      sketch: absence_tile
+      title: Absence rate (weekly)
+      field: Absence rate (weekly)
+      dimensions: [mart_dim_date.week_start_date]
+      colour: null
+      filters: [date range (week)]
+      context: []
+      chart_filters: {}
+      tooltip: Absence rate (weekly). The share of people on a roster who were absent from work for at least one day in a given week, for illness or other unplanned reasons.
+      event_markers: []
+
+    - name: overtime_by_month_site
+      dashboards: [attendance_anomalies]
+      sketch: overtime_by_month_site
+      title: Average weekly overtime per hourly worker, by site
+      field: Average weekly overtime per hourly worker
+      dimensions: [mart_fct_employee_month.month_start_date, mart_dim_department.site_id]
+      colour: mart_dim_department.site_id
+      filters: [date range (month)]
+      context: []
+      chart_filters:
+        mart_fct_employee_month.site_id: [north, south]
+      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
+      event_markers:
+        - {event: north_planner_live, date: 2024-07-01, label: North planner}
+        - {event: south_planner_live, date: 2025-06-02, label: South planner}
+
+    - name: overtime_heatmap
+      dashboards: [attendance_anomalies]
+      sketch: overtime_heatmap
+      title: Average weekly overtime per hourly worker, by department and month
+      field: Average weekly overtime per hourly worker
+      dimensions: [mart_dim_department.site_id, mart_dim_department.department_id, mart_fct_employee_month.month_start_date]
+      colour: null
+      filters: [date range (month)]
+      context: []
+      chart_filters:
+        mart_fct_employee_month.site_id: [north, south]
+      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
+      event_markers: []
+
+    - name: missing_clock_outs_by_week_site
+      dashboards: [attendance_anomalies]
+      sketch: missing_clock_outs_by_week_site
+      title: Missing clock-out rate, by site
+      field: Missing clock-out rate
+      dimensions: [mart_dim_date.week_start_date, mart_dim_department.site_id]
+      colour: mart_dim_department.site_id
+      filters: [date range (day)]
+      context: []
+      chart_filters:
+        mart_fct_employee_day.site_id: [north, south, support]
+      tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
+      event_markers:
+        - {event: south_clocks_replaced, date: 2025-03-10, label: South clocks replaced}
+
+    # Retention and turnover risk
+    - name: headcount_tile
+      dashboards: [retention_risk]
+      sketch: headcount_tile
+      title: Headcount
+      field: Headcount
+      dimensions: []
+      colour: null
+      filters: [date range (month)]
+      context: [date range (month)]
+      chart_filters: {}
+      tooltip: Headcount. The number of people employed on the last day of the month.
+      event_markers: []
+
+    - name: turnover_tile
+      dashboards: [retention_risk]
+      sketch: turnover_tile
+      title: Voluntary turnover rate (monthly)
+      field: Voluntary turnover rate (monthly)
+      dimensions: []
+      colour: null
+      filters: [date range (month)]
+      context: []
+      chart_filters: {}
+      tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.
+      event_markers: []
+
+    - name: exits_tile
+      dashboards: [retention_risk]
+      sketch: exits_tile
+      title: Leavers
+      field: Leavers
+      dimensions: []
+      colour: null
+      filters: [date range (month)]
+      context: []
+      chart_filters: {}
+      tooltip: Leavers. The number of people who left Parcelo in the period, whether they resigned or were let go.
+      event_markers: []
+
+    - name: hires_tile
+      dashboards: [retention_risk]
+      sketch: hires_tile
+      title: Hires
+      field: Hires
+      dimensions: []
+      colour: null
+      filters: [date range (month)]
+      context: []
+      chart_filters: {}
+      tooltip: Hires. The number of people who joined Parcelo in the period.
+      event_markers: []
+
+    - name: turnover_by_month_site
+      dashboards: [retention_risk]
+      sketch: turnover_by_month_site
+      title: Voluntary turnover rate (monthly), by site
+      field: Voluntary turnover rate (monthly)
+      dimensions: [mart_fct_employee_month.month_start_date, mart_dim_department.site_id]
+      colour: mart_dim_department.site_id
+      filters: [date range (month)]
+      context: []
+      chart_filters: {}
+      tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.
+      event_markers:
+        - {event: north_planner_live, date: 2024-07-01, label: North planner}
+        - {event: support_hiring_freeze, date: 2025-01-06, label: Support freeze}
+        - {event: south_planner_live, date: 2025-06-02, label: South planner}
+
+    - name: risk_matrix
+      dashboards: [retention_risk]
+      sketch: risk_matrix
+      title: Voluntary turnover rate (monthly), by overtime streak and promotion gap
+      field: Voluntary turnover rate (monthly)
+      dimensions: [overtime streak band, promotion gap band, mart_fct_employee_month.pay_basis]
+      colour: null
+      filters: [date range (month)]
+      context: []
+      chart_filters:
+        mart_fct_employee_month.pay_basis: [hourly]
+      tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.
+      event_markers: []
+
+    - name: turnover_by_manager
+      dashboards: [retention_risk]
+      sketch: turnover_by_manager
+      title: Voluntary turnover rate (monthly), by manager
+      field: Voluntary turnover rate (monthly)
+      dimensions: [mart_fct_employee_month.manager_employee_id]
+      colour: null
+      filters: [date range (month), min_team_size]
+      context: []
+      chart_filters: {}
+      tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.
+      event_markers: []
+
+    # On both dashboards
+    - name: data_as_of
+      dashboards: [attendance_anomalies, retention_risk]
+      sketch: null
+      title: Data as of
+      field: data as of
+      dimensions: []
+      colour: null
+      filters: []
+      context: []
+      chart_filters: {}
+      tooltip: The last day of data in the marts, whatever the filters.
+      event_markers: []
+
+  dashboards:
+    - sketch: attendance_anomalies
+      name: Attendance and overtime anomalies
+      title: Where and when do hours, overtime and clock-in behaviour look abnormal?
+      headline: Overtime split after North's AI planner; South's fell after its own
+      worksheets:
+        - overtime_tile
+        - late_tile
+        - missing_tile
+        - budget_tile
+        - absence_tile
+        - absence_sparkline
+        - overtime_by_month_site
+        - overtime_heatmap
+        - missing_clock_outs_by_week_site
+        - data_as_of
+      controls: [date_from, date_to, mart_dim_department.site_id, mart_dim_department.department_id]
+      actions:
+        - {name: Site to heatmap and clock-outs, source: overtime_by_month_site, targets: [overtime_heatmap, missing_clock_outs_by_week_site], kind: filter, fields: [mart_dim_department.site_id]}
+        - {name: Department to overtime and clock-outs, source: overtime_heatmap, targets: [overtime_by_month_site, missing_clock_outs_by_week_site], kind: filter, fields: [mart_dim_department.department_id]}
+        - {name: Highlight site in heatmap, source: missing_clock_outs_by_week_site, targets: [overtime_heatmap], kind: highlight, fields: [mart_dim_department.site_id]}
+
+    - sketch: retention_risk
+      name: Retention and turnover risk
+      title: Who is leaving, from where, and what predicts it?
+      headline: "South's early-2025 wave: one team, long overtime, no promotion"
+      worksheets:
+        - headcount_tile
+        - turnover_tile
+        - exits_tile
+        - hires_tile
+        - turnover_by_month_site
+        - risk_matrix
+        - turnover_by_manager
+        - data_as_of
+      controls: [date_from, date_to, mart_dim_department.site_id, mart_dim_department.department_id]
+      actions:
+        - {name: Site and month to matrix and managers, source: turnover_by_month_site, targets: [risk_matrix, turnover_by_manager], kind: filter, fields: [mart_dim_department.site_id, mart_fct_employee_month.month_start_date]}
+        - {name: Manager to trend, source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [mart_fct_employee_month.manager_employee_id]}
+        - {name: Matrix cell to managers, source: risk_matrix, targets: [turnover_by_manager], kind: filter, fields: [overtime streak band, promotion gap band, mart_fct_employee_month.pay_basis]}
+
+colours:
+  mart_dim_department.site_id: {head_office: "#0072B2", north: "#009E73", south: "#D55E00", support: "#CC79A7"}

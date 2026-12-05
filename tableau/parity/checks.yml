@@ -1,0 +1,300 @@
+# Reference SQL for the parity check of every worksheet (P4, gate G8). Format and rules:
+# docs/phases/P4.md, "Reference SQL and parity"; ADR-014.
+#
+# Written by the lead from spec/glossary.yml (definitions and worked-example SQL) and the sketches in
+# tableau/sketches/ (dimensions and chart_filters), independently of the workbook's calculated
+# fields. Each query is one portable SELECT on the marts: it runs unchanged on Snowflake and in
+# DuckDB once `scripts/tab/reference.py` has filled its placeholders from a state:
+#
+#   {site}       null, or the site the dashboard's site filter is set to, quoted
+#   {date_from}  date 'YYYY-MM-DD', the first month of the range (the parameter date_from)
+#   {date_to}    date 'YYYY-MM-DD', the last month of the range (the parameter date_to)
+#   {date_end}   date 'YYYY-MM-DD', the last day of date_to's month
+#
+# The date range keeps months whose start lies from date_from to date_to, days from date_from to
+# date_end, and weeks whose Monday lies from date_from to date_end (decision 5). In the default
+# state that is the whole history, less the week of 26 December 2022 for the weekly absence rate.
+# Weeks come from mart_dim_date.week_start_date. Headcount takes the range's last month across all
+# sites (decision 7). A manager's team size is the whole team's month-end headcount, averaged over
+# the months in which the manager has a row on screen (decision 6).
+
+version: 1
+
+states:
+  all: {site: null, date_from: 2023-01-01, date_to: 2026-11-01}
+  south: {site: south, date_from: 2023-01-01, date_to: 2026-11-01}
+  south_q1_2025: {site: south, date_from: 2025-01-01, date_to: 2025-03-01}
+
+checks:
+  # --- Attendance and overtime anomalies ---------------------------------------------------------
+
+  - worksheet: overtime_tile
+    metric: avg_weekly_overtime_hours
+    unit: hours
+    columns: [value]
+    sql: |
+      select cast(sum(overtime_hours) as double) / nullif(sum(employed_days) / 7.0, 0) as value
+      from mart_fct_employee_month
+      where pay_basis = 'hourly'
+        and month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+
+  - worksheet: late_tile
+    metric: late_arrival_rate
+    unit: percent
+    columns: [value]
+    sql: |
+      select cast(sum(case when is_late_arrival then 1 else 0 end) as double)
+             / nullif(sum(case when is_scheduled and punch_count > 0 then 1 else 0 end), 0) as value
+      from mart_fct_employee_day
+      where work_date between {date_from} and {date_end}
+        and ({site} is null or site_id = {site})
+
+  - worksheet: missing_tile
+    metric: missing_clock_out_rate
+    unit: percent
+    columns: [value]
+    sql: |
+      select cast(sum(case when is_missing_clock_out then 1 else 0 end) as double)
+             / nullif(sum(case when punch_count > 0 then 1 else 0 end), 0) as value
+      from mart_fct_employee_day
+      where work_date between {date_from} and {date_end}
+        and ({site} is null or site_id = {site})
+
+  - worksheet: budget_tile
+    metric: budget_used_rate
+    unit: percent
+    columns: [value]
+    sql: |
+      select cast(sum(pay_cost_usd) as double) / nullif(sum(budget_usd), 0) as value
+      from mart_fct_department_month
+      where budget_usd is not null
+        and month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+
+  - worksheet: absence_tile
+    metric: absence_rate_weekly
+    unit: percent
+    columns: [value]
+    sql: |
+      select avg(absent) as value
+      from (
+        select d.employee_id,
+               c.week_start_date,
+               cast(max(case when d.leave_type_id in ('sick', 'unpaid') then 1 else 0 end) as double)
+               as absent
+        from mart_fct_employee_day as d
+        join mart_dim_date as c on c.calendar_date = d.work_date
+        where (d.is_scheduled or d.is_on_leave)
+          and d.site_id <> 'head_office'
+          and c.week_start_date between {date_from} and {date_end}
+          and ({site} is null or d.site_id = {site})
+        group by d.employee_id, c.week_start_date
+      ) as person_weeks
+
+  - worksheet: absence_sparkline
+    metric: absence_rate_weekly
+    unit: percent
+    columns: [week_start_date, value]
+    sql: |
+      select week_start_date, avg(absent) as value
+      from (
+        select d.employee_id,
+               c.week_start_date,
+               cast(max(case when d.leave_type_id in ('sick', 'unpaid') then 1 else 0 end) as double)
+               as absent
+        from mart_fct_employee_day as d
+        join mart_dim_date as c on c.calendar_date = d.work_date
+        where (d.is_scheduled or d.is_on_leave)
+          and d.site_id <> 'head_office'
+          and c.week_start_date between {date_from} and {date_end}
+          and ({site} is null or d.site_id = {site})
+        group by d.employee_id, c.week_start_date
+      ) as person_weeks
+      group by week_start_date
+
+  - worksheet: overtime_by_month_site
+    metric: avg_weekly_overtime_hours
+    unit: hours
+    columns: [month_start_date, site_id, value]
+    sql: |
+      select month_start_date,
+             site_id,
+             cast(sum(overtime_hours) as double) / nullif(sum(employed_days) / 7.0, 0) as value
+      from mart_fct_employee_month
+      where pay_basis = 'hourly'
+        and site_id in ('north', 'south')
+        and month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+      group by month_start_date, site_id
+
+  - worksheet: overtime_heatmap
+    metric: avg_weekly_overtime_hours
+    unit: hours
+    columns: [department_id, month_start_date, site_id, value]
+    sql: |
+      select department_id,
+             month_start_date,
+             site_id,
+             cast(sum(overtime_hours) as double) / nullif(sum(employed_days) / 7.0, 0) as value
+      from mart_fct_employee_month
+      where pay_basis = 'hourly'
+        and site_id in ('north', 'south')
+        and month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+      group by department_id, month_start_date, site_id
+
+  - worksheet: missing_clock_outs_by_week_site
+    metric: missing_clock_out_rate
+    unit: percent
+    columns: [week_start_date, site_id, value]
+    sql: |
+      select c.week_start_date,
+             d.site_id,
+             cast(sum(case when d.is_missing_clock_out then 1 else 0 end) as double)
+             / nullif(sum(case when d.punch_count > 0 then 1 else 0 end), 0) as value
+      from mart_fct_employee_day as d
+      join mart_dim_date as c on c.calendar_date = d.work_date
+      where d.site_id in ('north', 'south', 'support')
+        and d.work_date between {date_from} and {date_end}
+        and ({site} is null or d.site_id = {site})
+      group by c.week_start_date, d.site_id
+
+  - worksheet: data_as_of
+    metric: null
+    unit: date
+    columns: [value]
+    sql: |
+      select max(work_date) as value
+      from mart_fct_employee_day
+
+  # --- Retention and turnover risk ---------------------------------------------------------------
+
+  - worksheet: headcount_tile
+    metric: headcount
+    unit: count
+    columns: [value]
+    sql: |
+      select sum(case when is_active_at_month_end then 1 else 0 end) as value
+      from mart_fct_employee_month
+      where month_start_date = (
+              select max(month_start_date)
+              from mart_fct_employee_month
+              where month_start_date between {date_from} and {date_to}
+            )
+        and ({site} is null or site_id = {site})
+
+  - worksheet: turnover_tile
+    metric: voluntary_turnover_rate
+    unit: percent
+    columns: [value]
+    sql: |
+      select cast(sum(case when is_voluntary_exit then 1 else 0 end) as double)
+             / nullif((sum(case when is_active_at_month_start then 1 else 0 end)
+                       + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0, 0) as value
+      from mart_fct_employee_month
+      where month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+
+  - worksheet: exits_tile
+    metric: exits
+    unit: count
+    columns: [value]
+    sql: |
+      select sum(case when is_exited_this_month then 1 else 0 end) as value
+      from mart_fct_employee_month
+      where month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+
+  - worksheet: hires_tile
+    metric: hires
+    unit: count
+    columns: [value]
+    sql: |
+      select sum(case when is_hired_this_month then 1 else 0 end) as value
+      from mart_fct_employee_month
+      where month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+
+  - worksheet: turnover_by_month_site
+    metric: voluntary_turnover_rate
+    unit: percent
+    columns: [month_start_date, site_id, value]
+    sql: |
+      select month_start_date,
+             site_id,
+             cast(sum(case when is_voluntary_exit then 1 else 0 end) as double)
+             / nullif((sum(case when is_active_at_month_start then 1 else 0 end)
+                       + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0, 0) as value
+      from mart_fct_employee_month
+      where month_start_date between {date_from} and {date_to}
+        and ({site} is null or site_id = {site})
+      group by month_start_date, site_id
+
+  - worksheet: risk_matrix
+    metric: voluntary_turnover_rate
+    unit: percent
+    columns: [overtime_streak_band, promotion_gap_band, pay_basis, value]
+    sql: |
+      select overtime_streak_band,
+             promotion_gap_band,
+             pay_basis,
+             cast(sum(case when is_voluntary_exit then 1 else 0 end) as double)
+             / nullif((sum(case when is_active_at_month_start then 1 else 0 end)
+                       + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0, 0) as value
+      from (
+        select case when current_overtime_streak_weeks = 0 then '0'
+                    when current_overtime_streak_weeks <= 5 then '1-5'
+                    else '6+' end as overtime_streak_band,
+               case when months_since_last_promotion <= 11 then '0-11'
+                    when months_since_last_promotion <= 23 then '12-23'
+                    else '24+' end as promotion_gap_band,
+               pay_basis,
+               site_id,
+               is_voluntary_exit,
+               is_active_at_month_start,
+               is_active_at_month_end
+        from mart_fct_employee_month
+        where pay_basis = 'hourly'
+          and month_start_date between {date_from} and {date_to}
+      ) as banded
+      where ({site} is null or site_id = {site})
+      group by overtime_streak_band, promotion_gap_band, pay_basis
+
+  - worksheet: turnover_by_manager
+    metric: voluntary_turnover_rate
+    unit: percent
+    columns: [manager_employee_id, value]
+    sql: |
+      with team_month as (
+        select manager_employee_id,
+               month_start_date,
+               sum(case when is_active_at_month_end then 1 else 0 end) as team
+        from mart_fct_employee_month
+        where manager_employee_id is not null
+          and month_start_date between {date_from} and {date_to}
+        group by manager_employee_id, month_start_date
+      ),
+      on_screen as (
+        select *
+        from mart_fct_employee_month
+        where manager_employee_id is not null
+          and month_start_date between {date_from} and {date_to}
+          and ({site} is null or site_id = {site})
+      ),
+      team_size as (
+        select m.manager_employee_id, avg(t.team) as team_size
+        from (select distinct manager_employee_id, month_start_date from on_screen) as m
+        join team_month as t
+          on t.manager_employee_id = m.manager_employee_id
+         and t.month_start_date = m.month_start_date
+        group by m.manager_employee_id
+      )
+      select f.manager_employee_id,
+             cast(sum(case when f.is_voluntary_exit then 1 else 0 end) as double)
+             / nullif((sum(case when f.is_active_at_month_start then 1 else 0 end)
+                       + sum(case when f.is_active_at_month_end then 1 else 0 end)) / 2.0, 0) as value
+      from on_screen as f
+      join team_size as s on s.manager_employee_id = f.manager_employee_id
+      where s.team_size >= 10
+      group by f.manager_employee_id

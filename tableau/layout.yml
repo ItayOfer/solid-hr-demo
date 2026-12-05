@@ -1,0 +1,101 @@
+# Where everything goes on the two dashboards (format version 1, ADR-015, docs/phases/P4.md).
+# Drawn from the G4 wireframes in tableau/sketches/. Positions and sizes are whole pixels from the
+# dashboard's top left. `make tableau-preview` draws tableau/layout/<sketch>.svg from this file.
+#
+# Both dashboards are 1400 x 820 (a 13-inch laptop shows them without scrolling), with a margin of
+# 16 px at the top and 28 px elsewhere, and 16 px gutters between zones. Rows, top to bottom:
+#   title and headline, with "data as of" top right     y 16 to 74
+#   controls (title above box), the site colour legend   y 88 to 140
+#   KPI tiles                                           y 156 to 240
+#   main chart                                          y 256 on
+#   supporting charts, each with its colour legend      to y 792
+version: 1
+
+dashboards:
+  attendance_anomalies:
+    size: {width: 1400, height: 820}
+    zones:
+      - {item: title, x: 28, y: 16, w: 1120, h: 34}
+      - {item: headline, x: 28, y: 50, w: 1120, h: 24}
+      - {item: data_as_of, x: 1172, y: 24, w: 200, h: 28}
+      - {item: date_from, x: 28, y: 88, w: 170, h: 52}
+      - {item: date_to, x: 214, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.site_id, x: 400, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.department_id, x: 586, y: 88, w: 220, h: 52}
+      - {item: "legend:missing_clock_outs_by_week_site", x: 840, y: 88, w: 532, h: 52}
+      # Five tiles, 256 wide, 16 apart.
+      - {item: overtime_tile, x: 28, y: 156, w: 256, h: 84}
+      - {item: late_tile, x: 300, y: 156, w: 256, h: 84}
+      - {item: missing_tile, x: 572, y: 156, w: 256, h: 84}
+      - {item: budget_tile, x: 844, y: 156, w: 256, h: 84}
+      - {item: absence_tile, x: 1116, y: 156, w: 256, h: 84}
+      # The main chart (60% of the row) and, beside it, the weekly absence chart (40%): Itay, 5
+      # December, a full chart instead of the in-tile sparkline.
+      - {item: overtime_by_month_site, x: 28, y: 256, w: 800, h: 248}
+      - {item: absence_sparkline, x: 844, y: 256, w: 528, h: 248}
+      - {item: overtime_heatmap, x: 28, y: 520, w: 856, h: 238}
+      - {item: "legend:overtime_heatmap", x: 28, y: 764, w: 856, h: 28}
+      - {item: missing_clock_outs_by_week_site, x: 900, y: 520, w: 472, h: 272}
+
+  retention_risk:
+    size: {width: 1400, height: 820}
+    zones:
+      - {item: title, x: 28, y: 16, w: 1120, h: 34}
+      - {item: headline, x: 28, y: 50, w: 1120, h: 24}
+      - {item: data_as_of, x: 1172, y: 24, w: 200, h: 28}
+      - {item: date_from, x: 28, y: 88, w: 170, h: 52}
+      - {item: date_to, x: 214, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.site_id, x: 400, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.department_id, x: 586, y: 88, w: 220, h: 52}
+      - {item: "legend:turnover_by_month_site", x: 840, y: 88, w: 532, h: 52}
+      # Four tiles, 324 wide, 16 apart.
+      - {item: headcount_tile, x: 28, y: 156, w: 324, h: 84}
+      - {item: turnover_tile, x: 368, y: 156, w: 324, h: 84}
+      - {item: exits_tile, x: 708, y: 156, w: 324, h: 84}
+      - {item: hires_tile, x: 1048, y: 156, w: 324, h: 84}
+      - {item: turnover_by_month_site, x: 28, y: 256, w: 880, h: 300}
+      - {item: turnover_by_manager, x: 28, y: 572, w: 880, h: 220}
+      - {item: risk_matrix, x: 924, y: 256, w: 448, h: 502}
+      - {item: "legend:risk_matrix", x: 924, y: 764, w: 448, h: 28}
+
+# How the views look beyond where they sit: control titles, the month display format, titles shown
+# or not, subtitles, axis titles and tick formats, the height each event label sits at, legend
+# titles, the neutral colour of single-series charts and view fit. Nothing here renames a field:
+# field names and captions stay as decision 2 says.
+look:
+  controls:  # the two filter cards; the month controls take their titles from workbook.yml's parameters
+    mart_dim_department.site_id: Site
+    mart_dim_department.department_id: Department
+  month_format: "*mmm yyyy"   # month_start_date and the two month parameters, shown as "Jan 2023"
+  day_format: "*d mmmm yyyy"  # the last day of data, shown as "30 November 2026"
+  # Site colours mean a site, so a chart with one series (no site) draws it in this neutral grey,
+  # the same on both dashboards. palette.yml has no neutral colour.
+  neutral_colour: "#6B7280"
+  # Axis ticks without pointless decimals, by the field's format; tiles, tooltips and the
+  # matrix's cell labels keep two decimals.
+  tick_formats: {percent_2: "p0%", number_2: "n#,##0;-#,##0"}
+  worksheets:
+    data_as_of: {show_title: false}            # its label reads "Data as of ..."
+    absence_sparkline:
+      subtitle: "Everyone in the selected sites and departments."   # one line, not a total by site
+      axis_titles: {cols: Week, rows: Absence rate}
+      tick_months: 12   # a yearly tick, like the clock-out chart
+    overtime_by_month_site:
+      axis_titles: {cols: Month, rows: Hours per hourly worker}
+      markers: {north_planner_live: bottom, south_planner_live: bottom}   # no line runs low
+    missing_clock_outs_by_week_site:
+      axis_titles: {cols: Week, rows: Missing clock-out rate}
+      tick_months: 12
+      markers: {south_clocks_replaced: center}
+    turnover_by_month_site:
+      axis_titles: {cols: Month, rows: Voluntary turnover rate}
+      markers: {north_planner_live: top, support_hiring_freeze: top, south_planner_live: bottom}
+    overtime_heatmap:
+      legend_title: Hours   # its rows and columns are labelled: site, department, month
+    risk_matrix:
+      subtitle: "Rows: overtime streak, in weeks. Columns: months since the last promotion."
+      legend_title: Turnover
+    turnover_by_manager:
+      subtitle: "Rows: manager, by employee id. Managers whose team averages 10 or more."
+      axis_titles: {cols: Voluntary turnover rate}
+      zoom: fit-width   # 80 managers over the whole history: the bars scroll

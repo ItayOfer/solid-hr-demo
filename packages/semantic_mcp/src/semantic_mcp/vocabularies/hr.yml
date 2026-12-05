@@ -1,0 +1,83 @@
+# The `hr` vocabulary pack: business words people use for HR numbers and their breakdowns.
+#
+# `terms`: when a metric's or a dimension's name contains a term (a whole word or phrase, case and
+# hyphens ignored), each synonym in the term's place gives a synonym for the whole name ("Overtime
+# hours" gives "extra hours"). Longer terms are tried first.
+#
+# `areas`: for metrics the warehouse suggests (not in the glossary), the assignment's data area
+# (R1 to R5) is the first area with a word found in the metric's id or table. Glossary metrics
+# keep the glossary's area.
+#
+# Nothing here changes what a number means: only words for finding it.
+version: 1
+
+terms:
+  # R1 employee profiles
+  headcount: [staff count, number of employees, people employed]
+  hires: [new hires, joiners, people hired]
+  leavers: [exits, departures, people who left]
+  voluntary turnover rate: [resignation rate, quit rate, voluntary attrition]
+  involuntary turnover rate: [dismissal rate, layoff rate, involuntary attrition]
+  total turnover rate: [attrition rate, overall turnover, churn rate]
+  turnover: [attrition]
+  employed days: [days employed]
+  employee month: [person month]
+  tenure months: [months of service, length of service in months]
+  tenure: [length of service, time with the company]
+  exit reason: [reason for leaving, leaving reason]
+  # R2 organizational structure
+  span of control: [direct reports per manager, team size per manager]
+  budget used: [budget utilisation, share of budget spent]
+  budget variance: [budget gap, over or under budget]
+  budget: [pay budget]
+  pay cost: [payroll cost, labour cost, salary cost]
+  department month: [department by month]
+  department: [team, unit]
+  parent department: [division, parent team]
+  manager: [line manager, supervisor, boss]
+  job family: [job group, function]
+  job level: [grade, seniority level]
+  job title: [role title]
+  job: [role, position]
+  site kind: [site type, kind of site]
+  site: [location, facility]
+  city: [town]
+  # R3 time and attendance
+  overtime streak weeks: [consecutive overtime weeks, overtime run in weeks]
+  overtime hours: [extra hours, OT hours, hours of overtime]
+  overtime: [OT, extra time]
+  worked hours: [hours worked, labour hours]
+  scheduled hours: [rostered hours, planned hours]
+  scheduled shift days: [rostered days, shift days]
+  late arrival: [lateness, tardiness]
+  missing clock out: [missed clock out, forgotten clock out]
+  double punch: [duplicate punch, repeated swipe]
+  shift planning method: [roster method, how shifts were planned]
+  pay basis: [hourly or salaried, pay type]
+  employee day: [person day]
+  # R4 absences and leave
+  sick leave absence rate: [illness absence rate, sickness absenteeism]
+  absence rate: [absenteeism, absence]
+  sick leave days: [sick days, days off sick]
+  sick days: [sick leave days, days off sick]
+  vacation leave days: [vacation days, holiday days]
+  vacation days: [holiday days, annual leave days, PTO days]
+  unpaid leave days: [unpaid days off]
+  leave type: [kind of leave, absence type]
+  leave day: [day of leave, absence day]
+  # R5 lifecycle events
+  promotion rate: [share promoted, promotion share]
+  promotions: [people promoted, step ups]
+  months since last promotion: [time since promotion, months without promotion]
+  transfers: [department moves, internal moves]
+  pay change: [raise, pay rise, salary increase]
+  lifecycle event: [HR event, employee event]
+  event type: [kind of change, change type]
+  event reason: [reason for the change]
+
+areas:
+  R4: [leave, sick, vacation, unpaid, absence]
+  R5: [lifecycle, event, promotion, transfer, pay_change]
+  R3: [hours, shift, punch, clock, overtime, employee_day]
+  R2: [budget, department_month, pay_cost, manager]
+  R1: [employed, headcount, hire, exit, employee_month, tenure]

@@ -34,8 +34,18 @@ data/out/
 *.parquet
 *.hyper
 
-# Tableau downloads (screenshots and exports under tableau/ are committed)
+# Tableau downloads (the screenshots under tableau/ are committed)
 *.twbx
+# The parity export: each view's numbers read back from the dashboards, for a local look only
+# (Itay chose not to commit it, 5 December)
+tableau/parity/export/
+# Generated Tableau files name the Tableau host and site and the Snowflake server (ADR-015):
+# they live only in temporary folders.
+*.twb
+*.tds
+*.tdsx
+!tests/fixtures/tab/*.twb
+!tests/fixtures/tab/*.tds
 tableau/downloads/
 
 # Claude Code local files

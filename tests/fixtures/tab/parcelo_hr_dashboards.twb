@@ -1,0 +1,1242 @@
+<?xml version='1.0' encoding='utf-8'?>
+<workbook xmlns:user="http://www.tableausoftware.com/xml/user" source-build="2026.3.0 (20263.26.1022.1645)" source-platform="win" version="18.1">
+  <datasources>
+    <datasource hasconnection="false" inline="true" name="Parameters" version="18.1">
+      <aliases enabled="yes" />
+      <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+        <calculation class="tableau" formula="#2023-01-01#" />
+        <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+      </column>
+      <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+        <calculation class="tableau" formula="#2026-11-01#" />
+        <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+      </column>
+    </datasource>
+    <datasource caption="Parcelo HR marts" inline="true" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" version="18.1">
+      <connection channel="https" class="sqlproxy" dbname="ParceloHRmarts" directory="dataserver" port="443" server="tableau.example" server-ds-friendly-name="Parcelo HR marts" username="">
+        <relation type="collection">
+          <relation connection="sqlproxy.62bc7ecfa9263d44110c17a2dce7" name="sqlproxy" table="[sqlproxy]" type="table" />
+        </relation>
+      </connection>
+      <aliases enabled="yes" />
+      <column caption="date range (week)" datatype="boolean" name="[Calculation_053400716855304381]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="// helper: date range&#10;[week_start_date] &gt;= [Parameters].[date_from] AND [week_start_date] &lt; DATE(DATEADD('month', 1, [Parameters].[date_to]))" />
+      </column>
+      <column caption="Late-arrival rate" datatype="real" default-format="p0.00%" name="[Calculation_083252692778480900]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: late_arrival_rate&#10;SUM(IF [is_late_arrival] THEN 1 ELSE 0 END)&#10;/ SUM(IF [is_scheduled] AND [punch_count] &gt; 0 THEN 1 ELSE 0 END)" />
+      </column>
+      <column caption="Absence rate (weekly)" datatype="real" default-format="p0.00%" name="[Calculation_083579186942342285]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: absence_rate_weekly&#10;AVG({INCLUDE [employee_id (mart_fct_employee_day)], [week_start_date] :&#10;MAX(IF ([is_scheduled] OR [is_on_leave]) AND [site_id (mart_fct_employee_day)] &lt;&gt; &quot;head_office&quot;&#10;THEN (IF [leave_type_id] = &quot;sick&quot; OR [leave_type_id] = &quot;unpaid&quot; THEN 1 ELSE 0 END)&#10;END)})" />
+      </column>
+      <column caption="Leavers" datatype="integer" default-format="n#,##0;-#,##0" name="[Calculation_240673717189354130]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: exits&#10;SUM(IF [is_exited_this_month] THEN 1 ELSE 0 END)" />
+      </column>
+      <column caption="promotion gap band" datatype="string" name="[Calculation_266178878928435131]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="// band: months_since_last_promotion&#10;IF [months_since_last_promotion] &lt;= 11 THEN &quot;0-11&quot;&#10;ELSEIF [months_since_last_promotion] &lt;= 23 THEN &quot;12-23&quot;&#10;ELSE &quot;24+&quot;&#10;END" />
+      </column>
+      <column caption="Average weekly overtime per hourly worker" datatype="real" default-format="n#,##0.00;-#,##0.00" name="[Calculation_312386667786601739]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: avg_weekly_overtime_hours&#10;SUM(IF [pay_basis] = &quot;hourly&quot; THEN [overtime_hours] END)&#10;/ (SUM(IF [pay_basis] = &quot;hourly&quot; THEN [employed_days] END) / 7)" />
+      </column>
+      <column caption="date range (day)" datatype="boolean" name="[Calculation_336355118251015824]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="// helper: date range&#10;[work_date] &gt;= [Parameters].[date_from] AND [work_date] &lt; DATE(DATEADD('month', 1, [Parameters].[date_to]))" />
+      </column>
+      <column caption="Hires" datatype="integer" default-format="n#,##0;-#,##0" name="[Calculation_447585193993737777]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: hires&#10;SUM(IF [is_hired_this_month] THEN 1 ELSE 0 END)" />
+      </column>
+      <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+      </column>
+      <column caption="date range (department month)" datatype="boolean" name="[Calculation_488264010968723466]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="// helper: date range&#10;[month_start_date (mart_fct_department_month)] &gt;= [Parameters].[date_from] AND [month_start_date (mart_fct_department_month)] &lt;= [Parameters].[date_to]" />
+      </column>
+      <column caption="Headcount" datatype="integer" default-format="n#,##0;-#,##0" name="[Calculation_529523805354360226]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: headcount&#10;SUM(IF [month_start_date] = {FIXED : MAX([month_start_date])} AND [is_active_at_month_end] THEN 1 ELSE 0 END)" />
+      </column>
+      <column caption="Voluntary turnover rate (monthly)" datatype="real" default-format="p0.00%" name="[Calculation_664304669937577328]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: voluntary_turnover_rate&#10;SUM(IF [is_voluntary_exit] THEN 1 ELSE 0 END)&#10;/ ((SUM(IF [is_active_at_month_start] THEN 1 ELSE 0 END) + SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)) / 2)" />
+      </column>
+      <column caption="data as of" datatype="date" name="[Calculation_678743768019083498]" role="dimension" type="ordinal">
+        <calculation class="tableau" formula="// helper: data as of&#10;{FIXED : MAX([work_date])}" />
+      </column>
+      <column caption="min_team_size" datatype="boolean" name="[Calculation_762547494174292925]" role="measure" type="nominal">
+        <calculation class="tableau" formula="// helper: min_team_size&#10;AVG({INCLUDE [month_start_date] : MAX({FIXED [manager_employee_id], [month_start_date] : SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)})}) &gt;= 10" />
+      </column>
+      <column caption="overtime streak band" datatype="string" name="[Calculation_774317914387621495]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="// band: current_overtime_streak_weeks&#10;IF [current_overtime_streak_weeks] = 0 THEN &quot;0&quot;&#10;ELSEIF [current_overtime_streak_weeks] &lt;= 5 THEN &quot;1-5&quot;&#10;ELSE &quot;6+&quot;&#10;END" />
+      </column>
+      <column caption="Missing clock-out rate" datatype="real" default-format="p0.00%" name="[Calculation_965676148016487994]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: missing_clock_out_rate&#10;SUM(IF [is_missing_clock_out] THEN 1 ELSE 0 END)&#10;/ SUM(IF [punch_count] &gt; 0 THEN 1 ELSE 0 END)" />
+      </column>
+      <column caption="Budget used" datatype="real" default-format="p0.00%" name="[Calculation_979690498951914133]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="// glossary: budget_used_rate&#10;SUM(IF NOT ISNULL([budget_usd]) THEN [pay_cost_usd (mart_fct_department_month)] END)&#10;/ SUM([budget_usd])" />
+      </column>
+      <column datatype="real" name="[budget_usd]" role="measure" type="quantitative" />
+      <column datatype="date" name="[calendar_date]" role="dimension" type="ordinal" />
+      <column datatype="integer" name="[current_overtime_streak_weeks]" role="measure" type="quantitative" />
+      <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+      <column datatype="string" name="[department_id (mart_fct_department_month)]" role="dimension" type="nominal" />
+      <column datatype="string" name="[department_id (mart_fct_employee_day)]" role="dimension" type="nominal" />
+      <column datatype="string" name="[department_id (mart_fct_employee_month)]" role="dimension" type="nominal" />
+      <column datatype="integer" name="[employed_days]" role="measure" type="quantitative" />
+      <column datatype="integer" name="[employee_id (mart_fct_employee_day)]" role="dimension" type="ordinal" />
+      <column datatype="boolean" name="[is_active_at_month_end]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_active_at_month_start]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_exited_this_month]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_hired_this_month]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_late_arrival]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_missing_clock_out]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_on_leave]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_scheduled]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[is_voluntary_exit]" role="dimension" type="nominal" />
+      <column datatype="string" name="[leave_type_id]" role="dimension" type="nominal" />
+      <column datatype="integer" name="[manager_employee_id]" role="dimension" type="ordinal" />
+      <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+      <column datatype="date" name="[month_start_date (mart_fct_department_month)]" role="dimension" type="ordinal" />
+      <column datatype="integer" name="[months_since_last_promotion]" role="measure" type="quantitative" />
+      <column datatype="real" name="[overtime_hours]" role="measure" type="quantitative" />
+      <column datatype="string" name="[pay_basis]" role="dimension" type="nominal" />
+      <column datatype="real" name="[pay_cost_usd (mart_fct_department_month)]" role="measure" type="quantitative" />
+      <column datatype="integer" name="[punch_count]" role="measure" type="quantitative" />
+      <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+      <column datatype="string" name="[site_id (mart_fct_employee_day)]" role="dimension" type="nominal" />
+      <column datatype="string" name="[site_id (mart_fct_employee_month)]" role="dimension" type="nominal" />
+      <column datatype="date" name="[week_start_date]" role="dimension" type="ordinal" />
+      <column datatype="date" name="[work_date]" role="dimension" type="ordinal" />
+      <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+      <style>
+        <style-rule element="mark">
+          <encoding attr="color" field="[none:site_id:nk]" type="palette">
+            <map to="#0072b2">
+              <bucket>"head_office"</bucket>
+            </map>
+            <map to="#009e73">
+              <bucket>"north"</bucket>
+            </map>
+            <map to="#d55e00">
+              <bucket>"south"</bucket>
+            </map>
+            <map to="#cc79a7">
+              <bucket>"support"</bucket>
+            </map>
+          </encoding>
+        </style-rule>
+      </style>
+    </datasource>
+  </datasources>
+  <actions>
+    <action caption="Site to heatmap and clock-outs" name="[Action1_813D16E5B1760352B0034D1705C07731]">
+      <activation auto-clear="true" type="on-select" />
+      <source dashboard="Attendance and overtime anomalies" type="sheet" worksheet="overtime_by_month_site" />
+      <link caption="Site to heatmap and clock-outs" delimiter="," escape="\" expression="tsl:Attendance%20and%20overtime%20anomalies?%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5Bsite_id%5D~s0=&lt;[site_id]~na&gt;" include-null="true" multi-select="true" url-escape="true" />
+      <command command="tsc:tsl-filter">
+        <param name="exclude" value="overtime_tile,late_tile,missing_tile,budget_tile,absence_tile,absence_sparkline,overtime_by_month_site,data_as_of" />
+        <param name="field-captions" value="site_id" />
+        <param name="target" value="Attendance and overtime anomalies" />
+      </command>
+    </action>
+    <action caption="Department to overtime and clock-outs" name="[Action2_3D07546504E61072ED1391DACAD281EA]">
+      <activation auto-clear="true" type="on-select" />
+      <source dashboard="Attendance and overtime anomalies" type="sheet" worksheet="overtime_heatmap" />
+      <link caption="Department to overtime and clock-outs" delimiter="," escape="\" expression="tsl:Attendance%20and%20overtime%20anomalies?%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5Bdepartment_id%5D~s0=&lt;[department_id]~na&gt;" include-null="true" multi-select="true" url-escape="true" />
+      <command command="tsc:tsl-filter">
+        <param name="exclude" value="overtime_tile,late_tile,missing_tile,budget_tile,absence_tile,absence_sparkline,overtime_heatmap,data_as_of" />
+        <param name="field-captions" value="department_id" />
+        <param name="target" value="Attendance and overtime anomalies" />
+      </command>
+    </action>
+    <action caption="Highlight site in heatmap" name="[Action3_24EA1C0AD4FB5D53BE0CDEF8CEF10FE3]">
+      <activation auto-clear="true" type="on-select" />
+      <source dashboard="Attendance and overtime anomalies" type="sheet" worksheet="missing_clock_outs_by_week_site" />
+      <command command="tsc:brush">
+        <param name="exclude" value="overtime_tile,late_tile,missing_tile,budget_tile,absence_tile,absence_sparkline,overtime_by_month_site,missing_clock_outs_by_week_site,data_as_of" />
+        <param name="field-captions" value="site_id" />
+        <param name="target" value="Attendance and overtime anomalies" />
+      </command>
+    </action>
+    <action caption="Site and month to matrix and managers" name="[Action4_3AF4733B4485DDBBEBEC5FA2F121E479]">
+      <activation auto-clear="true" type="on-select" />
+      <source dashboard="Retention and turnover risk" type="sheet" worksheet="turnover_by_month_site" />
+      <link caption="Site and month to matrix and managers" delimiter="," escape="\" expression="tsl:Retention%20and%20turnover%20risk?%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5Bsite_id%5D~s0=&lt;[site_id]~na&gt;&amp;%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5Bmonth_start_date%5D~s0=&lt;[month_start_date]~na&gt;" include-null="true" multi-select="true" url-escape="true" />
+      <command command="tsc:tsl-filter">
+        <param name="exclude" value="headcount_tile,turnover_tile,exits_tile,hires_tile,turnover_by_month_site,data_as_of" />
+        <param name="field-captions" value="site_id,month_start_date" />
+        <param name="target" value="Retention and turnover risk" />
+      </command>
+    </action>
+    <action caption="Manager to trend" name="[Action5_628EAC829DAA6B1FF735E011F98905DE]">
+      <activation auto-clear="true" type="on-select" />
+      <source dashboard="Retention and turnover risk" type="sheet" worksheet="turnover_by_manager" />
+      <link caption="Manager to trend" delimiter="," escape="\" expression="tsl:Retention%20and%20turnover%20risk?%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5Bmanager_employee_id%5D~s0=&lt;[manager_employee_id]~na&gt;" include-null="true" multi-select="true" url-escape="true" />
+      <command command="tsc:tsl-filter">
+        <param name="exclude" value="headcount_tile,turnover_tile,exits_tile,hires_tile,risk_matrix,turnover_by_manager,data_as_of" />
+        <param name="field-captions" value="manager_employee_id" />
+        <param name="target" value="Retention and turnover risk" />
+      </command>
+    </action>
+    <action caption="Matrix cell to managers" name="[Action6_D1D2ABF576F2FD2F75C3ADC57ADDC1F3]">
+      <activation auto-clear="true" type="on-select" />
+      <source dashboard="Retention and turnover risk" type="sheet" worksheet="risk_matrix" />
+      <link caption="Matrix cell to managers" delimiter="," escape="\" expression="tsl:Retention%20and%20turnover%20risk?%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5BCalculation_774317914387621495%5D~s0=&lt;[Calculation_774317914387621495]~na&gt;&amp;%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5BCalculation_266178878928435131%5D~s0=&lt;[Calculation_266178878928435131]~na&gt;&amp;%5Bsqlproxy.62bc7ecfa9263d44110c17a2dce7%5D.%5Bpay_basis%5D~s0=&lt;[pay_basis]~na&gt;" include-null="true" multi-select="true" url-escape="true" />
+      <command command="tsc:tsl-filter">
+        <param name="exclude" value="headcount_tile,turnover_tile,exits_tile,hires_tile,turnover_by_month_site,risk_matrix,data_as_of" />
+        <param name="field-captions" value="overtime streak band,promotion gap band,pay_basis" />
+        <param name="target" value="Retention and turnover risk" />
+      </command>
+    </action>
+  </actions>
+  <worksheets>
+    <worksheet name="overtime_tile">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontcolor="#555555" fontsize="10">Weekly overtime per hourly worker</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="Average weekly overtime per hourly worker" datatype="real" default-format="n#,##0.00;-#,##0.00" name="[Calculation_312386667786601739]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: avg_weekly_overtime_hours&#10;SUM(IF [pay_basis] = &quot;hourly&quot; THEN [overtime_hours] END)&#10;/ (SUM(IF [pay_basis] = &quot;hourly&quot; THEN [employed_days] END) / 7)" />
+            </column>
+            <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+            </column>
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="integer" name="[employed_days]" role="measure" type="quantitative" />
+            <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+            <column datatype="real" name="[overtime_hours]" role="measure" type="quantitative" />
+            <column datatype="string" name="[pay_basis]" role="dimension" type="nominal" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column-instance column="[Calculation_448753877728870950]" derivation="None" name="[none:Calculation_448753877728870950:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_312386667786601739]" derivation="User" name="[usr:Calculation_312386667786601739:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]">
+            <groupfilter function="member" level="[none:Calculation_448753877728870950:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Text" />
+            <encodings>
+              <text column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]" />
+            </encodings>
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">Average weekly overtime per hourly worker:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.</run>
+              </formatted-text>
+            </customized-tooltip>
+            <customized-label>
+              <formatted-text>
+                <run fontname="Tableau Bold" fontsize="20">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]&gt;</run>
+              </formatted-text>
+            </customized-label>
+            <style>
+              <style-rule element="mark">
+                <format attr="mark-labels-show" value="true" />
+              </style-rule>
+            </style>
+          </pane>
+        </panes>
+        <rows />
+        <cols />
+      </table>
+    </worksheet>
+    <worksheet name="overtime_by_month_site">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="11">Weekly overtime, North vs South</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="Average weekly overtime per hourly worker" datatype="real" default-format="n#,##0.00;-#,##0.00" name="[Calculation_312386667786601739]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: avg_weekly_overtime_hours&#10;SUM(IF [pay_basis] = &quot;hourly&quot; THEN [overtime_hours] END)&#10;/ (SUM(IF [pay_basis] = &quot;hourly&quot; THEN [employed_days] END) / 7)" />
+            </column>
+            <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+            </column>
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="integer" name="[employed_days]" role="measure" type="quantitative" />
+            <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+            <column datatype="real" name="[overtime_hours]" role="measure" type="quantitative" />
+            <column datatype="string" name="[pay_basis]" role="dimension" type="nominal" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column datatype="string" name="[site_id (mart_fct_employee_month)]" role="dimension" type="nominal" />
+            <column-instance column="[Calculation_448753877728870950]" derivation="None" name="[none:Calculation_448753877728870950:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[month_start_date]" derivation="None" name="[none:month_start_date:qk]" pivot="key" type="quantitative" />
+            <column-instance column="[site_id (mart_fct_employee_month)]" derivation="None" name="[none:site_id (mart_fct_employee_month):nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_312386667786601739]" derivation="User" name="[usr:Calculation_312386667786601739:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id (mart_fct_employee_month):nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:site_id (mart_fct_employee_month):nk]" member="&quot;north&quot;" />
+              <groupfilter function="member" level="[none:site_id (mart_fct_employee_month):nk]" member="&quot;south&quot;" />
+            </groupfilter>
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]">
+            <groupfilter function="member" level="[none:Calculation_448753877728870950:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id (mart_fct_employee_month):nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+          <style-rule element="mark">
+            <encoding attr="color" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" type="palette">
+              <map to="#0072b2">
+                <bucket>"head_office"</bucket>
+              </map>
+              <map to="#009e73">
+                <bucket>"north"</bucket>
+              </map>
+              <map to="#d55e00">
+                <bucket>"south"</bucket>
+              </map>
+              <map to="#cc79a7">
+                <bucket>"support"</bucket>
+              </map>
+            </encoding>
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Line" />
+            <encodings>
+              <color column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" />
+            </encodings>
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">month_start_date:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:month_start_date:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">site_id:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">Average weekly overtime per hourly worker:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.</run>
+              </formatted-text>
+            </customized-tooltip>
+          </pane>
+        </panes>
+        <rows>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]</rows>
+        <cols>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:month_start_date:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name="overtime_heatmap">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="11">Overtime by department</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="Average weekly overtime per hourly worker" datatype="real" default-format="n#,##0.00;-#,##0.00" name="[Calculation_312386667786601739]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: avg_weekly_overtime_hours&#10;SUM(IF [pay_basis] = &quot;hourly&quot; THEN [overtime_hours] END)&#10;/ (SUM(IF [pay_basis] = &quot;hourly&quot; THEN [employed_days] END) / 7)" />
+            </column>
+            <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+            </column>
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="integer" name="[employed_days]" role="measure" type="quantitative" />
+            <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+            <column datatype="real" name="[overtime_hours]" role="measure" type="quantitative" />
+            <column datatype="string" name="[pay_basis]" role="dimension" type="nominal" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column datatype="string" name="[site_id (mart_fct_employee_month)]" role="dimension" type="nominal" />
+            <column-instance column="[Calculation_448753877728870950]" derivation="None" name="[none:Calculation_448753877728870950:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id (mart_fct_employee_month)]" derivation="None" name="[none:site_id (mart_fct_employee_month):nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[month_start_date]" derivation="Month-Trunc" name="[tmn:month_start_date:ok]" pivot="key" type="ordinal" />
+            <column-instance column="[Calculation_312386667786601739]" derivation="User" name="[usr:Calculation_312386667786601739:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id (mart_fct_employee_month):nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:site_id (mart_fct_employee_month):nk]" member="&quot;north&quot;" />
+              <groupfilter function="member" level="[none:site_id (mart_fct_employee_month):nk]" member="&quot;south&quot;" />
+            </groupfilter>
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]">
+            <groupfilter function="member" level="[none:Calculation_448753877728870950:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id (mart_fct_employee_month):nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Square" />
+            <encodings>
+              <color column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]" />
+            </encodings>
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">site_id:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">department_id:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">month_start_date:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[tmn:month_start_date:ok]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">Average weekly overtime per hourly worker:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.</run>
+              </formatted-text>
+            </customized-tooltip>
+          </pane>
+        </panes>
+        <rows>([sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk] / [sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk])</rows>
+        <cols>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[tmn:month_start_date:ok]</cols>
+      </table>
+    </worksheet>
+    <worksheet name="missing_clock_outs_by_week_site">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="11">Missing clock-outs by week</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="date range (day)" datatype="boolean" name="[Calculation_336355118251015824]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[work_date] &gt;= [Parameters].[date_from] AND [work_date] &lt; DATE(DATEADD('month', 1, [Parameters].[date_to]))" />
+            </column>
+            <column caption="Missing clock-out rate" datatype="real" default-format="p0.00%" name="[Calculation_965676148016487994]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: missing_clock_out_rate&#10;SUM(IF [is_missing_clock_out] THEN 1 ELSE 0 END)&#10;/ SUM(IF [punch_count] &gt; 0 THEN 1 ELSE 0 END)" />
+            </column>
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_missing_clock_out]" role="dimension" type="nominal" />
+            <column datatype="integer" name="[punch_count]" role="measure" type="quantitative" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column datatype="string" name="[site_id (mart_fct_employee_day)]" role="dimension" type="nominal" />
+            <column datatype="date" name="[week_start_date]" role="dimension" type="ordinal" />
+            <column datatype="date" name="[work_date]" role="dimension" type="ordinal" />
+            <column-instance column="[Calculation_336355118251015824]" derivation="None" name="[none:Calculation_336355118251015824:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id (mart_fct_employee_day)]" derivation="None" name="[none:site_id (mart_fct_employee_day):nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[week_start_date]" derivation="None" name="[none:week_start_date:qk]" pivot="key" type="quantitative" />
+            <column-instance column="[Calculation_965676148016487994]" derivation="User" name="[usr:Calculation_965676148016487994:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id (mart_fct_employee_day):nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:site_id (mart_fct_employee_day):nk]" member="&quot;north&quot;" />
+              <groupfilter function="member" level="[none:site_id (mart_fct_employee_day):nk]" member="&quot;south&quot;" />
+              <groupfilter function="member" level="[none:site_id (mart_fct_employee_day):nk]" member="&quot;support&quot;" />
+            </groupfilter>
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_336355118251015824:nk]">
+            <groupfilter function="member" level="[none:Calculation_336355118251015824:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id (mart_fct_employee_day):nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_336355118251015824:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+          <style-rule element="mark">
+            <encoding attr="color" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" type="palette">
+              <map to="#0072b2">
+                <bucket>"head_office"</bucket>
+              </map>
+              <map to="#009e73">
+                <bucket>"north"</bucket>
+              </map>
+              <map to="#d55e00">
+                <bucket>"south"</bucket>
+              </map>
+              <map to="#cc79a7">
+                <bucket>"support"</bucket>
+              </map>
+            </encoding>
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Line" />
+            <encodings>
+              <color column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" />
+            </encodings>
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">week_start_date:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:week_start_date:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">site_id:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">Missing clock-out rate:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_965676148016487994:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.</run>
+              </formatted-text>
+            </customized-tooltip>
+          </pane>
+        </panes>
+        <rows>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_965676148016487994:qk]</rows>
+        <cols>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:week_start_date:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name="headcount_tile">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontcolor="#555555" fontsize="10">Headcount</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+            </column>
+            <column caption="Headcount" datatype="integer" default-format="n#,##0;-#,##0" name="[Calculation_529523805354360226]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: headcount&#10;SUM(IF [month_start_date] = {FIXED : MAX([month_start_date])} AND [is_active_at_month_end] THEN 1 ELSE 0 END)" />
+            </column>
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_active_at_month_end]" role="dimension" type="nominal" />
+            <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column-instance column="[Calculation_448753877728870950]" derivation="None" name="[none:Calculation_448753877728870950:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_529523805354360226]" derivation="User" name="[usr:Calculation_529523805354360226:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]" context="true">
+            <groupfilter function="member" level="[none:Calculation_448753877728870950:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Text" />
+            <encodings>
+              <text column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_529523805354360226:qk]" />
+            </encodings>
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">Headcount:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_529523805354360226:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Headcount. The number of people employed on the last day of the month.</run>
+              </formatted-text>
+            </customized-tooltip>
+            <customized-label>
+              <formatted-text>
+                <run fontname="Tableau Bold" fontsize="20">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_529523805354360226:qk]&gt;</run>
+              </formatted-text>
+            </customized-label>
+            <style>
+              <style-rule element="mark">
+                <format attr="mark-labels-show" value="true" />
+              </style-rule>
+            </style>
+          </pane>
+        </panes>
+        <rows />
+        <cols />
+      </table>
+    </worksheet>
+    <worksheet name="turnover_by_month_site">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="11">Voluntary turnover by site</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+            </column>
+            <column caption="Voluntary turnover rate (monthly)" datatype="real" default-format="p0.00%" name="[Calculation_664304669937577328]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: voluntary_turnover_rate&#10;SUM(IF [is_voluntary_exit] THEN 1 ELSE 0 END)&#10;/ ((SUM(IF [is_active_at_month_start] THEN 1 ELSE 0 END) + SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)) / 2)" />
+            </column>
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_active_at_month_end]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_active_at_month_start]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_voluntary_exit]" role="dimension" type="nominal" />
+            <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column-instance column="[Calculation_448753877728870950]" derivation="None" name="[none:Calculation_448753877728870950:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[month_start_date]" derivation="None" name="[none:month_start_date:qk]" pivot="key" type="quantitative" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_664304669937577328]" derivation="User" name="[usr:Calculation_664304669937577328:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]">
+            <groupfilter function="member" level="[none:Calculation_448753877728870950:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+          <style-rule element="mark">
+            <encoding attr="color" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" type="palette">
+              <map to="#0072b2">
+                <bucket>"head_office"</bucket>
+              </map>
+              <map to="#009e73">
+                <bucket>"north"</bucket>
+              </map>
+              <map to="#d55e00">
+                <bucket>"south"</bucket>
+              </map>
+              <map to="#cc79a7">
+                <bucket>"support"</bucket>
+              </map>
+            </encoding>
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Line" />
+            <encodings>
+              <color column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" />
+            </encodings>
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">month_start_date:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:month_start_date:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">site_id:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">Voluntary turnover rate (monthly):	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.</run>
+              </formatted-text>
+            </customized-tooltip>
+          </pane>
+        </panes>
+        <rows>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]</rows>
+        <cols>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:month_start_date:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name="risk_matrix">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="11">Overtime streak vs promotion gap</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="promotion gap band" datatype="string" name="[Calculation_266178878928435131]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// band: months_since_last_promotion&#10;IF [months_since_last_promotion] &lt;= 11 THEN &quot;0-11&quot;&#10;ELSEIF [months_since_last_promotion] &lt;= 23 THEN &quot;12-23&quot;&#10;ELSE &quot;24+&quot;&#10;END" />
+            </column>
+            <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+            </column>
+            <column caption="Voluntary turnover rate (monthly)" datatype="real" default-format="p0.00%" name="[Calculation_664304669937577328]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: voluntary_turnover_rate&#10;SUM(IF [is_voluntary_exit] THEN 1 ELSE 0 END)&#10;/ ((SUM(IF [is_active_at_month_start] THEN 1 ELSE 0 END) + SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)) / 2)" />
+            </column>
+            <column caption="overtime streak band" datatype="string" name="[Calculation_774317914387621495]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// band: current_overtime_streak_weeks&#10;IF [current_overtime_streak_weeks] = 0 THEN &quot;0&quot;&#10;ELSEIF [current_overtime_streak_weeks] &lt;= 5 THEN &quot;1-5&quot;&#10;ELSE &quot;6+&quot;&#10;END" />
+            </column>
+            <column datatype="integer" name="[current_overtime_streak_weeks]" role="measure" type="quantitative" />
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_active_at_month_end]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_active_at_month_start]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_voluntary_exit]" role="dimension" type="nominal" />
+            <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+            <column datatype="integer" name="[months_since_last_promotion]" role="measure" type="quantitative" />
+            <column datatype="string" name="[pay_basis]" role="dimension" type="nominal" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column-instance column="[Calculation_266178878928435131]" derivation="None" name="[none:Calculation_266178878928435131:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_448753877728870950]" derivation="None" name="[none:Calculation_448753877728870950:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_774317914387621495]" derivation="None" name="[none:Calculation_774317914387621495:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[pay_basis]" derivation="None" name="[none:pay_basis:nk]" pivot="key" type="nominal" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_664304669937577328]" derivation="User" name="[usr:Calculation_664304669937577328:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:pay_basis:nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:pay_basis:nk]" member="&quot;hourly&quot;" />
+            </groupfilter>
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]">
+            <groupfilter function="member" level="[none:Calculation_448753877728870950:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:pay_basis:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Square" />
+            <encodings>
+              <color column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]" />
+              <text column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]" />
+              <lod column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:pay_basis:nk]" />
+            </encodings>
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">overtime streak band:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_774317914387621495:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">promotion gap band:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_266178878928435131:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">pay_basis:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:pay_basis:nk]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">Voluntary turnover rate (monthly):	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.</run>
+              </formatted-text>
+            </customized-tooltip>
+            <style>
+              <style-rule element="mark">
+                <format attr="mark-labels-show" value="true" />
+              </style-rule>
+            </style>
+          </pane>
+        </panes>
+        <rows>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_774317914387621495:nk]</rows>
+        <cols>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_266178878928435131:nk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name="turnover_by_manager">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="11">Top managers by turnover</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+            <datasource name="Parameters" />
+          </datasources>
+          <datasource-dependencies datasource="Parameters">
+            <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+              <calculation class="tableau" formula="#2023-01-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+            <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+              <calculation class="tableau" formula="#2026-11-01#" />
+              <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+            </column>
+          </datasource-dependencies>
+          <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+            <column caption="date range (month)" datatype="boolean" name="[Calculation_448753877728870950]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="// helper: date range&#10;[month_start_date] &gt;= [Parameters].[date_from] AND [month_start_date] &lt;= [Parameters].[date_to]" />
+            </column>
+            <column caption="Voluntary turnover rate (monthly)" datatype="real" default-format="p0.00%" name="[Calculation_664304669937577328]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="// glossary: voluntary_turnover_rate&#10;SUM(IF [is_voluntary_exit] THEN 1 ELSE 0 END)&#10;/ ((SUM(IF [is_active_at_month_start] THEN 1 ELSE 0 END) + SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)) / 2)" />
+            </column>
+            <column caption="min_team_size" datatype="boolean" name="[Calculation_762547494174292925]" role="measure" type="nominal">
+              <calculation class="tableau" formula="// helper: min_team_size&#10;AVG({INCLUDE [month_start_date] : MAX({FIXED [manager_employee_id], [month_start_date] : SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)})}) &gt;= 10" />
+            </column>
+            <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_active_at_month_end]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_active_at_month_start]" role="dimension" type="nominal" />
+            <column datatype="boolean" name="[is_voluntary_exit]" role="dimension" type="nominal" />
+            <column datatype="integer" name="[manager_employee_id]" role="dimension" type="ordinal" />
+            <column datatype="date" name="[month_start_date]" role="dimension" type="ordinal" />
+            <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+            <column-instance column="[Calculation_448753877728870950]" derivation="None" name="[none:Calculation_448753877728870950:nk]" pivot="key" type="nominal" />
+            <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[manager_employee_id]" derivation="None" name="[none:manager_employee_id:ok]" pivot="key" type="ordinal" />
+            <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Calculation_664304669937577328]" derivation="User" name="[usr:Calculation_664304669937577328:qk]" pivot="key" type="quantitative" />
+            <column-instance column="[Calculation_762547494174292925]" derivation="User" name="[usr:Calculation_762547494174292925:nk]" pivot="key" type="nominal" />
+          </datasource-dependencies>
+          <computed-sort column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:manager_employee_id:ok]" direction="DESC" using="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]" />
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" filter-group="2">
+            <groupfilter function="level-members" level="[none:site_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" filter-group="3">
+            <groupfilter function="level-members" level="[none:department_id:nk]" user:ui-enumeration="all" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]">
+            <groupfilter function="member" level="[none:Calculation_448753877728870950:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <filter class="categorical" column="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_762547494174292925:nk]">
+            <groupfilter function="member" level="[usr:Calculation_762547494174292925:nk]" member="true" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate" />
+          </filter>
+          <slices>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:Calculation_448753877728870950:nk]</column>
+            <column>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_762547494174292925:nk]</column>
+          </slices>
+          <aggregation value="true" />
+        </view>
+        <style>
+          <style-rule element="quick-filter">
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" value="Site" />
+            <format attr="title" field="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" value="Department" />
+          </style-rule>
+        </style>
+        <panes>
+          <pane id="0" selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Bar" />
+            <customized-tooltip>
+              <formatted-text>
+                <run fontcolor="#787878">manager_employee_id:	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:manager_employee_id:ok]&gt;</run>
+                <run>Æ
+</run>
+                <run fontcolor="#787878">Voluntary turnover rate (monthly):	</run>
+                <run fontname="Tableau Bold">&lt;[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]&gt;</run>
+                <run>Æ
+</run>
+                <run>Æ
+</run>
+                <run>Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.</run>
+              </formatted-text>
+            </customized-tooltip>
+          </pane>
+        </panes>
+        <rows>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:manager_employee_id:ok]</rows>
+        <cols>[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]</cols>
+      </table>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name="Attendance and overtime anomalies">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="16">Where and when do hours, overtime and clock-in behaviour look abnormal?</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <style />
+      <size maxheight="800" maxwidth="1200" minheight="800" minwidth="1200" sizing-mode="fixed" />
+      <datasources>
+        <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+        <datasource name="Parameters" />
+      </datasources>
+      <datasource-dependencies datasource="Parameters">
+        <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+          <calculation class="tableau" formula="#2023-01-01#" />
+          <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+        </column>
+        <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+          <calculation class="tableau" formula="#2026-11-01#" />
+          <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+        </column>
+      </datasource-dependencies>
+      <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+        <column caption="Average weekly overtime per hourly worker" datatype="real" default-format="n#,##0.00;-#,##0.00" name="[Calculation_312386667786601739]" role="measure" type="quantitative">
+          <calculation class="tableau" formula="// glossary: avg_weekly_overtime_hours&#10;SUM(IF [pay_basis] = &quot;hourly&quot; THEN [overtime_hours] END)&#10;/ (SUM(IF [pay_basis] = &quot;hourly&quot; THEN [employed_days] END) / 7)" />
+        </column>
+        <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+        <column datatype="integer" name="[employed_days]" role="measure" type="quantitative" />
+        <column datatype="real" name="[overtime_hours]" role="measure" type="quantitative" />
+        <column datatype="string" name="[pay_basis]" role="dimension" type="nominal" />
+        <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+        <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+        <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+        <column-instance column="[Calculation_312386667786601739]" derivation="User" name="[usr:Calculation_312386667786601739:qk]" pivot="key" type="quantitative" />
+      </datasource-dependencies>
+      <zones>
+        <zone h="100000" id="1" type-v2="layout-basic" w="100000" x="0" y="0">
+          <zone h="4250" id="2" type-v2="title" w="80000" x="2000" y="1750" />
+          <zone h="3000" id="3" type-v2="text" w="80000" x="2000" y="6000">
+            <formatted-text>
+              <run fontcolor="#555555" fontsize="12">Overtime split after North's AI planner; South's fell after its own</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="5" mode="compact" param="[Parameters].[date_from]" type-v2="paramctrl" w="12500" x="2000" y="10500">
+            <formatted-text>
+              <run fontsize="9">From month</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="6" mode="compact" param="[Parameters].[date_to]" type-v2="paramctrl" w="12500" x="15833" y="10500">
+            <formatted-text>
+              <run fontsize="9">To month</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="7" mode="dropdown" name="overtime_tile" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" type-v2="filter" w="12500" x="29667" y="10500">
+            <formatted-text>
+              <run fontsize="9">Site</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="8" mode="dropdown" name="overtime_tile" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" type-v2="filter" w="15833" x="43500" y="10500">
+            <formatted-text>
+              <run fontsize="9">Department</run>
+            </formatted-text>
+          </zone>
+          <zone h="6000" id="9" name="missing_clock_outs_by_week_site" pane-specification-id="0" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" show-title="false" type-v2="color" w="37333" x="60667" y="10500" />
+          <zone h="10000" id="10" name="overtime_tile" w="18000" x="2000" y="17000" />
+          <zone h="33500" id="16" name="overtime_by_month_site" w="96000" x="2000" y="29000" />
+          <zone h="28000" id="17" name="overtime_heatmap" w="60000" x="2000" y="64500" />
+          <zone h="3500" id="18" name="overtime_heatmap" pane-specification-id="0" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_312386667786601739:qk]" show-title="false" type-v2="color" w="60000" x="2000" y="93500" />
+          <zone h="32500" id="19" name="missing_clock_outs_by_week_site" w="34667" x="63333" y="64500" />
+        </zone>
+      </zones>
+    </dashboard>
+    <dashboard name="Retention and turnover risk">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run fontname="Tableau Bold" fontsize="16">Who is leaving, from where, and what predicts it?</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <style />
+      <size maxheight="800" maxwidth="1200" minheight="800" minwidth="1200" sizing-mode="fixed" />
+      <datasources>
+        <datasource caption="Parcelo HR marts" name="sqlproxy.62bc7ecfa9263d44110c17a2dce7" />
+        <datasource name="Parameters" />
+      </datasources>
+      <datasource-dependencies datasource="Parameters">
+        <column caption="date_from" datatype="date" name="[date_from]" param-domain-type="range" role="measure" type="quantitative" value="#2023-01-01#">
+          <calculation class="tableau" formula="#2023-01-01#" />
+          <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+        </column>
+        <column caption="date_to" datatype="date" name="[date_to]" param-domain-type="range" role="measure" type="quantitative" value="#2026-11-01#">
+          <calculation class="tableau" formula="#2026-11-01#" />
+          <range granularity="1" max="#2026-11-01#" min="#2023-01-01#" period-type-v2="month" />
+        </column>
+      </datasource-dependencies>
+      <datasource-dependencies datasource="sqlproxy.62bc7ecfa9263d44110c17a2dce7">
+        <column caption="Voluntary turnover rate (monthly)" datatype="real" default-format="p0.00%" name="[Calculation_664304669937577328]" role="measure" type="quantitative">
+          <calculation class="tableau" formula="// glossary: voluntary_turnover_rate&#10;SUM(IF [is_voluntary_exit] THEN 1 ELSE 0 END)&#10;/ ((SUM(IF [is_active_at_month_start] THEN 1 ELSE 0 END) + SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)) / 2)" />
+        </column>
+        <column datatype="string" name="[department_id]" role="dimension" type="nominal" />
+        <column datatype="boolean" name="[is_active_at_month_end]" role="dimension" type="nominal" />
+        <column datatype="boolean" name="[is_active_at_month_start]" role="dimension" type="nominal" />
+        <column datatype="boolean" name="[is_voluntary_exit]" role="dimension" type="nominal" />
+        <column datatype="string" name="[site_id]" role="dimension" type="nominal" />
+        <column-instance column="[department_id]" derivation="None" name="[none:department_id:nk]" pivot="key" type="nominal" />
+        <column-instance column="[site_id]" derivation="None" name="[none:site_id:nk]" pivot="key" type="nominal" />
+        <column-instance column="[Calculation_664304669937577328]" derivation="User" name="[usr:Calculation_664304669937577328:qk]" pivot="key" type="quantitative" />
+      </datasource-dependencies>
+      <zones>
+        <zone h="100000" id="1" type-v2="layout-basic" w="100000" x="0" y="0">
+          <zone h="4250" id="2" type-v2="title" w="80000" x="2000" y="1750" />
+          <zone h="3000" id="3" type-v2="text" w="80000" x="2000" y="6000">
+            <formatted-text>
+              <run fontcolor="#555555" fontsize="12">South's early-2025 wave: one team, long overtime, no promotion</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="5" mode="compact" param="[Parameters].[date_from]" type-v2="paramctrl" w="12500" x="2000" y="10500">
+            <formatted-text>
+              <run fontsize="9">From month</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="6" mode="compact" param="[Parameters].[date_to]" type-v2="paramctrl" w="12500" x="15833" y="10500">
+            <formatted-text>
+              <run fontsize="9">To month</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="7" mode="dropdown" name="turnover_by_month_site" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" type-v2="filter" w="12500" x="29667" y="10500">
+            <formatted-text>
+              <run fontsize="9">Site</run>
+            </formatted-text>
+          </zone>
+          <zone custom-title="true" h="4500" id="8" mode="dropdown" name="turnover_by_month_site" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:department_id:nk]" type-v2="filter" w="15833" x="43500" y="10500">
+            <formatted-text>
+              <run fontsize="9">Department</run>
+            </formatted-text>
+          </zone>
+          <zone h="6000" id="9" name="turnover_by_month_site" pane-specification-id="0" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[none:site_id:nk]" show-title="false" type-v2="color" w="37333" x="60667" y="10500" />
+          <zone h="10000" id="10" name="headcount_tile" w="23000" x="2000" y="17000" />
+          <zone h="39500" id="14" name="turnover_by_month_site" w="63333" x="2000" y="29000" />
+          <zone h="26500" id="15" name="turnover_by_manager" w="63333" x="2000" y="70500" />
+          <zone h="63500" id="16" name="risk_matrix" w="31333" x="66667" y="29000" />
+          <zone h="3500" id="17" name="risk_matrix" pane-specification-id="0" param="[sqlproxy.62bc7ecfa9263d44110c17a2dce7].[usr:Calculation_664304669937577328:qk]" show-title="false" type-v2="color" w="31333" x="66667" y="93500" />
+        </zone>
+      </zones>
+    </dashboard>
+  </dashboards>
+</workbook>

@@ -1,0 +1,1 @@
+SELECT event_type AS event_type, AVG(pay_change_pct) AS value, COUNT(DISTINCT employee_id) AS group_size FROM mart_fct_lifecycle_event WHERE NOT pay_change_pct IS NULL AND event_type IN ('promotion', 'salary_adjustment', 'transfer') GROUP BY 1 ORDER BY 1

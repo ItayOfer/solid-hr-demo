@@ -4,6 +4,34 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## Unreleased
 
+## v0.5.0 dashboards (2026-12-05)
+
+- test: P4 acceptance tests, reference SQL and make gate-p4 (#98)
+- feat(tableau): workbook spec and click-by-click guide (P4-T2) (#104)
+- docs: P4 amended by ADR-015, dashboards built by script (#109)
+- feat(tableau): live checks, parity and screenshots (P4-T4) (#112)
+- feat(tableau): build the dashboards by script (P4-T3) (#114)
+- docs: close P4 at gate G8 (#116)
+
+`v0.5.0` follows `v0.4.0` and builds on it: P3 ran alongside P4 on the same `dev`, and its work is released in `v0.4.0` (Itay's order, 5 December).
+
+## v0.4.0 semantic layer and MCP (2026-12-05)
+
+- docs: record the v0.3.0 release branch and the squashed-release route (#73)
+- test: P3 acceptance tests, layer format and make gate-p3 (#84)
+- test(evals): P3 question set, answers and holdout hash (#87)
+- feat(semantic): guardrails, warehouse access and the CLI (#86)
+- feat(semantic): layer format, validator and SQL compiler (#89)
+- docs: P3's Tableau contract with P4's helper fields and date range (#91)
+- feat(semantic): introspection, draft and build (P3-T5) (#93)
+- feat(semantic): MCP server over stdio and terminal-only certify (#99)
+- chore(semantic): Itay's corrections and certification (P3-T8) (#103)
+- docs: README quickstart and semantic-mcp package README (P3-T7) (#106)
+- feat(semantic): Tableau input and the view-numbers check (P3-T9) (#119)
+- docs: close P3 at gates G6 and G7 (#122)
+
+P3 ran alongside P4 on the same `dev`, so this release's tree also carries P4's work merged so far (from #98), released as `v0.5.0` right after it.
+
 ## v0.3.0 data (2026-12-04)
 
 - test: P2 acceptance tests and make gate-p2 (#51)

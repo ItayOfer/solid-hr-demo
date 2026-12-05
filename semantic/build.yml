@@ -1,0 +1,37 @@
+# The builder's settings (P3-T5; semantic/README.md). Paths are relative to this file's folder.
+# `make semantic-inputs` reads the warehouse and dbt; `make semantic-build` drafts the layer.
+version: 1
+name: parcelo_hr
+description: >-
+  Parcelo's HR numbers: headcount, hires, leavers and turnover; managers, departments and pay
+  budgets; hours, overtime and clock-in behaviour; absence and leave; promotions, pay changes and
+  transfers. Every metric reads one mart in TEST_SANDBOX.ASSIGNMENT_ITAY.
+warehouse:
+  database: TEST_SANDBOX
+  schema: ASSIGNMENT_ITAY
+  queryable_prefix: mart_
+  calendar: {table: mart_dim_date, date: calendar_date, week_start: week_start_date}
+# Which tables become layer tables, and which of the marts hold facts or describe them.
+layers: {core: core_, mart: mart_}
+fact_prefix: mart_fct_
+dimension_prefix: mart_dim_
+privacy:
+  person_column: employee_id
+  min_group_size: 5
+# A category dimension lists its values when it has this many or fewer.
+max_category_values: 50
+inputs:
+  warehouse: inputs/warehouse.json
+  dbt: inputs/dbt.json
+  dbt_manifest: ../pipeline/target/manifest.json
+  # `make semantic-tableau` (P3-T9): the published workbook "Parcelo HR dashboards".
+  tableau: inputs/tableau.json
+glossary: ../spec/glossary.yml
+# The glossary's hand-made data: the review page runs each worked example on it.
+glossary_fixture: [../spec/fixtures/glossary]
+vocabularies: [hr]
+corrections: corrections.yml
+certifications: certifications.yml
+output:
+  layer: hr.semantic.yml
+  review: review.md

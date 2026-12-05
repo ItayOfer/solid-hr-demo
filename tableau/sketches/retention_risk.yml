@@ -3,15 +3,16 @@ title: Who is leaving, from where, and what predicts it?
 headline: "South's early-2025 wave: one team, long overtime, no promotion"
 palette: palette.yml
 filters: [date, site, department]
+# Itay, 5 December: titles name the metric, so they hold under any filter.
 kpi_tiles:
   - {id: headcount_tile, label: Headcount, metric: headcount}
-  - {id: turnover_tile, label: Voluntary turnover (monthly), metric: voluntary_turnover_rate}
+  - {id: turnover_tile, label: Voluntary turnover rate (monthly), metric: voluntary_turnover_rate}
   - {id: exits_tile, label: Leavers, metric: exits}
   - {id: hires_tile, label: Hires, metric: hires}
 main_chart:
   id: turnover_by_month_site
   kind: line
-  title: Voluntary turnover by site
+  title: Voluntary turnover rate (monthly), by site
   metrics: [voluntary_turnover_rate]
   dimensions: [month_start_date, site_id]
   event_markers: true
@@ -21,7 +22,7 @@ main_chart:
 supporting_charts:
   - id: risk_matrix
     kind: highlight_table
-    title: Overtime streak vs promotion gap
+    title: Voluntary turnover rate (monthly), by overtime streak and promotion gap
     metrics: [voluntary_turnover_rate]
     dimensions:
       - "overtime streak band (from current_overtime_streak_weeks)"
@@ -37,7 +38,7 @@ supporting_charts:
     chart_filters: {pay_basis: hourly}
   - id: turnover_by_manager
     kind: bar
-    title: Top managers by turnover
+    title: Voluntary turnover rate (monthly), by manager
     metrics: [voluntary_turnover_rate]
     dimensions: [manager_employee_id]
     # Only managers with at least 10 direct reports on average in the period, so a tiny team

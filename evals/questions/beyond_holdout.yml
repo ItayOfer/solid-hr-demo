@@ -1,0 +1,214 @@
+# Beyond the dashboards, holdout set (P3-T4; format: evals/README.md). The same kind of questions
+# as beyond_dev.yml, kept apart: committed with its hash (holdout.sha256) before any tuning and run
+# once at the end of P5. P5 requires at least 90%.
+version: 1
+group: beyond
+questions:
+  - id: beyond_holdout_01
+    area: R1
+    question: What was the monthly involuntary turnover rate for hourly workers over 2024?
+    glossary_metric: involuntary_turnover_rate
+    reference_sql: |
+      select sum(case when is_voluntary_exit = false then 1 else 0 end)
+           / ((sum(case when is_active_at_month_start then 1 else 0 end)
+             + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+      from mart_fct_employee_month
+      where pay_basis = 'hourly'
+        and month_start_date between date '2024-01-01' and date '2024-12-01'
+    answer: {value: 0.015827, tolerance: 0.0001}
+
+  - id: beyond_holdout_02
+    area: R1
+    question: In 2025, what was the monthly voluntary turnover rate among people in their first year, with less than 12 months' tenure?
+    glossary_metric: voluntary_turnover_rate
+    reference_sql: |
+      select sum(case when is_voluntary_exit then 1 else 0 end)
+           / ((sum(case when is_active_at_month_start then 1 else 0 end)
+             + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+      from mart_fct_employee_month
+      where tenure_months < 12
+        and month_start_date between date '2025-01-01' and date '2025-12-01'
+    answer: {value: 0.04, tolerance: 0.0001}
+
+  - id: beyond_holdout_03
+    area: R1
+    question: What was the most common reason people gave for resigning in 2025?
+    reference_sql: |
+      select exit_reason, count(*) as resignations
+      from mart_fct_employee_month
+      where is_voluntary_exit
+        and month_start_date between date '2025-01-01' and date '2025-12-01'
+      group by exit_reason
+      order by resignations desc
+      limit 1
+    answer: {value: better_pay, tolerance: 0}
+
+  - id: beyond_holdout_04
+    area: R1
+    question: In January and February 2025, what was the monthly voluntary turnover rate of South's hourly workers whose current overtime streak was under 6 weeks?
+    glossary_metric: voluntary_turnover_rate
+    reference_sql: |
+      select sum(case when is_voluntary_exit then 1 else 0 end)
+           / ((sum(case when is_active_at_month_start then 1 else 0 end)
+             + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and pay_basis = 'hourly'
+        and current_overtime_streak_weeks < 6
+        and month_start_date between date '2025-01-01' and date '2025-02-01'
+    answer: {value: 0.036969, tolerance: 0.0001}
+
+  - id: beyond_holdout_05
+    area: R2
+    question: Which manager's team lost the most people to resignation in the first quarter of 2025? Give the manager's employee number.
+    reference_sql: |
+      select manager_employee_id, sum(case when is_voluntary_exit then 1 else 0 end) as resignations
+      from mart_fct_employee_month
+      where month_start_date between date '2025-01-01' and date '2025-03-01'
+        and manager_employee_id is not null
+      group by manager_employee_id
+      order by resignations desc
+      limit 1
+    answer: {value: 4012, tolerance: 0}
+
+  - id: beyond_holdout_06
+    area: R2
+    question: What did the AI and Automation department cost in pay in 2025, in US dollars?
+    glossary_metric: pay_cost_usd
+    reference_sql: |
+      select sum(pay_cost_usd)
+      from mart_fct_department_month
+      where department_id = 'ai_automation'
+        and month_start_date between date '2025-01-01' and date '2025-12-01'
+    answer: {value: 1076294.89, tolerance: 0.01}
+
+  - id: beyond_holdout_07
+    area: R2
+    question: "What was the average span of control over South's people at the end of January 2025: how many direct reports per manager they report to?"
+    glossary_metric: avg_span_of_control
+    reference_sql: |
+      select count(*) / count(distinct manager_employee_id)
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and month_start_date = date '2025-01-01'
+        and is_active_at_month_end
+        and manager_employee_id is not null
+    answer: {value: 25.6667, tolerance: 0.001}
+
+  - id: beyond_holdout_08
+    area: R3
+    question: How many overtime hours did South work in total in 2024?
+    glossary_metric: overtime_hours
+    reference_sql: |
+      select sum(overtime_hours)
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and month_start_date between date '2024-01-01' and date '2024-12-01'
+    answer: {value: 77689.2, tolerance: 0.01}
+
+  - id: beyond_holdout_09
+    area: R3
+    question: Rank the three rostered sites by late-arrival rate in 2025, highest first.
+    glossary_metric: late_arrival_rate
+    reference_sql: |
+      select site_id,
+             sum(case when is_late_arrival then 1 else 0 end)
+               / sum(case when is_scheduled and punch_count > 0 then 1 else 0 end) as late_arrival_rate
+      from mart_fct_employee_day
+      where site_id in ('north', 'south', 'support')
+        and work_date between date '2025-01-01' and date '2025-12-31'
+      group by site_id
+      order by late_arrival_rate desc
+    answer:
+      rows:
+        - [support, 0.028968]
+        - [north, 0.027158]
+        - [south, 0.020459]
+      tolerance: 0.0001
+
+  - id: beyond_holdout_10
+    area: R3
+    question: At South in 2024, how much weekly overtime did hourly workers average at each job level?
+    glossary_metric: avg_weekly_overtime_hours
+    reference_sql: |
+      select job_level, sum(overtime_hours) / (sum(employed_days) / 7.0) as avg_weekly_overtime_hours
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and pay_basis = 'hourly'
+        and month_start_date between date '2024-01-01' and date '2024-12-01'
+      group by job_level
+      order by job_level
+    answer:
+      rows:
+        - [1, 5.0819]
+        - [2, 5.2153]
+        - [3, 3.1638]
+      tolerance: 0.01
+
+  - id: beyond_holdout_11
+    area: R4
+    question: At what yearly rate did people with at least a year's service take vacation in 2025?
+    glossary_metric: vacation_days_per_employee_year
+    reference_sql: |
+      select sum(vacation_leave_days) / (count(*) / 12.0)
+      from mart_fct_employee_month
+      where month_start_date between date '2025-01-01' and date '2025-12-01'
+        and tenure_months >= 12
+    answer: {value: 11.4524, tolerance: 0.01}
+
+  - id: beyond_holdout_12
+    area: R4
+    question: What was the weekly sick-leave absence rate at the customer support centre in 2024?
+    glossary_metric: illness_absence_rate_weekly
+    reference_sql: |
+      select avg(absent)
+      from (
+        select e.employee_id,
+               d.week_start_date,
+               max(case when e.leave_type_id = 'sick' then 1.0 else 0.0 end) as absent
+        from mart_fct_employee_day as e
+        join mart_dim_date as d on d.calendar_date = e.work_date
+        where (e.is_scheduled or e.is_on_leave)
+          and e.site_id = 'support'
+          and d.week_start_date between date '2024-01-01' and date '2024-12-31'
+        group by e.employee_id, d.week_start_date
+      ) as person_weeks
+    answer: {value: 0.01755, tolerance: 0.0001}
+
+  - id: beyond_holdout_13
+    area: R4
+    question: In 2025, how many sick days per month did hourly staff take on average, compared with salaried staff?
+    glossary_metric: sick_days_per_employee_month
+    reference_sql: |
+      select pay_basis, sum(sick_leave_days) / count(*) as sick_days_per_employee_month
+      from mart_fct_employee_month
+      where month_start_date between date '2025-01-01' and date '2025-12-01'
+      group by pay_basis
+      order by pay_basis
+    answer:
+      rows:
+        - [hourly, 0.2489]
+        - [salaried, 0.2002]
+      tolerance: 0.001
+
+  - id: beyond_holdout_14
+    area: R5
+    question: What share of people were promoted in 2024?
+    glossary_metric: promotion_rate
+    reference_sql: |
+      select sum(case when is_promoted_this_month then 1 else 0 end)
+           / (sum(case when is_active_at_month_end then 1 else 0 end)
+              / count(distinct month_start_date))
+      from mart_fct_employee_month
+      where month_start_date between date '2024-01-01' and date '2024-12-01'
+    answer: {value: 0.081267, tolerance: 0.0001}
+
+  - id: beyond_holdout_15
+    area: R5
+    question: What share of the 2025 pay reviews gave no raise at all?
+    reference_sql: |
+      select sum(case when pay_change_pct = 0 then 1 else 0 end) / count(*)
+      from mart_fct_lifecycle_event
+      where event_type = 'salary_adjustment'
+        and event_date between date '2025-01-01' and date '2025-12-31'
+    answer: {value: 0.062578, tolerance: 0.0001}

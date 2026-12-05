@@ -1,0 +1,353 @@
+# Dashboard parity (P3-T4; format: evals/README.md). The dashboards' own numbers, asked as the
+# head of HR would ask about them, with a period and a site or department picked on the filters.
+# Every KPI tile and main chart of both sketches in tableau/sketches/ is covered. P5 requires 100%.
+version: 1
+group: parity
+questions:
+  # Attendance and overtime anomalies: overtime_tile.
+  - id: parity_01
+    area: R3
+    question: On the attendance dashboard, what was weekly overtime per hourly worker at South in the November-December 2024 peak?
+    glossary_metric: avg_weekly_overtime_hours
+    source: {dashboard: attendance_anomalies, element: overtime_tile}
+    reference_sql: |
+      select sum(overtime_hours) / (sum(employed_days) / 7.0)
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and pay_basis = 'hourly'
+        and month_start_date between date '2024-11-01' and date '2024-12-01'
+    answer: {value: 9.4422, tolerance: 0.01}
+
+  - id: parity_02
+    area: R3
+    question: How many overtime hours a week did North's hourly workers average across the whole of 2025?
+    glossary_metric: avg_weekly_overtime_hours
+    source: {dashboard: attendance_anomalies, element: overtime_tile}
+    reference_sql: |
+      select sum(overtime_hours) / (sum(employed_days) / 7.0)
+      from mart_fct_employee_month
+      where site_id = 'north'
+        and pay_basis = 'hourly'
+        and month_start_date between date '2025-01-01' and date '2025-12-01'
+    answer: {value: 3.4299, tolerance: 0.01}
+
+  - id: parity_03
+    area: R3
+    question: With the department filter on South picking and packing, what does the weekly overtime tile show for December 2024?
+    glossary_metric: avg_weekly_overtime_hours
+    source: {dashboard: attendance_anomalies, element: overtime_tile}
+    reference_sql: |
+      select sum(overtime_hours) / (sum(employed_days) / 7.0)
+      from mart_fct_employee_month
+      where department_id = 'south_picking'
+        and pay_basis = 'hourly'
+        and month_start_date = date '2024-12-01'
+    answer: {value: 10.048, tolerance: 0.01}
+
+  # Attendance and overtime anomalies: overtime_by_month_site (main chart).
+  - id: parity_04
+    area: R3
+    question: Show weekly overtime per hourly worker for North and South, month by month, from April to August 2025.
+    glossary_metric: avg_weekly_overtime_hours
+    source: {dashboard: attendance_anomalies, element: overtime_by_month_site}
+    reference_sql: |
+      select month_start_date,
+             site_id,
+             sum(overtime_hours) / (sum(employed_days) / 7.0) as avg_weekly_overtime_hours
+      from mart_fct_employee_month
+      where site_id in ('north', 'south')
+        and pay_basis = 'hourly'
+        and month_start_date between date '2025-04-01' and date '2025-08-01'
+      group by month_start_date, site_id
+      order by month_start_date, site_id
+    answer:
+      rows:
+        - ['2025-04-01', north, 2.8339]
+        - ['2025-04-01', south, 5.0626]
+        - ['2025-05-01', north, 3.0939]
+        - ['2025-05-01', south, 4.1834]
+        - ['2025-06-01', north, 3.4301]
+        - ['2025-06-01', south, 3.4989]
+        - ['2025-07-01', north, 2.9972]
+        - ['2025-07-01', south, 3.7371]
+        - ['2025-08-01', north, 3.8416]
+        - ['2025-08-01', south, 3.5938]
+      tolerance: 0.01
+
+  - id: parity_05
+    area: R3
+    question: In which month of 2024 was South's weekly overtime per hourly worker highest?
+    glossary_metric: avg_weekly_overtime_hours
+    source: {dashboard: attendance_anomalies, element: overtime_by_month_site}
+    reference_sql: |
+      select month_start_date,
+             sum(overtime_hours) / (sum(employed_days) / 7.0) as avg_weekly_overtime_hours
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and pay_basis = 'hourly'
+        and month_start_date between date '2024-01-01' and date '2024-12-01'
+      group by month_start_date
+      order by avg_weekly_overtime_hours desc
+      limit 1
+    answer: {value: '2024-12-01', tolerance: 0}
+
+  # Attendance and overtime anomalies: late_tile.
+  - id: parity_06
+    area: R3
+    question: What was the late-arrival rate at North in March 2025?
+    glossary_metric: late_arrival_rate
+    source: {dashboard: attendance_anomalies, element: late_tile}
+    reference_sql: |
+      select sum(case when is_late_arrival then 1 else 0 end)
+           / sum(case when is_scheduled and punch_count > 0 then 1 else 0 end)
+      from mart_fct_employee_day
+      where site_id = 'north'
+        and work_date between date '2025-03-01' and date '2025-03-31'
+    answer: {value: 0.032536, tolerance: 0.0001}
+
+  - id: parity_07
+    area: R3
+    question: What was the late-arrival rate across all sites in 2024?
+    glossary_metric: late_arrival_rate
+    source: {dashboard: attendance_anomalies, element: late_tile}
+    reference_sql: |
+      select sum(case when is_late_arrival then 1 else 0 end)
+           / sum(case when is_scheduled and punch_count > 0 then 1 else 0 end)
+      from mart_fct_employee_day
+      where work_date between date '2024-01-01' and date '2024-12-31'
+    answer: {value: 0.020863, tolerance: 0.0001}
+
+  # Attendance and overtime anomalies: missing_tile.
+  - id: parity_08
+    area: R3
+    question: What was South's missing clock-out rate in April 2025, after the time clocks were replaced?
+    glossary_metric: missing_clock_out_rate
+    source: {dashboard: attendance_anomalies, element: missing_tile}
+    reference_sql: |
+      select sum(case when is_missing_clock_out then 1 else 0 end)
+           / sum(case when punch_count > 0 then 1 else 0 end)
+      from mart_fct_employee_day
+      where site_id = 'south'
+        and work_date between date '2025-04-01' and date '2025-04-30'
+    answer: {value: 0.03559, tolerance: 0.0001}
+
+  - id: parity_09
+    area: R3
+    question: What was the missing clock-out rate at the customer support centre in 2024?
+    glossary_metric: missing_clock_out_rate
+    source: {dashboard: attendance_anomalies, element: missing_tile}
+    reference_sql: |
+      select sum(case when is_missing_clock_out then 1 else 0 end)
+           / sum(case when punch_count > 0 then 1 else 0 end)
+      from mart_fct_employee_day
+      where site_id = 'support'
+        and work_date between date '2024-01-01' and date '2024-12-31'
+    answer: {value: 0.008832, tolerance: 0.0001}
+
+  # Attendance and overtime anomalies: budget_tile.
+  - id: parity_10
+    area: R2
+    question: How much of their pay budget did South's departments use in the fourth quarter of 2024?
+    glossary_metric: budget_used_rate
+    source: {dashboard: attendance_anomalies, element: budget_tile}
+    reference_sql: |
+      select sum(pay_cost_usd) / sum(budget_usd)
+      from mart_fct_department_month
+      where site_id = 'south'
+        and month_start_date between date '2024-10-01' and date '2024-12-01'
+        and budget_usd is not null
+    answer: {value: 1.038934, tolerance: 0.0001}
+
+  - id: parity_11
+    area: R2
+    question: What share of its 2025 pay budget did the AI and Automation department use?
+    glossary_metric: budget_used_rate
+    source: {dashboard: attendance_anomalies, element: budget_tile}
+    reference_sql: |
+      select sum(pay_cost_usd) / sum(budget_usd)
+      from mart_fct_department_month
+      where department_id = 'ai_automation'
+        and month_start_date between date '2025-01-01' and date '2025-12-01'
+        and budget_usd is not null
+    answer: {value: 1.018319, tolerance: 0.0001}
+
+  # Attendance and overtime anomalies: absence_tile (weeks by their Monday, from mart_dim_date).
+  - id: parity_12
+    area: R4
+    question: What was South's weekly absence rate in January 2025?
+    glossary_metric: absence_rate_weekly
+    source: {dashboard: attendance_anomalies, element: absence_tile}
+    reference_sql: |
+      select avg(absent)
+      from (
+        select e.employee_id,
+               d.week_start_date,
+               max(case when e.leave_type_id in ('sick', 'unpaid') then 1.0 else 0.0 end) as absent
+        from mart_fct_employee_day as e
+        join mart_dim_date as d on d.calendar_date = e.work_date
+        where (e.is_scheduled or e.is_on_leave)
+          and e.site_id = 'south'
+          and d.week_start_date between date '2025-01-01' and date '2025-01-31'
+        group by e.employee_id, d.week_start_date
+      ) as person_weeks
+    answer: {value: 0.034241, tolerance: 0.0001}
+
+  - id: parity_13
+    area: R4
+    question: What was the weekly absence rate across the rostered sites over all of 2024?
+    glossary_metric: absence_rate_weekly
+    source: {dashboard: attendance_anomalies, element: absence_tile}
+    reference_sql: |
+      select avg(absent)
+      from (
+        select e.employee_id,
+               d.week_start_date,
+               max(case when e.leave_type_id in ('sick', 'unpaid') then 1.0 else 0.0 end) as absent
+        from mart_fct_employee_day as e
+        join mart_dim_date as d on d.calendar_date = e.work_date
+        where (e.is_scheduled or e.is_on_leave)
+          and e.site_id <> 'head_office'
+          and d.week_start_date between date '2024-01-01' and date '2024-12-31'
+        group by e.employee_id, d.week_start_date
+      ) as person_weeks
+    answer: {value: 0.031234, tolerance: 0.0001}
+
+  # Retention and turnover risk: headcount_tile.
+  - id: parity_14
+    area: R1
+    question: What is Parcelo's headcount at the end of November 2026, the latest month on the dashboard?
+    glossary_metric: headcount
+    source: {dashboard: retention_risk, element: headcount_tile}
+    reference_sql: |
+      select count(*)
+      from mart_fct_employee_month
+      where month_start_date = date '2026-11-01'
+        and is_active_at_month_end
+    answer: {value: 899, tolerance: 0}
+
+  - id: parity_15
+    area: R1
+    question: With the department filter on Customer support, what does the headcount tile show for the first quarter of 2025?
+    glossary_metric: headcount
+    source: {dashboard: retention_risk, element: headcount_tile}
+    reference_sql: |
+      select count(*)
+      from mart_fct_employee_month
+      where department_id = 'customer_support'
+        and month_start_date = date '2025-03-01'
+        and is_active_at_month_end
+    answer: {value: 102, tolerance: 0}
+
+  # Retention and turnover risk: turnover_tile.
+  - id: parity_16
+    area: R1
+    question: What was South's voluntary turnover rate in January 2025?
+    glossary_metric: voluntary_turnover_rate
+    source: {dashboard: retention_risk, element: turnover_tile}
+    reference_sql: |
+      select sum(case when is_voluntary_exit then 1 else 0 end)
+           / ((sum(case when is_active_at_month_start then 1 else 0 end)
+             + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and month_start_date = date '2025-01-01'
+    answer: {value: 0.086262, tolerance: 0.0001}
+
+  - id: parity_17
+    area: R1
+    question: What was the company's monthly voluntary turnover rate over the whole of 2024?
+    glossary_metric: voluntary_turnover_rate
+    source: {dashboard: retention_risk, element: turnover_tile}
+    reference_sql: |
+      select sum(case when is_voluntary_exit then 1 else 0 end)
+           / ((sum(case when is_active_at_month_start then 1 else 0 end)
+             + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0)
+      from mart_fct_employee_month
+      where month_start_date between date '2024-01-01' and date '2024-12-01'
+    answer: {value: 0.024669, tolerance: 0.0001}
+
+  # Retention and turnover risk: exits_tile.
+  - id: parity_18
+    area: R1
+    question: How many people left South in the first quarter of 2025, resignations and dismissals together?
+    glossary_metric: exits
+    source: {dashboard: retention_risk, element: exits_tile}
+    reference_sql: |
+      select sum(case when is_exited_this_month then 1 else 0 end)
+      from mart_fct_employee_month
+      where site_id = 'south'
+        and month_start_date between date '2025-01-01' and date '2025-03-01'
+    answer: {value: 73, tolerance: 0}
+
+  # Retention and turnover risk: hires_tile.
+  - id: parity_19
+    area: R1
+    question: How many people did Parcelo hire in 2023?
+    glossary_metric: hires
+    source: {dashboard: retention_risk, element: hires_tile}
+    reference_sql: |
+      select sum(case when is_hired_this_month then 1 else 0 end)
+      from mart_fct_employee_month
+      where month_start_date between date '2023-01-01' and date '2023-12-01'
+    answer: {value: 438, tolerance: 0}
+
+  - id: parity_20
+    area: R1
+    question: How many people did the customer support centre hire during 2025, the year of its hiring freeze?
+    glossary_metric: hires
+    source: {dashboard: retention_risk, element: hires_tile}
+    reference_sql: |
+      select sum(case when is_hired_this_month then 1 else 0 end)
+      from mart_fct_employee_month
+      where site_id = 'support'
+        and month_start_date between date '2025-01-01' and date '2025-12-01'
+    answer: {value: 0, tolerance: 0}
+
+  # Retention and turnover risk: turnover_by_month_site (main chart).
+  - id: parity_21
+    area: R1
+    question: Show the voluntary turnover rate by site for each month of the first quarter of 2025.
+    glossary_metric: voluntary_turnover_rate
+    source: {dashboard: retention_risk, element: turnover_by_month_site}
+    reference_sql: |
+      select month_start_date,
+             site_id,
+             sum(case when is_voluntary_exit then 1 else 0 end)
+               / ((sum(case when is_active_at_month_start then 1 else 0 end)
+                 + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0) as voluntary_turnover_rate
+      from mart_fct_employee_month
+      where month_start_date between date '2025-01-01' and date '2025-03-01'
+      group by month_start_date, site_id
+      order by month_start_date, site_id
+    answer:
+      rows:
+        - ['2025-01-01', head_office, 0.013746]
+        - ['2025-01-01', north, 0.033742]
+        - ['2025-01-01', south, 0.086262]
+        - ['2025-01-01', support, 0.026906]
+        - ['2025-02-01', head_office, 0.034843]
+        - ['2025-02-01', north, 0.018349]
+        - ['2025-02-01', south, 0.065041]
+        - ['2025-02-01', support, 0.0]
+        - ['2025-03-01', head_office, 0.028269]
+        - ['2025-03-01', north, 0.033742]
+        - ['2025-03-01', south, 0.028939]
+        - ['2025-03-01', support, 0.038278]
+      tolerance: 0.0001
+
+  - id: parity_22
+    area: R1
+    question: Which site had the highest voluntary turnover rate in February 2025?
+    glossary_metric: voluntary_turnover_rate
+    source: {dashboard: retention_risk, element: turnover_by_month_site}
+    reference_sql: |
+      select site_id,
+             sum(case when is_voluntary_exit then 1 else 0 end)
+               / ((sum(case when is_active_at_month_start then 1 else 0 end)
+                 + sum(case when is_active_at_month_end then 1 else 0 end)) / 2.0) as voluntary_turnover_rate
+      from mart_fct_employee_month
+      where month_start_date = date '2025-02-01'
+      group by site_id
+      order by voluntary_turnover_rate desc
+      limit 1
+    answer: {value: south, tolerance: 0}

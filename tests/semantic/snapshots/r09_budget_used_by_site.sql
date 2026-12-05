@@ -1,0 +1,1 @@
+SELECT site_id AS site, SUM(pay_cost_usd) / NULLIF(SUM(budget_usd), 0) AS value, SUM(pay_cost_usd) AS numerator, SUM(budget_usd) AS denominator FROM mart_fct_department_month WHERE NOT budget_usd IS NULL AND month_start_date = CAST('2025-01-01' AS DATE) GROUP BY 1 ORDER BY 1
