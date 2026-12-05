@@ -8,7 +8,7 @@ Help pages this part follows (help.tableau.com): "Create a Dashboard", "Size and
 
 **A. Show a control.** Click a worksheet on the dashboard to select it. Open its **More Options** drop-down (the small arrow on the right of the frame around it). Point to **Parameters** and click the parameter, or point to **Filters** and click the field. Tableau adds the card, usually on the right side; drag it by its top edge into the controls row.
 
-**B. A card's title.** Open the card's drop-down (top right of the card) and click **Edit Title**. Replace the text and click **OK**. Each control card is about 52 pixels high, with its title above the box and the box wide enough for the full value.
+**B. A card's title.** Open the card's drop-down (top right of the card) and click **Edit Title**. Replace the text and click **OK**. Set the title's size to **9**. Each control card is about 52 pixels high, with its title above the box and the box wide enough for the full value.
 
 **E. Fit and frame.** For each worksheet on the dashboard, open its drop-down, **Fit**, **Entire View** (`turnover_by_manager`: **Fit Width**, so its bars scroll). Give every item no border and an inner margin of 4 pixels (**Layout** tab).
 
@@ -35,15 +35,15 @@ Before the first action: if the **Dashboard** menu has no **Actions** in the bro
 ### Size, title and headline
 
 1. Click the **New Dashboard** icon in the tab bar at the bottom. Rename its tab (double-click it) to `Attendance and overtime anomalies`.
-2. In the **Dashboard** pane on the left, under **Size**, choose **Fixed size**, then **Custom**: **Width** `1400`, **Height** `820` (a 13-inch laptop shows it without scrolling). Leave a margin of 28 pixels around everything (the dashboard's outer padding, **Layout** tab).
-3. Tick **Show dashboard title** at the bottom of the left pane (or use the **Dashboard** menu, then **Show Title**). Double-click the title and replace `<Sheet Name>` with:
+2. In the **Dashboard** pane on the left, under **Size**, choose **Fixed size**, then **Custom**: **Width** `1400`, **Height** `820` (a 13-inch laptop shows it without scrolling). Leave an outer margin (the dashboard's padding, **Layout** tab) of 16 pixels at the top and 28 on the left, right and bottom.
+3. Tick **Show dashboard title** at the bottom of the left pane (or use the **Dashboard** menu, then **Show Title**). Double-click the title and replace `<Sheet Name>` with the text below, in **Bold**, size **16**:
    `Where and when do hours, overtime and clock-in behaviour look abnormal?`
 
 ### Layout, top to bottom (as in `tableau/layout/attendance_anomalies.svg`; exact pixels in `tableau/layout.yml`)
 
 Keep **Tiled** layout. From **Objects** in the left pane, and **Sheets** above it:
 
-1. **Header row.** Drag a **Horizontal** object under the title. Into it, drag a **Text** object and type the headline:
+1. **Header row.** Drag a **Horizontal** object under the title. Into it, drag a **Text** object and type the headline, in grey `#555555`, size **12**:
    `Overtime split after North's AI planner; South's fell after its own`
    Then drag the sheet `data_as_of` into the same row, on the right, without its title (about 200 pixels).
 2. **Controls row** (about 52 pixels high). Drag a **Horizontal** object under the header row. It holds the four controls (4.2, "Controls").
@@ -51,6 +51,7 @@ Keep **Tiled** layout. From **Objects** in the left pane, and **Sheets** above i
 4. **Main chart row** (about 250 pixels high). Drag a **Horizontal** object under the tiles row. Into it drag `overtime_by_month_site` (left, about 800 pixels, 60% of the width) and `absence_sparkline`, the weekly absence chart (right, about 530 pixels, 40%).
 5. **Bottom row** (about 270 pixels high). Drag a **Horizontal** object under the main chart. Into it drag `overtime_heatmap` (left, about 860 pixels wide) and `missing_clock_outs_by_week_site` (right).
 6. Legends: keep the `site_id` colour legend of `missing_clock_outs_by_week_site` (its three sites) and move it into the controls row, on the right, without a title, in two rows if it needs them. Put the heatmap's colour legend under the heatmap, titled `Hours`.
+7. Move E on every worksheet on the dashboard.
 
 Drag the edges between items to resize them. To set an exact size, select the item and use the **Layout** tab of the left pane.
 
@@ -94,13 +95,13 @@ Save.
 ### Size, title and headline
 
 1. **New Dashboard**; rename its tab to `Retention and turnover risk`.
-2. **Size:** **Fixed size**, **Custom**, **Width** `1400`, **Height** `820`, with the 28-pixel margin.
-3. **Show dashboard title**, and set it to:
+2. **Size:** **Fixed size**, **Custom**, **Width** `1400`, **Height** `820`, with the same margin (16 pixels at the top, 28 elsewhere).
+3. **Show dashboard title**, and set it to the text below, in **Bold**, size **16**:
    `Who is leaving, from where, and what predicts it?`
 
 ### Layout, top to bottom (as in `tableau/layout/retention_risk.svg`; exact pixels in `tableau/layout.yml`)
 
-1. **Header row.** A **Horizontal** object with a **Text** object holding the headline:
+1. **Header row.** A **Horizontal** object with a **Text** object holding the headline, in grey `#555555`, size **12**:
    `South's early-2025 wave: one team, long overtime, no promotion`
    and the sheet `data_as_of` on the right, narrow, without its title.
 2. **Controls row** (about 52 pixels high). A **Horizontal** object for the four controls.
@@ -109,6 +110,7 @@ Save.
    - on the left (about 880 pixels wide), a **Vertical** object with `turnover_by_month_site` on top (about 300 pixels high) and `turnover_by_manager` below it;
    - on the right, `risk_matrix`, the full height of the row.
 5. Legends: keep the `site_id` colour legend in the controls row, on the right, without a title, in two rows (all four sites show). Put the risk matrix's colour legend under the matrix, titled `Turnover`.
+6. Move E on every worksheet on the dashboard.
 
 ### Controls
 

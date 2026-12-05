@@ -1673,7 +1673,7 @@ def run(
     """One `make tableau-build` action. `tableau` opens a signed-in server (a context manager
     giving (server, settings)); `snowflake` reads the connection's four fields; `post` sends the
     validate-only request (`requests.post` unless a test gives a fake); `replace` lets
-    `publish-source` overwrite a data source that already has an extract."""
+    `publish-source` overwrite a data source that already exists."""
     from tab import settings
 
     spec = yaml.safe_load(WORKBOOK.read_text())
@@ -1714,7 +1714,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--replace-source",
         action="store_true",
-        help="with --publish-source: overwrite the data source even if it has an extract "
+        help="with --publish-source: overwrite the data source if it already exists "
         "(wipes the embedded credential; Itay must embed it again, N9)",
     )
     args = parser.parse_args(argv)

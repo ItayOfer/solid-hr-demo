@@ -2,8 +2,8 @@
 # Drawn from the G4 wireframes in tableau/sketches/. Positions and sizes are whole pixels from the
 # dashboard's top left. `make tableau-preview` draws tableau/layout/<sketch>.svg from this file.
 #
-# Both dashboards are 1400 x 820 (a 13-inch laptop shows them without scrolling), with a 28 px
-# margin and 16 px gutters between zones. Rows, top to bottom:
+# Both dashboards are 1400 x 820 (a 13-inch laptop shows them without scrolling), with a margin of
+# 16 px at the top and 28 px elsewhere, and 16 px gutters between zones. Rows, top to bottom:
 #   title and headline, with "data as of" top right     y 16 to 74
 #   controls (title above box), the site colour legend   y 88 to 140
 #   KPI tiles                                           y 156 to 240
@@ -63,9 +63,7 @@ dashboards:
 # titles, the neutral colour of single-series charts and view fit. Nothing here renames a field:
 # field names and captions stay as decision 2 says.
 look:
-  controls:
-    date_from: From month
-    date_to: To month
+  controls:  # the two filter cards; the month controls take their titles from workbook.yml's parameters
     mart_dim_department.site_id: Site
     mart_dim_department.department_id: Department
   month_format: "*mmm yyyy"   # month_start_date and the two month parameters, shown as "Jan 2023"

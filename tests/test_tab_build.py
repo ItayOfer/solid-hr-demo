@@ -327,7 +327,14 @@ def test_only_the_guard_changes_the_site():
         func = node.func
         on_server = isinstance(func, ast.Attribute) and _rooted_at_server(func.value)
         is_post = isinstance(func, ast.Name) and func.id == "post"
-        if (on_server and func.attr not in READS) or is_post:
+        # a direct HTTP call (requests.post, .put, .delete…) changes the site as surely as TSC does
+        is_http = (
+            isinstance(func, ast.Attribute)
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "requests"
+            and func.attr not in {"get", "head", "Session"}
+        )
+        if (on_server and func.attr not in READS) or is_post or is_http:
             changing.append(node.lineno)
             if id(node) not in inside:
                 outside.append((ast.unparse(func), node.lineno))
