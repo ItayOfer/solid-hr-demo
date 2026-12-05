@@ -1309,6 +1309,7 @@ dependencies = [
 dev = [
     { name = "dbt-core" },
     { name = "dbt-snowflake" },
+    { name = "defusedxml" },
     { name = "duckdb" },
     { name = "matplotlib" },
     { name = "pytest" },
@@ -1329,6 +1330,7 @@ requires-dist = [
 dev = [
     { name = "dbt-core", specifier = "==1.12.8" },
     { name = "dbt-snowflake", specifier = "==1.12.6" },
+    { name = "defusedxml", specifier = ">=0.7" },
     { name = "duckdb", specifier = ">=1.1" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "pytest", specifier = ">=8" },

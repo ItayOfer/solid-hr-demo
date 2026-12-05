@@ -1,12 +1,13 @@
 """P4-T4: `tab.xmlmodel` and `tab.check.parse` on the real shapes Tableau writes.
 
 The fixtures in `tests/fixtures/tab/` are a trimmed copy of the published data source and workbook
-(8 of the 16 worksheets, the actions on them, no extract data), with the Tableau site and server and
+(8 of the 17 worksheets, the actions on them, no extract data), with the Tableau site and server and
 the Snowflake server, user, role and warehouse replaced by placeholders. No Tableau, no Snowflake.
 """
 
 from __future__ import annotations
 
+import copy
 import io
 import re
 import zipfile
@@ -358,3 +359,155 @@ def test_parse_builds_the_model_the_checks_read() -> None:
     ):
         assert results[name], name
     assert not results["worksheets"]  # the fixture holds half of the worksheets
+
+
+# ------------------------------------------------------- review fixes: data source, filters, reads
+
+
+def book_with(change: Any) -> dict[str, Any]:
+    """The fixture workbook parsed after `change(root)` edited a copy of its XML."""
+    fields = xmlmodel.parse_source(xmlmodel.read_xml(SOURCE))["fields"]
+    root = copy.deepcopy(xmlmodel.read_xml(BOOK))
+    change(root)
+    return xmlmodel.parse_workbook(root, fields)
+
+
+def sheet_filters(root: Any, name: str) -> Any:
+    view = next(s for s in root.iter("worksheet") if s.get("name") == name).find("table/view")
+    return view.findall("filter")
+
+
+def model_of(book: dict[str, Any]) -> dict[str, Any]:
+    return {"workbook": book}
+
+
+def filters_check(book: dict[str, Any]) -> tuple[bool, str]:
+    """Check 11 on the fixture's worksheets and dashboards (the spec cut down to what it holds)."""
+    names = {s["name"] for s in book["worksheets"]}
+    workbook = SPEC["workbook"]
+    spec = {
+        "workbook": {
+            "worksheets": [w for w in workbook["worksheets"] if w["name"] in names],
+            "dashboards": workbook["dashboards"],
+        }
+    }
+    return check._check_filters(model_of(book), spec, {}, {})
+
+
+def test_data_source_check_fails_for_a_copy_that_connects_to_snowflake(
+    book: dict[str, Any],
+) -> None:
+    spec = {"data_source": {"name": "Parcelo HR marts"}}
+    assert check._check_data_source(model_of(book), spec, {}, {})[0]
+
+    def embed(root: Any) -> None:
+        for item in root.find("datasources/datasource[@caption='Parcelo HR marts']"):
+            if item.tag == "connection":
+                item.set("class", "snowflake")
+
+    embedded = book_with(embed)
+    assert embedded["data_sources"] == ["Parcelo HR marts (embedded snowflake)"]
+    ok, detail = check._check_data_source(model_of(embedded), spec, {}, {})
+    assert not ok
+    assert "embedded snowflake" in detail
+
+
+def test_a_date_range_helper_left_on_all_values_does_not_count(book: dict[str, Any]) -> None:
+    def open_it(root: Any) -> None:
+        for item in sheet_filters(root, "overtime_tile"):
+            if "Calculation_448753877728870950" in item.get("column", ""):
+                for child in list(item):
+                    item.remove(child)
+                ElementTree.SubElement(item, "groupfilter", {"function": "level-members"})
+
+    assert sheet(book, "overtime_tile")["filters"] == ["date range (month)"]
+    assert sheet(book_with(open_it), "overtime_tile")["filters"] == ["date range (month) = (all)"]
+
+
+def test_filters_check_passes_on_the_fixture(book: dict[str, Any]) -> None:
+    assert filters_check(book) == (True, "filters and controls are as specified")
+
+
+def test_filters_check_fails_when_site_is_saved_to_a_value(book: dict[str, Any]) -> None:
+    def save_site(root: Any) -> None:
+        for item in sheet_filters(root, "overtime_by_month_site"):
+            if item.get("column", "").endswith(".[none:site_id:nk]"):
+                for child in list(item):
+                    item.remove(child)
+                ElementTree.SubElement(
+                    item,
+                    "groupfilter",
+                    {"function": "member", "level": "[none:site_id:nk]", "member": '"north"'},
+                )
+
+    saved = book_with(save_site)
+    assert sheet(saved, "overtime_by_month_site")["chart_filters"][SITE] == ["north"]
+    ok, detail = filters_check(saved)
+    assert not ok
+    assert "overtime_by_month_site chart filters" in detail
+
+
+def test_filters_check_fails_for_an_extra_control(book: dict[str, Any]) -> None:
+    def add_control(root: Any) -> None:
+        zones = next(
+            b for b in root.iter("dashboard") if b.get("name") == "Retention and turnover risk"
+        ).find("zones/zone")
+        ElementTree.SubElement(
+            zones,
+            "zone",
+            {
+                "id": "99",
+                "name": "headcount_tile",
+                "type-v2": "filter",
+                "param": "[sqlproxy.1].[none:pay_basis:nk]",
+            },
+        )
+
+    extra = book_with(add_control)
+    assert board(extra, "Retention and turnover risk")["controls"][-1] == (
+        "mart_fct_employee_month.pay_basis (not on every worksheet)"
+    )
+    ok, detail = filters_check(extra)
+    assert not ok
+    assert "Retention and turnover risk controls" in detail
+    assert "extra" in detail
+
+
+def test_an_empty_dimension_cell_is_none_not_an_empty_string() -> None:
+    from tab import parity
+
+    item = {"columns": ["site_id", "value"], "unit": "percent"}
+    rows = parity.read_view("site_id,Rate\n,0.5\nnorth,0.25\n", item, "Rate")
+    assert rows == [{"site_id": None, "value": 0.5}, {"site_id": "north", "value": 0.25}]
+
+
+def test_settings_keep_only_the_four_keys_in_memory(tmp_path: Path) -> None:
+    from tab import settings
+
+    env = tmp_path / ".env"
+    env.write_text(
+        "ANTHROPIC_API_KEY=other-secret\nTABLEAU_PAT_NAME=a\nTABLEAU_SERVER_URL=b\nSOMETHING=c\n"
+    )
+    assert settings._values(env) == {"TABLEAU_PAT_NAME": "a", "TABLEAU_SERVER_URL": "b"}
+
+
+def test_parity_prints_its_own_messages_and_the_type_of_a_library_error(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tab import parity
+
+    url = "https://private.example/api/secret"
+    assert parity._why(parity.ViewError("the view has no header")) == "the view has no header"
+    for error in (ValueError(url), LookupError(url), KeyError(url)):
+        assert parity._why(error) == type(error).__name__
+
+    for error in (ValueError(url), LookupError(url), KeyError(url)):
+
+        def broken(error: Exception = error) -> None:
+            raise error
+
+        monkeypatch.setattr(parity.settings, "connect", broken)
+        assert parity.main([]) == 1
+        printed = capsys.readouterr().out
+        assert url not in printed
+        assert f"cannot run: {type(error).__name__}" in printed

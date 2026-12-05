@@ -340,8 +340,8 @@ def parse(
     `records` are the REST facts: `workbooks` and `data_sources` (names in the project),
     `source` (name, kind, has_extract, refreshed_at of the published data source), `book` (name),
     `views` (names) and `built_at` (the marts' latest build, UTC ISO). The XML is the downloaded
-    data source and workbook, without their extract. A part that does not exist yet (no workbook
-    before part 2 of the guide) parses as empty, so that its checks fail with a clear detail.
+    data source and workbook, without their extract. A part that is missing from the site (no
+    workbook, or no data source) parses as empty, so that its checks fail with a clear detail.
     """
     source = xmlmodel.parse_source(source_xml) if source_xml is not None else {}
     fields = source.get("fields", {})

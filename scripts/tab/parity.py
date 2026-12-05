@@ -42,6 +42,14 @@ _DATE_FORMS = (
 Rows = list[dict[str, Any]]
 
 
+class ViewError(ValueError):
+    """A problem with a view's data. Its message is this module's own, so it may be printed."""
+
+
+class NotInProject(LookupError):
+    """The workbook is not in the project. Its message is this module's own."""
+
+
 def normalise(name: str) -> str:
     """A column name as the matching rules see it: lower case, no date-part prefix, no brackets."""
     text = (name or "").lstrip("﻿").lower()
@@ -61,7 +69,7 @@ def parse_date(text: str) -> dt.date:
             return dt.datetime.strptime(cleaned, form).date()
         except ValueError:
             continue
-    raise ValueError(f"not a date: {text!r}")
+    raise ViewError(f"not a date: {text!r}")
 
 
 def _number(text: str) -> float | None:
@@ -94,7 +102,7 @@ def read_view(view_csv: str, check: dict[str, Any], value_name: str) -> Rows:
     reader = csv.reader(io.StringIO(view_csv.lstrip("﻿")))
     table = [row for row in reader if row]
     if not table:
-        raise ValueError("the view has no header")
+        raise ViewError("the view has no header")
     header = [normalise(cell) for cell in table[0]]
     wanted = {
         column: (normalise(value_name) if column == "value" else column)
@@ -103,7 +111,7 @@ def read_view(view_csv: str, check: dict[str, Any], value_name: str) -> Rows:
     position: dict[str, int] = {}
     for column, target in wanted.items():
         if target not in header:
-            raise ValueError(f"no column matches {column!r}")
+            raise ViewError(f"no column matches {column!r}")
         position[column] = header.index(target)
     unit = check["unit"]
     rows: Rows = []
@@ -112,7 +120,7 @@ def read_view(view_csv: str, check: dict[str, Any], value_name: str) -> Rows:
         for column in check["columns"]:
             cell = cells[position[column]] if position[column] < len(cells) else ""
             if column != "value":
-                row[column] = _dimension(column, cell)
+                row[column] = _dimension(column, cell) if cell.strip() else None
             elif unit == "date":
                 row[column] = parse_date(cell) if cell.strip() else None
             else:
@@ -259,7 +267,7 @@ def _views(server: Any) -> dict[str, Any]:
         if book.name == WORKBOOK and book.project_name == PROJECT:
             server.workbooks.populate_views(book)
             return {view.name: view for view in book.views}
-    raise LookupError("the workbook is not in the project")
+    raise NotInProject("the workbook is not in the project")
 
 
 def _read_view_csv(server: Any, view: Any, state: dict[str, Any], defaults: bool) -> str:
@@ -296,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
                 cursor.execute("alter session set WEEK_START = 1")
                 for item in checks["checks"]:
                     passed += _run_check(server, views, cursor, checks, names, item)
-    except (settings.MissingSetting, settings.SignInFailed, LookupError) as exc:
+    except (settings.MissingSetting, settings.SignInFailed, NotInProject) as exc:
         print(f"cannot run: {type(exc).__name__} {exc}")
         print(f"views: {passed} ok of {total}")
         return 1
@@ -341,9 +349,9 @@ def _run_check(
 
 
 def _why(exc: Exception) -> str:
-    """Why a read failed, without anything the server wrote: our own ValueError text, or the type
-    and the REST status code."""
-    if isinstance(exc, ValueError):
+    """Why a read failed, without anything a library wrote (it can carry a URL): this module's own
+    message, or the type and the REST status code."""
+    if isinstance(exc, ViewError):
         return str(exc)
     code = getattr(exc, "code", None)
     return f"{type(exc).__name__} {code}" if code else type(exc).__name__

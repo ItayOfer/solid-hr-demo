@@ -247,13 +247,17 @@ def _worksheet(sheet: Element, names: Names, calc: set[str]) -> dict[str, Any]:
         caption = names.caption(column)
         values = _filter_values(element)
         if caption in calc:
-            label = caption if values in ([], ["true"]) else f"{caption} = {','.join(values)}"
+            # a helper counts as set only when it is on True; left on all values it does not
+            label = caption if values == ["true"] else f"{caption} = {','.join(values) or '(all)'}"
             filters.append(label)
             if element.get("context") == "true":
                 context.append(label)
             continue
         qualified = names.qualified(column)
-        if qualified.split(".")[-1] in ROOT_FIELDS and qualified.startswith("mart_dim_department"):
+        is_root = qualified.split(".")[-1] in ROOT_FIELDS and qualified.startswith(
+            "mart_dim_department"
+        )
+        if is_root and not values:  # left on all values: the dashboard's control reaches it
             globals_.add(qualified)
             continue
         chart[qualified] = values or ["(all)"]
@@ -300,9 +304,10 @@ def _dashboard(board: Element, names: Names, sheets: dict[str, dict[str, Any]]) 
             label = names.caption(param)
         elif kind == "filter":
             label = names.qualified(param)
-            # a dashboard filter reaches every worksheet or it is not the specified control
+            # every filter control is reported; one that does not reach every worksheet, on all
+            # values, is not the specified control and is named as such
             if any(label not in sheets.get(s, {}).get("_global", set()) for s in on_board):
-                continue
+                label += " (not on every worksheet)"
         else:
             continue
         if label not in controls:
@@ -351,7 +356,7 @@ def _action(
             names.qualified(f"[{m}]") for m in re.findall(r"\]\.\[([^\]]+)\]~s\d*=", expression)
         ]
         fields = fields or [
-            names.qualified(f"[{m}]") for m in re.findall(r"=<\[([^\]~]+)~", expression)
+            names.qualified(f"[{m}]") for m in re.findall(r"=<\[([^\]]+)\]~", expression)
         ]
     if params.get("special-fields") and not fields:
         fields = [f"({params['special-fields']} fields)"]
@@ -362,6 +367,18 @@ def _action(
         "kind": kind,
         "fields": fields,
     }
+
+
+def _data_source_label(item: Element) -> str:
+    """A workbook data source's caption when it is the published one (class `sqlproxy`), else the
+    caption with its kind: a copy that connects on its own is not the published data source."""
+    caption = item.get("caption") or item.get("name") or ""
+    connection = item.find("connection")
+    kind = (connection.get("class") if connection is not None else None) or "unknown"
+    if kind == "sqlproxy":
+        return caption
+    inner = sorted({c.get("class") or "" for c in item.iter("connection")} - {"federated", ""})
+    return f"{caption} (embedded {inner[0] if inner else kind})"
 
 
 def parse_workbook(root: Element, columns: dict[str, tuple[str, str]]) -> dict[str, Any]:
@@ -409,9 +426,7 @@ def parse_workbook(root: Element, columns: dict[str, tuple[str, str]]) -> dict[s
         sheet.pop("_global")
     return {
         "data_sources": [
-            d.get("caption") or d.get("name") or ""
-            for d in book_sources
-            if d.find("connection") is not None
+            _data_source_label(d) for d in book_sources if d.find("connection") is not None
         ],
         "parameters": parameters,
         "calculated_fields": calculated,
