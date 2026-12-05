@@ -11,7 +11,7 @@ The Tableau layer of Parcelo's demo: one published extract on the marts, and exa
 | `../scripts/tab/reference.py` | Renders the reference SQL for a state, and prints a check's rows | P4-T1 |
 | `parity/export/` (not committed) | Each view's data in the default state, read back from the dashboards through the REST API, for a local look when a check fails | `make tableau-parity` (P4-T4) |
 | `screenshots/` | Both dashboards, rendered through the REST API | `make tableau-screenshots` (P4-T4) |
-| `layout.yml` | Every zone's position and size on both dashboards (ADR-015) | P4-T3 |
+| `layout.yml` | Every zone's position and size on both dashboards, and the views' look beyond their zones (`look:`: control titles, formats, subtitles, axis titles, the neutral colour) (ADR-015) | P4-T3 |
 | `layout/` | A preview of each dashboard, rendered from `layout.yml` by `make tableau-preview` | P4-T3 |
 | `xsd/` | Tableau's official workbook schema for the site's release, and a stub for one namespace it imports | the lead (ADR-015) |
 

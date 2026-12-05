@@ -30,7 +30,7 @@ What we found on 4 December:
 
 Option 2, with a hand fallback:
 
-- **What the generator is.** `scripts/tab/build.py` writes the data source (`.tds`) and the workbook (`.twb`) from `tableau/workbook.yml` and `tableau/layout.yml`. It validates the workbook against Tableau's official XSD for 2026.3, the site's release, and the generated workbook declares version 26.3. The lead vendored the XSD under `tableau/xsd/2026_3/`, with its licence, and validation never fetches anything over the network. It publishes both into the project "Parcelo HR" through the REST API with Itay's token, creates the extract, and renders screenshots.
+- **What the generator is.** `scripts/tab/build.py` writes the data source (`.tds`) and the workbook (`.twb`) from `tableau/workbook.yml` and `tableau/layout.yml`. It validates the workbook against Tableau's official XSD for 2026.3, the site's release, and both generated files declare format version 18.1, as every real Tableau file does (Tableau Cloud 2026.3.4 refuses a file that declares 26.3; see the Result). The lead vendored the XSD under `tableau/xsd/2026_3/`, with its licence, and validation never fetches anything over the network. It publishes both into the project "Parcelo HR" through the REST API with Itay's token, creates the extract, and renders screenshots.
 - **Look first, then build.** A layout agent (tableau-guide, Sonnet) turns the G4 wireframes into `tableau/layout.yml`, every zone's position and size, and renders a preview of each dashboard. Itay approves the preview before the build agent (tableau-guide, Opus) writes the generator.
 - **What scripts may change in Tableau:**
   - create or overwrite exactly two items: the data source "Parcelo HR marts" and the workbook "Parcelo HR dashboards" (their names read from `workbook.yml`);
@@ -77,4 +77,38 @@ Generate the data source's calculations into the published data source, and keep
 
 ## Result
 
-_Filled in T3's PR: what was generated, what (if anything) was finished by hand, and why._
+**Everything was generated; nothing was finished by hand.** `scripts/tab/build.py` generated the data source "Parcelo HR marts" and the workbook "Parcelo HR dashboards" from `tableau/workbook.yml` and `tableau/layout.yml`, and published them into "Parcelo HR". Itay embedded his Snowflake token himself (N9); no script or agent entered a credential.
+
+- **Evidence.**
+  - Offline: the 5 acceptance tests and the build's own unit tests, including the guard and never-shown.
+  - Live: `make tableau-check` gives 14 of 14, and `make tableau-parity` gives 51 of 51, on the published workbook.
+  - Screenshots compared with the previews Itay approved.
+- **Format version.** Tableau Cloud 2026.3.4 refuses a file that declares version 26.3 ("Version mismatch"). Both files declare format version 18.1, like every real Tableau file on the site, and the workbook is validated against the official 2026.3 XSD.
+  - Tableau's validate-only Validate Workbook is information only: for 26.3 its schema doesn't compile, and for 18.1 it uses an older schema.
+- **Data-source causes.** Three causes cost four rounds of Itay's credential step, because every republish of the data source wipes the embedded credential. Each is fixed and now has a test:
+  1. the TIME columns were declared as measures, so Tableau couldn't load the data source;
+  2. the metadata ordinals repeated across tables;
+  3. the connection listed its tables in the spec's order, not in the order Tableau walks the relationship tree (depth first from the root, children alphabetically). The extract then put three tables' columns under the wrong logical tables. Tableau's own sample data sources list them in that walk order.
+- **Safety stop.** `--publish-source` now refuses to replace a data source that already exists, with or without an extract, unless `--replace-source` is given, and says the credential would be wiped. (The first version stopped only when an extract existed, which left the window between Itay's credential step and the extract open; the review closed it.)
+- **The look,** with the workbook republished only:
+  - site legends with every site, from a wider legend zone in `layout.yml` (lead-approved);
+  - staggered event-marker labels, keeping the full titles;
+  - plain axis titles, with no raw field labels.
+
+  Tableau ignored a custom date format on the axes, so the axis ticks keep Tableau's default ("Nov 1, 22"). That is a known, cosmetic limit.
+- **Fine-tuning after Itay's first look at the site** (5 December), again with the workbook republished only:
+  - **Canvas.** 1400 × 820 with real margins. Tableau had stretched the outer zone over the layout's margins, so everything came out about 4% wider than `layout.yml` said and touched the right edge. The root zone now carries the margins as its padding.
+  - **Controls.** Each control's title sits above its value, and the months read "Jan 2023".
+  - **Charts.**
+    - Weekly absence is a full chart beside the weekly overtime chart (Itay's choice over removing it: the in-tile sparkline was too small to read), so all five tiles are plain numbers. Its data, worksheet and parity check are unchanged; the sketch records the change.
+    - The risk matrix's rates are centred in their cells.
+    - **Titles name the metric** (Itay, 5 December): each chart title is the glossary metric's name, plus "by <dimension>" when the chart splits by it, so it holds under any filter ("Weekly overtime, North vs South" became "Average weekly overtime per hourly worker, by site"). Tile labels use the same names (the overtime tile drops "Average" to fit), axis ticks drop pointless decimals, and single-series marks are a neutral grey rather than a site's colour.
+    - Axis and legend titles are plain and short.
+    - The department heatmap has month headers.
+    - A line under the risk matrix and the managers chart says what their rows and columns are.
+  - **Event markers.** Short labels ("North planner"), with each event's full title in its tooltip. Tableau ignored horizontal alignment on reference-line labels.
+  - **Where the settings live.** A `look:` section in `layout.yml`, since T2's test fixes `workbook.yml`'s keys.
+  - **Left as they are:**
+    - The managers chart scrolls: over the whole history it lists 80 managers, all of them, as the sketch says. The story's click narrows it to a few.
+    - Departments keep their ids (`north_picking`), the names the agent uses.
+    - Continuous date axes keep "Jan 1, 23".

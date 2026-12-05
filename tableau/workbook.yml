@@ -252,7 +252,7 @@ workbook:
     - name: late_tile
       dashboards: [attendance_anomalies]
       sketch: late_tile
-      title: Late arrivals
+      title: Late-arrival rate
       field: Late-arrival rate
       dimensions: []
       colour: null
@@ -265,7 +265,7 @@ workbook:
     - name: missing_tile
       dashboards: [attendance_anomalies]
       sketch: missing_tile
-      title: Missing clock-outs
+      title: Missing clock-out rate
       field: Missing clock-out rate
       dimensions: []
       colour: null
@@ -278,7 +278,7 @@ workbook:
     - name: budget_tile
       dashboards: [attendance_anomalies]
       sketch: budget_tile
-      title: Department budget used
+      title: Budget used
       field: Budget used
       dimensions: []
       colour: null
@@ -291,7 +291,7 @@ workbook:
     - name: absence_tile
       dashboards: [attendance_anomalies]
       sketch: absence_tile
-      title: Weekly absence
+      title: Absence rate (weekly)
       field: Absence rate (weekly)
       dimensions: []
       colour: null
@@ -304,7 +304,7 @@ workbook:
     - name: absence_sparkline
       dashboards: [attendance_anomalies]
       sketch: absence_tile
-      title: Weekly absence, by week
+      title: Absence rate (weekly)
       field: Absence rate (weekly)
       dimensions: [mart_dim_date.week_start_date]
       colour: null
@@ -317,7 +317,7 @@ workbook:
     - name: overtime_by_month_site
       dashboards: [attendance_anomalies]
       sketch: overtime_by_month_site
-      title: Weekly overtime, North vs South
+      title: Average weekly overtime per hourly worker, by site
       field: Average weekly overtime per hourly worker
       dimensions: [mart_fct_employee_month.month_start_date, mart_dim_department.site_id]
       colour: mart_dim_department.site_id
@@ -327,13 +327,13 @@ workbook:
         mart_fct_employee_month.site_id: [north, south]
       tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
       event_markers:
-        - {event: north_planner_live, date: 2024-07-01, label: AI shift planner at North}
-        - {event: south_planner_live, date: 2025-06-02, label: AI shift planner at South}
+        - {event: north_planner_live, date: 2024-07-01, label: North planner}
+        - {event: south_planner_live, date: 2025-06-02, label: South planner}
 
     - name: overtime_heatmap
       dashboards: [attendance_anomalies]
       sketch: overtime_heatmap
-      title: Overtime by department
+      title: Average weekly overtime per hourly worker, by department and month
       field: Average weekly overtime per hourly worker
       dimensions: [mart_dim_department.site_id, mart_dim_department.department_id, mart_fct_employee_month.month_start_date]
       colour: null
@@ -347,7 +347,7 @@ workbook:
     - name: missing_clock_outs_by_week_site
       dashboards: [attendance_anomalies]
       sketch: missing_clock_outs_by_week_site
-      title: Missing clock-outs by week
+      title: Missing clock-out rate, by site
       field: Missing clock-out rate
       dimensions: [mart_dim_date.week_start_date, mart_dim_department.site_id]
       colour: mart_dim_department.site_id
@@ -357,7 +357,7 @@ workbook:
         mart_fct_employee_day.site_id: [north, south, support]
       tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
       event_markers:
-        - {event: south_clocks_replaced, date: 2025-03-10, label: South time clocks replaced}
+        - {event: south_clocks_replaced, date: 2025-03-10, label: South clocks replaced}
 
     # Retention and turnover risk
     - name: headcount_tile
@@ -376,7 +376,7 @@ workbook:
     - name: turnover_tile
       dashboards: [retention_risk]
       sketch: turnover_tile
-      title: Voluntary turnover (monthly)
+      title: Voluntary turnover rate (monthly)
       field: Voluntary turnover rate (monthly)
       dimensions: []
       colour: null
@@ -415,7 +415,7 @@ workbook:
     - name: turnover_by_month_site
       dashboards: [retention_risk]
       sketch: turnover_by_month_site
-      title: Voluntary turnover by site
+      title: Voluntary turnover rate (monthly), by site
       field: Voluntary turnover rate (monthly)
       dimensions: [mart_fct_employee_month.month_start_date, mart_dim_department.site_id]
       colour: mart_dim_department.site_id
@@ -424,14 +424,14 @@ workbook:
       chart_filters: {}
       tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.
       event_markers:
-        - {event: north_planner_live, date: 2024-07-01, label: AI shift planner at North}
-        - {event: support_hiring_freeze, date: 2025-01-06, label: Support hiring freeze}
-        - {event: south_planner_live, date: 2025-06-02, label: AI shift planner at South}
+        - {event: north_planner_live, date: 2024-07-01, label: North planner}
+        - {event: support_hiring_freeze, date: 2025-01-06, label: Support freeze}
+        - {event: south_planner_live, date: 2025-06-02, label: South planner}
 
     - name: risk_matrix
       dashboards: [retention_risk]
       sketch: risk_matrix
-      title: Overtime streak vs promotion gap
+      title: Voluntary turnover rate (monthly), by overtime streak and promotion gap
       field: Voluntary turnover rate (monthly)
       dimensions: [overtime streak band, promotion gap band, mart_fct_employee_month.pay_basis]
       colour: null
@@ -445,7 +445,7 @@ workbook:
     - name: turnover_by_manager
       dashboards: [retention_risk]
       sketch: turnover_by_manager
-      title: Top managers by turnover
+      title: Voluntary turnover rate (monthly), by manager
       field: Voluntary turnover rate (monthly)
       dimensions: [mart_fct_employee_month.manager_employee_id]
       colour: null

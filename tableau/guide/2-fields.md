@@ -34,7 +34,7 @@ Follow "Create Parameters". Do this twice, once per row of the table.
 
 The dates mean 1 January 2023 and 1 November 2026, the first and last months of data. The table writes them month/day/year, but Tableau reads typed dates in your browser's locale, which may read `11/1/2026` as 11 January. So pick each date from the calendar if the box offers one. If you type it, check the date the box shows afterwards: it must be 1 January 2023 or 1 November 2026. The same applies to every date you enter in this guide.
 
-The "Create Parameters" page says the parameter's display format can be set only in Tableau Desktop, so the controls will show full dates such as 1/1/2023. That is expected. The titles "From month" and "To month" are set on the dashboards (part 4).
+The "Create Parameters" page says the parameter's display format can be set only in Tableau Desktop. The generated workbook sets it to `mmm yyyy`, so its controls read "Jan 2023"; built by hand in the browser, the controls show full dates such as 1/1/2023 instead, and that is expected. The titles "From month" and "To month" are set on the dashboards (part 4).
 
 ## 2.3 The calculated fields
 
