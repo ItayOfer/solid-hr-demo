@@ -129,7 +129,7 @@ It was built with Claude Code, in phases, by a small team of AI agents with a pe
 | P2 Data | Generator, load, dbt models and invariant tests | [Gate G5](docs/phases/P2-gate.md), [QA evidence](docs/phases/P2-qa/README.md) |
 | P3 Semantic layer and agent | The builder, the certified layer, the MCP server and its guardrails | [Gates G6 and G7](docs/phases/P3-gate.md) |
 | P4 Dashboards | The extract and both dashboards, built by script | [Gate G8](docs/phases/P4-gate.md) |
-| P5 Evals | One scored run of 63 questions | [Eval report](evals/reports/2026-12-05.md) |
+| P5 Evals | One scored run of 63 questions | [Gates G9 and G10](docs/phases/P5-gate.md), [eval report](evals/reports/2026-12-05.md) |
 | P6 Delivery | The summary document and this README | [Summary](deliverables/summary.md) |
 
 Each phase's spec, with its handoff note at the end, is in [`docs/phases/`](docs/phases/README.md). The reasons behind each choice are in [`docs/decisions/`](docs/decisions/), and the dated record is in [`docs/journal.md`](docs/journal.md).

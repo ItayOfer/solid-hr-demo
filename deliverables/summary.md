@@ -82,7 +82,7 @@ There is one published data source, "Parcelo HR marts". It is a Snowflake connec
 
 ## D3 Agent guide
 
-The agent is your own Claude, connected to a small MCP server that runs on your machine. The server holds 31 certified HR metrics ([P3 gate report](../docs/phases/P3-gate.md)). Claude asks it for a metric. The server compiles the metric to SQL, checks the SQL, runs it on the marts with your own Snowflake sign-in, and returns the number with the SQL that produced it.
+The agent is your own Claude, connected to a small MCP server that runs on your machine. The server holds 31 certified HR metrics ([P3 gate report](../docs/phases/P3-gate.md)). Claude asks it for a metric. The server compiles the metric to SQL, checks the SQL, runs it on the marts with your own Snowflake sign-in, and returns the number with the SQL that produced it. When no metric answers a question, Claude can send one guarded, read-only SELECT instead; the server labels it ad hoc and returns its SQL too.
 
 **How to connect,** in four steps (the exact commands are in the [README quickstart](../README.md#quickstart-ask-the-agent-yourself)):
 
@@ -98,7 +98,7 @@ The agent is your own Claude, connected to a small MCP server that runs on your 
 - Personal and contact columns: names, birth dates, gender, emails, phone numbers and home addresses.
 - One person's pay. Groups of fewer than 5 people in person-level pay are hidden.
 
-**How well it does.** The agent ran once on Claude Sonnet 5.5 against 63 questions ([eval report](../evals/reports/2026-12-05.md), [ADR-016](../docs/decisions/ADR-016-p5-one-scored-run.md)). The 51 questions about numbers have recorded answers, written from the story, the glossary and the dashboard sketches without seeing the semantic layer; the 12 behaviour questions have an expected behaviour.
+**How well it does.** The agent ran once on Claude Sonnet 5.5 against 63 questions ([eval report](../evals/reports/2026-12-05.md), [ADR-016](../docs/decisions/ADR-016-p5-one-scored-run.md)). The 51 questions about numbers have recorded answers, written from the story, the glossary, the marts' columns and the dashboard sketches without seeing the semantic layer; the 12 behaviour questions have an expected behaviour.
 
 - **Dashboard parity:** 22 of 22.
 - **Beyond the dashboards:** 13 of 14 on the dev set and 12 of 15 on the holdout. The holdout's 80% is below its 90% reference bar.
@@ -123,7 +123,7 @@ In every question scored by its numbers, each figure equals the output of the SQ
 ## Evidence
 
 - [Traceability](../docs/traceability.md): every requirement of the assignment, and the check that proves it.
-- Gate reports: [P0 setup](../docs/phases/P0-gate.md), [P1 design](../docs/phases/P1-gate.md), [P2 data](../docs/phases/P2-gate.md), [P3 semantic layer and agent](../docs/phases/P3-gate.md), [P4 dashboards](../docs/phases/P4-gate.md).
+- Gate reports: [P0 setup](../docs/phases/P0-gate.md), [P1 design](../docs/phases/P1-gate.md), [P2 data](../docs/phases/P2-gate.md), [P3 semantic layer and agent](../docs/phases/P3-gate.md), [P4 dashboards](../docs/phases/P4-gate.md), [P5 evals](../docs/phases/P5-gate.md).
 - Decisions: [one schema with layer prefixes (ADR-007)](../docs/decisions/ADR-007-one-schema-layer-prefixes.md), [the semantic layer (ADR-013)](../docs/decisions/ADR-013-semantic-layer.md), [evals (ADR-009)](../docs/decisions/ADR-009-evals.md), [one scored run (ADR-016)](../docs/decisions/ADR-016-p5-one-scored-run.md), [the Tableau data model (ADR-014)](../docs/decisions/ADR-014-tableau-data-model.md), [Tableau built by script (ADR-015)](../docs/decisions/ADR-015-tableau-built-by-script.md).
 - [The eval questions](../evals/questions/) and [how they are scored](../evals/README.md).
 - [Full ERD](../docs/erd.md), [data spec](../spec/schema.yml), [architecture](../docs/architecture.md).
