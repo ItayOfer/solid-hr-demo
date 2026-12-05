@@ -4,12 +4,12 @@ This repository was built in phases by one lead session and a small team of AI a
 
 ## The lifecycle
 
-![The lifecycle: the road of seven phases with their gates and releases, the eight steps of every phase, and the loop of every task](process.png)
+![The lifecycle: the road of seven phases with their gates and releases, the nine steps of every phase, and the loop of every task](process.png)
 
 Read the picture from the top:
 
 - **The road:** seven phases, each ending at a gate and a tagged release; P3 and P4 ran side by side. G12, sharing the repository, is left to the owner. The gates are defined in [gates.md](gates.md).
-- **Every phase:** the same eight steps, from the spec to the release.
+- **Every phase:** the same nine steps, from the spec to the release.
 - **Every task:** one loop, from an issue to a merge. Each issue names the requirement it serves ([traceability](traceability.md)), and each pull request carries its line in the [journal](journal.md).
 
 The colours say who does each step. **A person decides at five points:** the go on each spec, the hand checks at each gate, the OK on every pull request, certifying the semantic layer (only a person runs `make certify`), and an end-to-end review before anything is shared.

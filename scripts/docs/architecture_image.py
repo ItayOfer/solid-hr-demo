@@ -1,12 +1,11 @@
-"""Draw docs/architecture.png: the system design, end to end (P6-T5, #150).
+"""Draw docs/architecture.png: the system design (P6-T5, #150).
 
-Two lanes. BUILD is what the data team sets up once: the data platform (spec, generator,
-Snowflake's four layers, the Tableau extract and dashboards) and the semantic layer, which the
-data owner certifies before anyone asks. ASK is what happens at every question: the person asks
-their MCP client, the server on their machine answers from the certified layer only, and the
-answer comes back with its SQL. The layout is fixed in this file and everything is drawn in a
-fixed order, so two runs write identical bytes. It names no account and no site, only the
-database and schema the assignment gives. Run it with `make architecture-image`.
+A container diagram in the C4 style: two actors (the data team, an HR user), four boundaries
+(the repository, Snowflake, Tableau Cloud, the user's machine), each component with its name and
+technology only, and every arrow labelled with a word or two. Grey arrows are built once by the
+data team; pink arrows are one question at run time. The layout is fixed in this file and
+everything is drawn in a fixed order, so two runs write identical bytes. Run it with
+`make architecture-image`.
 """
 
 from __future__ import annotations
@@ -21,197 +20,141 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-W, H = 16.0, 10.6
-INK, MUTED, LINE, ASK = "#1f2933", "#52606d", "#7b8794", "#b83265"
-PLATFORM = {  # fill, edge
+W, H = 16.0, 9.0
+INK, MUTED, BUILD, ASK = "#1f2933", "#616e7c", "#7b8794", "#b83265"
+STYLE = {  # fill, edge
     "repo": ("#eef2f6", "#52606d"),
     "snowflake": ("#e3f2fd", "#1e6fb8"),
     "tableau": ("#fff3e0", "#c56a12"),
     "semantic": ("#f3e5f5", "#7b3fa0"),
-    "ask": ("#fce4ec", "#b83265"),
+    "machine": ("#fce4ec", "#b83265"),
 }
-MONO = "DejaVu Sans Mono"
 
 
-def rounded(ax, x, y, w, h, fill, edge, lw=1.3, ls="-", z=3, r=0.1) -> None:
+def boundary(ax, x, y, w, h, kind, name) -> None:
+    fill, edge = STYLE[kind]
     ax.add_patch(
         FancyBboxPatch(
             (x, y),
             w,
             h,
-            boxstyle=f"round,pad=0.02,rounding_size={r}",
+            boxstyle="round,pad=0.02,rounding_size=0.15",
             fc=fill,
             ec=edge,
-            lw=lw,
-            ls=ls,
-            zorder=z,
+            lw=1.2,
+            ls=(0, (5, 3)),
+            zorder=1,
         )
     )
+    ax.text(x + 0.15, y + h - 0.15, name, fontsize=11, weight="bold", color=edge, va="top")
 
 
-def card(ax, x, y, w, h, kind, title, lines=(), size=9.5) -> None:
-    """A component: a title in bold and a few short lines under it."""
-    fill, edge = PLATFORM[kind]
-    rounded(ax, x, y, w, h, fill, edge)
-    ax.text(
-        x + 0.14, y + h - 0.14, title, fontsize=size, weight="bold", color=INK, va="top", zorder=5
-    )
-    for i, text in enumerate(lines):
-        ax.text(
-            x + 0.14, y + h - 0.48 - i * 0.27, text, fontsize=8.5, color=INK, va="top", zorder=5
+def component(ax, x, y, w, h, kind, name, tech) -> tuple[float, float, float, float]:
+    _, edge = STYLE[kind]
+    ax.add_patch(
+        FancyBboxPatch(
+            (x, y),
+            w,
+            h,
+            boxstyle="round,pad=0.02,rounding_size=0.1",
+            fc="white",
+            ec=edge,
+            lw=1.6,
+            zorder=3,
         )
-
-
-def layer(ax, x, y, w, h, name, text, second="") -> None:
-    """One Snowflake layer: its prefix in monospace, then what it holds."""
-    fill, edge = PLATFORM["snowflake"]
-    rounded(ax, x, y, w, h, "white", edge, lw=1.2, z=4, r=0.06)
-    mid = y + h / 2 + (0.12 if second else 0)
+    )
     ax.text(
-        x + 0.12,
-        mid,
+        x + w / 2,
+        y + h / 2 + 0.13,
         name,
-        fontsize=9,
-        family=MONO,
+        fontsize=11,
         weight="bold",
         color=INK,
+        ha="center",
         va="center",
-        zorder=5,
+        zorder=4,
     )
-    ax.text(x + 0.82, mid, text, fontsize=8.5, color=INK, va="center", zorder=5)
-    if second:
-        ax.text(x + 0.82, mid - 0.27, second, fontsize=8.5, color=INK, va="center", zorder=5)
-
-
-def container(ax, x, y, w, h, kind, label, sub="", bottom=False, right=False) -> None:
-    """A platform boundary: a dashed outline with its name at the top left (bottom, or right)."""
-    fill, edge = PLATFORM[kind]
-    rounded(ax, x, y, w, h, fill, edge, lw=1.1, ls=(0, (4, 3)), z=2, r=0.15)
-    if right:
-        ax.text(
-            x + w - 0.14,
-            y + h - 0.12,
-            label,
-            fontsize=9.5,
-            weight="bold",
-            color=edge,
-            ha="right",
-            va="top",
-            zorder=5,
-        )
-        return
-    if bottom:
-        ax.text(
-            x + 0.14,
-            y + 0.12,
-            label,
-            fontsize=9.5,
-            weight="bold",
-            color=edge,
-            va="bottom",
-            zorder=5,
-        )
-        return
     ax.text(
-        x + 0.14, y + h - 0.12, label, fontsize=9.5, weight="bold", color=edge, va="top", zorder=5
+        x + w / 2,
+        y + h / 2 - 0.2,
+        f"[{tech}]",
+        fontsize=8.5,
+        color=MUTED,
+        ha="center",
+        va="center",
+        zorder=4,
     )
-    if sub:
-        ax.text(x + 0.14, y + h - 0.4, sub, fontsize=8, color=MUTED, va="top", zorder=5)
+    return x, y, w, h
 
 
-def arrow(ax, a, b, color=LINE, ls="-", style="-|>", lw=1.4) -> None:
+def actor(ax, cx, cy, name) -> None:
+    """A person: a head and shoulders, the role under it."""
+    ax.add_patch(Circle((cx, cy + 0.32), 0.2, fc="white", ec=INK, lw=1.6, zorder=3))
+    ax.add_patch(
+        FancyBboxPatch(
+            (cx - 0.34, cy - 0.3),
+            0.68,
+            0.38,
+            boxstyle="round,pad=0.02,rounding_size=0.18",
+            fc="white",
+            ec=INK,
+            lw=1.6,
+            zorder=3,
+        )
+    )
+    ax.text(cx, cy - 0.55, name, fontsize=11, weight="bold", color=INK, ha="center", va="center")
+
+
+def arrow(ax, a, b, text="", color=BUILD, at=0.5, dx=0.0, dy=0.18, ls="-", rad=0.0) -> None:
     ax.add_patch(
         FancyArrowPatch(
             a,
             b,
-            arrowstyle=style,
-            mutation_scale=13,
-            lw=lw,
+            arrowstyle="-|>",
+            mutation_scale=14,
+            lw=1.6,
             color=color,
             ls=ls,
-            zorder=6,
-            shrinkA=1,
-            shrinkB=1,
+            zorder=2,
+            shrinkA=2,
+            shrinkB=2,
+            connectionstyle=f"arc3,rad={rad}",
         )
     )
-
-
-def line(ax, points, color=LINE, ls="-") -> None:
-    xs, ys = zip(*points, strict=True)
-    ax.plot(xs, ys, color=color, lw=1.3, ls=ls, zorder=6, solid_capstyle="round")
-
-
-def step(ax, x, y, n: int) -> None:
-    """A numbered badge on the path of one question."""
-    ax.add_patch(Circle((x, y), 0.17, fc=ASK, ec="white", lw=1.2, zorder=8))
-    ax.text(
-        x,
-        y - 0.005,
-        str(n),
-        fontsize=8.5,
-        weight="bold",
-        color="white",
-        ha="center",
-        va="center",
-        zorder=9,
-    )
-
-
-def note(ax, x, y, text, ha="left", color=MUTED) -> None:
-    ax.text(
-        x,
-        y,
-        text,
-        fontsize=8.5,
-        style="italic",
-        color=color,
-        ha=ha,
-        va="center",
-        zorder=7,
-        bbox={"fc": "white", "ec": "none", "pad": 1.2},
-        linespacing=1.35,
-    )
-
-
-def label(ax, x, y, text, color=MUTED) -> None:
-    """A short label on an arrow: what it does."""
-    ax.text(
-        x,
-        y,
-        text,
-        fontsize=8,
-        color=color,
-        ha="center",
-        va="center",
-        zorder=7,
-        bbox={"fc": "white", "ec": "none", "pad": 0.8},
-        linespacing=1.2,
-    )
-
-
-def lane(ax, y, h, title, sub) -> None:
-    ax.add_patch(
-        FancyBboxPatch(
-            (0.3, y),
-            W - 0.6,
-            h,
-            boxstyle="round,pad=0.02,rounding_size=0.2",
-            fc="#f8fafc",
-            ec="#d9e2ec",
-            lw=1.0,
-            zorder=1,
+    if text:
+        x = a[0] + (b[0] - a[0]) * at + dx
+        y = a[1] + (b[1] - a[1]) * at + dy
+        ax.text(
+            x,
+            y,
+            text,
+            fontsize=9,
+            color=color,
+            ha="center",
+            va="center",
+            zorder=5,
+            bbox={"fc": "white", "ec": "none", "pad": 1.0},
         )
-    )
-    ax.text(0.5, y + h - 0.2, title, fontsize=11, weight="bold", color=INK, va="top", zorder=5)
-    ax.text(
-        0.5 + 0.13 * len(title) + 0.15,
-        y + h - 0.23,
-        sub,
-        fontsize=9,
-        color=MUTED,
-        va="top",
-        zorder=5,
-    )
+
+
+def left(box):
+    x, y, w, h = box
+    return x, y + h / 2
+
+
+def right(box):
+    x, y, w, h = box
+    return x + w, y + h / 2
+
+
+def top(box):
+    x, y, w, h = box
+    return x + w / 2, y + h
+
+
+def bottom(box):
+    x, y, w, h = box
+    return x + w / 2, y
 
 
 def draw(out: Path) -> None:
@@ -220,166 +163,102 @@ def draw(out: Path) -> None:
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
     ax.axis("off")
-    ax.text(0.4, 10.2, "Parcelo HR analytics: system design", fontsize=17, weight="bold", color=INK)
+    ax.text(0.4, 8.5, "System design", fontsize=17, weight="bold", color=INK)
+
+    # The repository: the spec, the generator, the layer builder and the certified layer.
+    boundary(ax, 2.0, 0.6, 4.6, 7.4, "repo", "Repository")
+    spec = component(ax, 2.3, 6.1, 1.85, 0.95, "repo", "Spec", "YAML")
+    gen = component(ax, 4.45, 6.1, 1.85, 0.95, "repo", "Generator", "Python")
+    builder = component(ax, 2.3, 3.6, 4.0, 0.95, "semantic", "Layer builder", "Python, fixed rules")
+    layer = component(ax, 2.3, 1.1, 4.0, 0.95, "semantic", "Certified layer", "YAML, 31 metrics")
+
+    # Snowflake: the four layers, built by dbt.
+    boundary(ax, 7.1, 3.0, 3.0, 5.0, "snowflake", "Snowflake")
+    raw = component(ax, 7.4, 6.6, 2.4, 0.7, "snowflake", "raw_", "14 tables")
+    stg = component(ax, 7.4, 5.65, 2.4, 0.7, "snowflake", "stg_", "dbt views")
+    core = component(ax, 7.4, 4.7, 2.4, 0.7, "snowflake", "core_", "dbt tables")
+    mart = component(ax, 7.4, 3.3, 2.4, 0.95, "snowflake", "mart_", "star schema")
+
+    # Tableau Cloud and the user's machine.
+    boundary(ax, 10.6, 5.0, 3.6, 3.0, "tableau", "Tableau Cloud")
+    extract = component(ax, 10.85, 5.3, 1.45, 0.95, "tableau", "Extract", "5 marts")
+    dash = component(ax, 12.55, 5.3, 1.45, 0.95, "tableau", "Dashboards", "2")
+    boundary(ax, 10.6, 0.6, 3.6, 3.1, "machine", "User's machine")
+    server = component(ax, 10.85, 1.1, 1.45, 0.95, "machine", "MCP server", "Python")
+    client = component(ax, 12.55, 1.1, 1.45, 0.95, "machine", "MCP client", "Claude")
+
+    # Actors.
+    actor(ax, 1.0, 6.4, "Data team")
+    actor(ax, 15.15, 3.75, "HR user")
+
+    # Built once, by the data team.
+    arrow(ax, (1.4, 6.6), left(spec), "writes")
+    arrow(ax, right(spec), left(gen), "drives", dy=0.2)
+    arrow(ax, (gen[0] + gen[2], gen[1] + 0.75), left(raw), "loads", dy=0.2)
+    arrow(ax, bottom(raw), top(stg), "dbt", dx=0.32, dy=0.0)
+    arrow(ax, bottom(stg), top(core), "dbt", dx=0.32, dy=0.0)
+    arrow(ax, bottom(core), top(mart), "dbt", dx=0.32, dy=0.0)
+    arrow(ax, right(mart), left(extract), "extract", dy=0.22)
+    arrow(ax, right(extract), left(dash))
+    arrow(
+        ax,
+        bottom(spec),
+        (spec[0] + spec[2] / 2, builder[1] + builder[3]),
+        "glossary",
+        dx=0.5,
+        dy=0.0,
+    )
+    arrow(ax, left(core), (builder[0] + builder[2], builder[1] + 0.7), "metadata", dy=0.2)
+    # The workbook: up from the dashboards, over Snowflake, down the gap, into the builder.
+    wx, wy = dash[0] + dash[2] / 2, 8.3
+    gx, by = 6.85, builder[1] + 0.3
+    ax.plot(
+        [wx, wx, gx, gx],
+        [dash[1] + dash[3], wy, wy, by],
+        color=BUILD,
+        lw=1.6,
+        ls=(0, (4, 3)),
+        zorder=2,
+    )
+    arrow(ax, (gx, by), (builder[0] + builder[2], by), ls=(0, (4, 3)))
     ax.text(
-        0.4,
-        9.83,
-        "Built once by the data team; asked any time, by anyone, with the SQL behind every number",
-        fontsize=11,
-        color=MUTED,
-    )
-
-    # The two lanes.
-    lane(ax, 5.3, 4.25, "BUILD", "once, by the data team")
-    lane(ax, 1.2, 3.95, "ASK", "at every question, by any user")
-
-    # BUILD: the data platform.
-    card(
-        ax,
-        0.55,
-        6.55,
-        2.0,
-        1.5,
-        "repo",
-        "Spec",
-        ["tables, story,", "23-metric glossary", "YAML in the repo"],
-    )
-    card(
-        ax,
-        2.85,
-        6.55,
-        2.05,
-        1.5,
-        "repo",
-        "Data generator",
-        ["5 source systems", "14 CSV files", "one seed"],
-    )
-    arrow(ax, (2.55, 7.1), (2.85, 7.1))
-    label(ax, 2.7, 7.32, "drives")
-
-    container(ax, 5.2, 4.4, 3.8, 4.35, "snowflake", "Snowflake", "TEST_SANDBOX.ASSIGNMENT_ITAY")
-    layer(ax, 5.4, 7.3, 3.4, 0.5, "raw_", "14 tables, as delivered")
-    layer(ax, 5.4, 6.6, 3.4, 0.5, "stg_", "14 views, typed and flagged")
-    layer(ax, 5.4, 5.9, 3.4, 0.5, "core_", "14 tables, effective-dated")
-    layer(ax, 5.4, 4.6, 3.4, 0.85, "mart_", "star schema, read by", "the dashboards and the agent")
-    for top, bottom in ((7.3, 7.1), (6.6, 6.4), (5.9, 5.45)):
-        arrow(ax, (8.45, top), (8.45, bottom))
-    note(ax, 5.45, 5.68, "dbt builds each layer: 421 models and tests")
-    arrow(ax, (4.9, 7.55), (5.4, 7.55))
-    label(ax, 5.15, 7.77, "loads")
-
-    container(ax, 9.35, 5.6, 2.6, 3.15, "tableau", "Tableau Cloud")
-    card(
-        ax,
-        9.5,
-        7.05,
-        2.3,
-        1.1,
-        "tableau",
-        "Two dashboards",
-        ["attendance; retention"],
-        size=9.3,
-    )
-    card(ax, 9.5, 5.8, 2.3, 0.95, "tableau", "One extract", ["of 5 marts"], size=9.3)
-    arrow(ax, (10.65, 6.75), (10.65, 7.05))
-    arrow(ax, (8.8, 5.15), (9.5, 6.2))
-    label(ax, 9.25, 5.45, "extract")
-
-    # BUILD: the semantic layer.
-    container(ax, 12.3, 5.6, 3.35, 3.15, "semantic", "Semantic layer")
-    card(
-        ax,
-        12.45,
-        7.45,
-        3.05,
-        0.72,
-        "semantic",
-        "1  Builder drafts",
-        ["by fixed rules, no LLM"],
-        size=9.3,
-    )
-    card(
-        ax,
-        12.45,
-        6.55,
-        3.05,
-        0.72,
-        "semantic",
-        "2  Data owner certifies",
-        ["each metric, once, by hash"],
-        size=9.3,
-    )
-    card(ax, 12.45, 5.75, 3.05, 0.62, "semantic", "3  Certified layer: 31 metrics", [], size=9.3)
-    arrow(ax, (13.97, 7.45), (13.97, 7.27))
-    arrow(ax, (13.97, 6.55), (13.97, 6.37))
-
-    # What the builder reads, along one line above the build lane's boxes.
-    bus = 8.95
-    for x, top in ((1.55, 8.05), (7.1, 8.75), (10.65, 8.75)):
-        line(ax, [(x, top), (x, bus)], ls=(0, (4, 3)))
-    line(ax, [(1.55, bus), (15.35, bus)], ls=(0, (4, 3)))
-    arrow(ax, (15.35, bus), (15.35, 8.17), ls=(0, (4, 3)))
-    note(
-        ax,
-        4.25,
-        bus,
-        "the builder reads: the glossary, warehouse metadata, the dbt manifest and "
-        "the Tableau workbook",
-        ha="left",
-    )
-
-    # ASK: one question.
-    container(ax, 9.25, 1.55, 4.55, 2.85, "repo", "The person's machine", right=True)
-    card(ax, 14.25, 2.3, 1.4, 1.5, "ask", "Person", ["HR manager", "or analyst"])
-    card(ax, 11.95, 2.3, 1.65, 1.5, "ask", "MCP client", ["Claude Code,", "Desktop or any"])
-    card(ax, 9.45, 2.3, 1.85, 1.5, "ask", "MCP server", ["certified only;", "guards each SELECT"])
-
-    arrow(ax, (14.25, 3.45), (13.6, 3.45), color=ASK)
-    step(ax, 13.92, 3.73, 1)
-    label(ax, 13.92, 3.18, "asks", color=ASK)
-    arrow(ax, (11.95, 3.45), (11.3, 3.45), color=ASK)
-    step(ax, 11.62, 3.73, 2)
-    label(ax, 11.62, 3.18, "tool call", color=ASK)
-    step(ax, 10.38, 2.05, 3)
-    label(ax, 10.38, 1.78, "compiles, checks", color=ASK)
-    arrow(ax, (9.75, 3.8), (8.3, 4.6), color=ASK)
-    step(ax, 9.3, 4.52, 4)
-    label(ax, 7.05, 4.08, "one read-only SELECT,\nthe person's own sign-in", color=ASK)
-    arrow(ax, (11.3, 2.6), (11.95, 2.6), color=ASK, ls=(0, (3, 2)))
-    arrow(ax, (13.6, 2.6), (14.25, 2.6), color=ASK, ls=(0, (3, 2)))
-    step(ax, 13.92, 2.05, 5)
-    label(ax, 12.78, 2.05, "number + SQL", color=ASK)
-
-    # The certified layer is what the server serves.
-    arrow(ax, (12.9, 5.75), (11.0, 3.8), color="#7b3fa0", ls=(0, (4, 3)))
-    label(ax, 12.45, 4.75, "loads", color="#7b3fa0")
-
-    # How to read it.
-    rounded(ax, 0.55, 1.45, 4.4, 2.05, "white", "#d9e2ec", lw=1.0, z=3)
-    ax.text(0.7, 3.33, "How to read it", fontsize=9.3, weight="bold", color=INK, va="top", zorder=5)
-    legend = [
-        ((LINE, "-"), "data flow, built once"),
-        ((LINE, (0, (4, 3))), "read by the builder"),
-        ((ASK, "-"), "one question, steps 1 to 4"),
-        ((ASK, (0, (3, 2))), "the answer, step 5"),
-    ]
-    for i, ((color, ls), text) in enumerate(legend):
-        y = 2.88 - i * 0.36
-        arrow(ax, (0.75, y), (1.45, y), color=color, ls=ls)
-        ax.text(1.6, y, text, fontsize=8.5, color=INK, va="center", zorder=5)
-
-    # The checks across it.
-    rounded(ax, 0.3, 0.3, W - 0.6, 0.6, "#eceff1", "#52606d", lw=1.0, z=3)
-    ax.text(
-        0.5,
-        0.6,
-        "Checks:  CI on every pull request  ·  dbt tests (R1 to R5)  ·  gates G0 to G11, "
-        "then hand checks  ·  Tableau parity (G8)  ·  evals, 63 questions  ·  identifier scan",
+        10.35,
+        wy,
+        "workbook",
         fontsize=9,
-        color=INK,
+        color=BUILD,
+        ha="center",
         va="center",
         zorder=5,
+        bbox={"fc": "white", "ec": "none", "pad": 1.0},
     )
+    arrow(ax, bottom(builder), top(layer), "drafts", dx=0.45, dy=0.0)
+    arrow(ax, (1.0, 5.5), left(layer), "certifies", at=0.45, dx=-0.15, rad=0.25)
+
+    # One question, at run time.
+    arrow(ax, (14.8, 3.75), (dash[0] + 1.2, dash[1]), "views", color=ASK, dx=0.15, dy=0.05)
+    arrow(ax, (14.8, 3.55), top(client), "asks", color=ASK, dx=0.2, dy=0.1)
+    arrow(ax, left(client), right(server), "MCP", color=ASK, dy=0.22)
+    arrow(
+        ax,
+        (server[0] + 0.5, server[1] + server[3]),
+        bottom(mart),
+        "SELECT, read-only",
+        color=ASK,
+        at=0.5,
+        dx=-0.15,
+        dy=0.12,
+    )
+    arrow(ax, right(layer), left(server), "loads", color=ASK, dy=0.22)
+
+    # Key: the two colours.
+    for x, color, text in (
+        (2.05, BUILD, "built once, by the data team"),
+        (5.6, ASK, "at every question"),
+    ):
+        arrow(ax, (x, 0.28), (x + 0.55, 0.28), color=color)
+        ax.text(x + 0.65, 0.28, text, fontsize=9.5, color=INK, va="center")
+
     fig.savefig(out, dpi=150, metadata={"Software": None})
     plt.close(fig)
 

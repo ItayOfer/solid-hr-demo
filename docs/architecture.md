@@ -1,8 +1,8 @@
 # Architecture
 
-![System design: what the data team builds once (the data platform, the dashboards and the certified semantic layer) and what happens at every question (the person, their MCP client, the MCP server and the marts)](architecture.png)
+![System design: the data team and an HR user; the repository, Snowflake, Tableau Cloud and the user's machine; each component with its technology, and how they connect](architecture.png)
 
-*Top: what the data team builds once. Bottom: what happens at every question, steps 1 to 5. The person asking never certifies.*
+*Grey: built once, by the data team. Pink: one question, at run time. The data team certifies the layer; the HR user only asks.*
 
 ## 1. Context
 
@@ -69,7 +69,7 @@ Every table and column carries a comment generated from the spec; that metadata 
 
 ## 7. Cross-cutting concerns
 
-**Security and privacy.** The guard, in the server's code, refuses: a metric that isn't certified or changed since; anything but one read-only SELECT; tables outside `mart_` in the assignment's schema; personal and contact columns; one person's pay (pay groups under 5 people are hidden); results over 1,000 rows and statements over 60 seconds.
+**Security and privacy.** The server's code (its guard and its layer loader) refuses: a metric that isn't certified or changed since; anything but one read-only SELECT; tables outside `mart_` in the assignment's schema; personal and contact columns; one person's pay (pay groups under 5 people are hidden); results over 1,000 rows and statements over 60 seconds.
 
 **Quality.** Each part has its check, and each phase ends at a gate (`make gate-pN`: automated rows, then hand checks).
 
@@ -80,8 +80,8 @@ Every table and column carries a comment generated from the spec; that metadata 
 | Warehouse | Information schema against the spec; dbt tests; the planted facts from the marts | G5 |
 | Semantic layer | Every metric compiles and runs; the 21 planted facts; Tableau fields reproduced | G6 |
 | MCP server | Compiler snapshots, guardrails, contract tests over stdio, a fresh-clone install | G7 |
-| Tableau | Two dashboards on one extract; every view against reference SQL | G8 |
-| Agent | One scored run of 63 questions, numbers compared by code | G9, G10 |
+| Tableau | Two dashboards on one extract; every view against reference SQL, at G8 | G8 |
+| Agent | One scored run of 63 questions: dashboard parity, questions beyond the dashboards, and behaviour; numbers compared by code | G9, G10 |
 
 CI runs lint and every test that needs no credentials on each pull request.
 

@@ -1,7 +1,7 @@
 """Draw docs/process.png: how the repository was built (P6-T5, #150).
 
 Three pictures in one. The road: the phases, each ending at a gate (a milestone) and a release,
-with P3 and P4 side by side. Every phase: the same eight steps. Every task: one loop, from an
+with P3 and P4 side by side. Every phase: the same nine steps. Every task: one loop, from an
 issue to a merge. Colours say who does each step. The data is fixed in this file and everything
 is drawn in a fixed order, so two runs write identical bytes. Run it with `make process-image`.
 """
@@ -59,7 +59,8 @@ PHASE_STEPS = [  # (text, who)
     ("Go", "owner"),
     ("Tests first,\nfailing", "lead"),
     ("Build:\nthe task loop", "agent"),
-    ("Gate and\nexit audit", "auto"),
+    ("Gate:\nmake gate-pN", "auto"),
+    ("Exit\naudit", "agent"),
     ("Hand\nchecks", "owner"),
     ("Release", "owner"),
 ]
@@ -202,9 +203,9 @@ def draw(out: Path) -> None:
     chip(ax, 15.15, ROAD_Y, 1.1, 0.95, "G12\nthe owner\nshares it", "owner", size=8.5)
 
     # Every phase.
-    heading(ax, 5.75, "Every phase", "the same eight steps, start to end")
+    heading(ax, 5.75, "Every phase", "the same nine steps, start to end")
     n = len(PHASE_STEPS)
-    w, gap, x0 = 1.55, 0.36, 0.6
+    w, gap, x0 = 1.4, 0.29, 0.6
     for i, (text, who) in enumerate(PHASE_STEPS):
         cx = x0 + w / 2 + i * (w + gap)
         chip(ax, cx, 4.95, w, 0.95, text, who)
