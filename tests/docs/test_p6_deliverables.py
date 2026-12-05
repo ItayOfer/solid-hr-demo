@@ -41,9 +41,7 @@ FORBIDDEN = re.compile(
     r"\btrial\b|deadline|go/no-go|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b",
     re.IGNORECASE,
 )
-T2 = pytest.mark.xfail(strict=True, reason="P6-T2 writes the summary; its PR removes this mark")
-# The README already passes these checks, so only the summary's case waits for T2.
-BOTH = [pytest.param(SUMMARY, id="summary", marks=T2), pytest.param(README, id="readme")]
+BOTH = [pytest.param(SUMMARY, id="summary"), pytest.param(README, id="readme")]
 T3 = pytest.mark.xfail(strict=True, reason="P6-T3 adds the links and the PDF; its PR removes this")
 
 
@@ -94,7 +92,6 @@ def samples() -> list[tuple[str, str]]:
     return [(qid, " ".join(text.split())) for qid, text in rows]
 
 
-@T2
 def test_t2_sections_and_pictures():
     text = SUMMARY.read_text()
     for heading in ("## D1 ", "## D2 ", "## D3 "):
@@ -120,7 +117,6 @@ def test_t2_relative_links_resolve(path):
     assert not missing, missing
 
 
-@T2
 def test_t2_sample_questions():
     found, holdout, passed = questions(), holdout_ids(), passed_in_report()
     rows = samples()

@@ -1,8 +1,18 @@
-# solid-hr-demo
+# solid-hr-demo: Parcelo HR analytics
 
-An HR analytics demo environment: simulated company data modelled in Snowflake, two Tableau dashboards on one stored extract, and an AI agent that answers questions about the data through a certified semantic layer served over MCP.
+An HR analytics environment for a fictional company, Parcelo: about 900 people at four sites, from January 2023 to November 2026. It has three parts.
 
-> Status: the agent is ready to try: follow the quickstart below. This README is finished in phase 6.
+- **The data:** five HR source systems simulated day by day and modelled in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, in `TEST_SANDBOX.ASSIGNMENT_ITAY`. See the [ERD and table guide](deliverables/summary.md#d1-data-model).
+- **Two Tableau dashboards** on one published extract of the marts: *Attendance and overtime anomalies* and *Retention and turnover risk*. See the [overview and links](deliverables/summary.md#d2-dashboards).
+- **An AI agent:** your own Claude, connected to an MCP server that serves 31 certified HR metrics and returns the SQL behind every number. Try it with the [quickstart](#quickstart-ask-the-agent-yourself) below.
+
+**Start with the [summary document](deliverables/summary.md).**
+
+**How we know it works:**
+
+- **The data model:** `dbt build` passes 421 models and tests, including 14 invariant tests for the five HR data areas ([P2 gate report](docs/phases/P2-gate.md)).
+- **The dashboards:** every number in the dashboards' views equals SQL on Snowflake, 51 of 51 checks ([P4 gate report](docs/phases/P4-gate.md)).
+- **The agent:** it matched the dashboards on 22 of 22 questions and passed 57 of 63 eval questions in one scored run; in the questions scored by their numbers, it gave no wrong number ([eval report](evals/reports/2026-12-05.md)).
 
 <!-- quickstart:start -->
 ## Quickstart: ask the agent yourself
@@ -100,9 +110,26 @@ See `docs/architecture.md` for the full picture and `docs/traceability.md` for h
 | `semantic/` | The certified semantic layer for this demo |
 | `evals/` | Question sets, the harness, dated reports |
 | `tableau/` | Sketches, calculated fields, parity checks, screenshots |
-| `deliverables/` | Summary document, ERD, agent guide |
+| `deliverables/` | The summary document and the ERD pictures |
 | `docs/` | Architecture, traceability, phases, gates, decisions, process, agent roles |
 
-## How this repo is built
+## How it was built
 
-Every task has an issue and a pull request into `dev`; each phase ends with a release into `main` and a tag. Decision records are in `docs/decisions/`, gate reports in `docs/phases/`.
+It was built with Claude Code, in phases, by a small team of AI agents with a person at every checkpoint.
+
+- **Agents with one job each.** A lead session ran each phase. Specialist agents built the parts in their own worktrees: data engineer, semantic engineer, MCP engineer, Tableau guide, eval author, data QA and docs writer. A reviewer agent read every pull request without the builder's reasoning, and a phase auditor checked each phase at its start and its end. The rules are in [`AGENTS.md`](AGENTS.md); the role cards, with each agent's model and effort, are in [`docs/agents/`](docs/agents/README.md) and [`.claude/agents/`](.claude/agents/).
+- **Spec and tests first.** Each phase started from a written spec. Its acceptance tests were committed, failing, before any code, with the few exceptions recorded in [ADR-008](docs/decisions/ADR-008-delivery-process.md) and [ADR-016](docs/decisions/ADR-016-p5-one-scored-run.md). No table, column or metric exists unless the spec or the certified layer defines it.
+- **Gates with a person in the loop.** Each phase ended at a gate. Automated checks ran first, then hand checks by a person ([`docs/gates.md`](docs/gates.md)). Only a person certified the semantic layer's metrics, and the server serves nothing else.
+- **The assignment as the north star.** [`docs/traceability.md`](docs/traceability.md) maps every requirement to the check that proves it.
+
+| Phase | What it delivered | Evidence |
+| --- | --- | --- |
+| P0 Setup | Access, CI, guards, a script sign-in to Snowflake | [Gate G0](docs/phases/P0-gate.md) |
+| P1 Design | The story, the data model and ERD, the metric glossary, dashboard sketches | [Gates G1 to G4](docs/phases/P1-gate.md) |
+| P2 Data | Generator, load, dbt models and invariant tests | [Gate G5](docs/phases/P2-gate.md), [QA evidence](docs/phases/P2-qa/README.md) |
+| P3 Semantic layer and agent | The builder, the certified layer, the MCP server and its guardrails | [Gates G6 and G7](docs/phases/P3-gate.md) |
+| P4 Dashboards | The extract and both dashboards, built by script | [Gate G8](docs/phases/P4-gate.md) |
+| P5 Evals | One scored run of 63 questions | [Gates G9 and G10](docs/phases/P5-gate.md), [eval report](evals/reports/2026-12-05.md) |
+| P6 Delivery | The summary document and this README | [Summary](deliverables/summary.md) |
+
+Each phase's spec, with its handoff note at the end, is in [`docs/phases/`](docs/phases/README.md). The reasons behind each choice are in [`docs/decisions/`](docs/decisions/), and the dated record is in [`docs/journal.md`](docs/journal.md).
