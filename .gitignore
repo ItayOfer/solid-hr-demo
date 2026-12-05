@@ -58,3 +58,6 @@ tableau/downloads/
 
 # Agent worktrees created by Claude Code
 .claude/worktrees/
+
+# Eval runs: raw agent transcripts and per-question results (the dated report in evals/reports/ is committed)
+evals/runs/
