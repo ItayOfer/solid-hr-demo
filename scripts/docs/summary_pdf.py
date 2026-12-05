@@ -50,6 +50,10 @@ h2, h3 { break-after: avoid; } img, tr { break-inside: avoid; }
 @page wide { size: A4 landscape; margin: 12mm; }
 div.wide { page: wide; }
 div.wide img { width: 100%; max-height: 180mm; object-fit: contain; }
+h2.dashboards, h3.dashboard { break-before: page; margin-top: 0; }
+h3.dashboard ~ p img, h3.dashboard ~ p > img { max-height: 150mm; width: auto; }
+section.footnotes { break-inside: avoid; margin-top: 8pt; }
+section.footnotes hr { display: none; }
 """
 
 
@@ -71,6 +75,28 @@ def rewrite_links(text: str) -> str:
 def wide_pictures(text: str) -> str:
     """Give each ERD picture a landscape page of its own, so its small text stays legible."""
     return WIDE.sub(lambda m: f'<div class="wide">\n\n{m[0]}\n\n</div>', text)
+
+
+def keep_footnotes_with_their_section(html: str) -> str:
+    """Pandoc puts the footnotes at the end of the page; move them to the end of the section that
+    cites them (just before the next `h2` after the first marker), so none ends up alone."""
+    match = re.search(r'<section id="footnotes".*?</section>', html, re.DOTALL)
+    cited = re.search(r'<a href="#fn1"', html)
+    if not match or not cited:
+        return html
+    block = match[0]
+    rest = html[: match.start()] + html[match.end() :]
+    at = rest.find("<h2", cited.start())
+    return rest if at < 0 else rest[:at] + block + "\n" + rest[at:]
+
+
+def dashboard_pages(html: str) -> str:
+    """D2 starts a page, which the first dashboard shares; the second dashboard starts its own."""
+    html = html.replace('<h2 id="d2-dashboards">', '<h2 class="dashboards" id="d2-dashboards">')
+    for title in ("Retention and turnover risk",):
+        pattern = rf'<h3( id="[^"]*")>{title.replace(" ", r"\s+")}</h3>'
+        html = re.sub(pattern, rf'<h3 class="dashboard"\1>{title}</h3>', html)
+    return html
 
 
 def sources_digest(text: str) -> str:
@@ -104,6 +130,7 @@ def render(text: str, out: Path) -> None:
             ],
             check=True,
         )
+        html.write_text(dashboard_pages(keep_footnotes_with_their_section(html.read_text())))
         subprocess.run(
             [
                 CHROME,

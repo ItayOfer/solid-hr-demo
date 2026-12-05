@@ -32,22 +32,34 @@ AREAS = {  # subject area id → the name the summary uses, and its colour
     "leave": ("Leave", "#f3e5f5"),
 }
 FACT, DIM = "#ffe0b2", "#e1f5fe"
-# Box centres in inches (x right, y down). Employees sit in the middle, sites at the top right.
-CORE_CENTRES = {
-    "core_clock_punches": (3.6, 1.6),
-    "core_scheduled_shifts": (3.6, 3.4),
-    "core_sites": (11.2, 1.6),
-    "core_company_events": (13.8, 1.6),
-    "core_departments": (11.2, 3.2),
-    "core_department_budgets": (13.8, 3.2),
-    "core_leave_types": (1.1, 5.0),
-    "core_leave_requests": (3.6, 5.0),
-    "core_employees": (6.6, 5.0),
-    "core_assignments": (8.7, 4.4),
-    "core_compensation": (6.6, 7.2),
-    "core_jobs": (8.7, 7.2),
-    "core_lifecycle_events": (11.4, 7.2),
-    "core_public_holidays": (1.1, 7.2),
+MARTS_LINE = "#b0bec5"  # paler than the core picture, so the boxes stand out
+# Four equal blocks, one per subject area, in a 2 x 2 grid. Each block is a grid of 3 columns and
+# 2 rows of equal cells; a table is centred in its cell. The slots were found by a search for the
+# shortest lines with none behind a box: employees sit beside the people tables, attendance below
+# the sites and leave below the employees. All sizes are inches.
+CELL_W, CELL_H, BLOCK_PAD, BLOCK_HEAD, BLOCK_GAP, MARGIN_TOP = 2.2, 1.3, 0.15, 0.4, 0.4, 1.0
+BLOCK_COLS, BLOCK_ROWS = 3, 2
+BLOCK_CELLS = {  # subject area → (column, row) of its block in the 2 x 2 grid
+    "organization": (0, 0),
+    "people": (1, 0),
+    "attendance": (0, 1),
+    "leave": (1, 1),
+}
+CORE_SLOTS = {  # table → (column, row) of its cell inside its block
+    "core_sites": (1, 1),
+    "core_departments": (2, 0),
+    "core_jobs": (2, 1),
+    "core_department_budgets": (1, 0),
+    "core_company_events": (0, 1),
+    "core_employees": (2, 1),
+    "core_assignments": (0, 0),
+    "core_lifecycle_events": (0, 1),
+    "core_compensation": (2, 0),
+    "core_scheduled_shifts": (1, 0),
+    "core_clock_punches": (2, 1),
+    "core_public_holidays": (1, 1),
+    "core_leave_types": (1, 0),
+    "core_leave_requests": (2, 0),
 }
 MART_BANDS = [  # top dimensions, facts, bottom dimensions; lines only join adjacent bands
     ["mart_dim_leave_type", "mart_dim_date", "mart_dim_employee", "mart_dim_company_event"],
@@ -108,12 +120,34 @@ def edge_point(box: Box, to: Point) -> Point:
     return cx + dx * k, cy + dy * k
 
 
+def block_size() -> Point:
+    return (
+        BLOCK_COLS * CELL_W + 2 * BLOCK_PAD,
+        BLOCK_ROWS * CELL_H + 2 * BLOCK_PAD + BLOCK_HEAD,
+    )
+
+
+def block_origin(area: str) -> Point:
+    """Top-left corner of an area's block."""
+    col, row = BLOCK_CELLS[area]
+    w, h = block_size()
+    return 0.4 + col * (w + BLOCK_GAP), MARGIN_TOP + row * (h + BLOCK_GAP)
+
+
+def core_groups() -> dict[str, Box]:
+    """One frame per subject area, named as the summary names it."""
+    return {AREAS[a][0]: (*block_origin(a), *block_size()) for a in BLOCK_CELLS}
+
+
 def core_layout(tables: dict[str, Table]) -> tuple[dict[str, Box], list[Line], dict[str, str]]:
     """The core tables at their fixed centres; a straight line per FK, edge to edge."""
     core = {n for n, t in tables.items() if t["layer"] == "core"}
-    assert core == set(CORE_CENTRES), "the core tables changed: update CORE_CENTRES"
+    assert core == set(CORE_SLOTS), "the core tables changed: update CORE_SLOTS"
     boxes = {}
-    for name, (cx, cy) in sorted(CORE_CENTRES.items()):
+    for name, (col, row) in sorted(CORE_SLOTS.items()):
+        ox, oy = block_origin(tables[name]["subject_area"])
+        cx = ox + BLOCK_PAD + (col + 0.5) * CELL_W
+        cy = oy + BLOCK_HEAD + BLOCK_PAD + (row + 0.5) * CELL_H
         w, h = size(tables[name])
         boxes[name] = (cx - w / 2, cy - h / 2, w, h)
     lines = []
@@ -181,11 +215,16 @@ def draw(
     title: str,
     legend: list[tuple[str, str]],
     out: Path,
+    line_colour: str = "#546e7a",
+    line_width: float = 0.7,
+    groups: dict[str, Box] | None = None,
 ) -> None:
     """Draw the boxes, the FK lines, a title and a legend, and save a PNG at 150 dpi."""
     boxes, lines, colour = layout
-    width = max(x + w for x, _, w, _ in boxes.values()) + 0.4
-    height = max(y + h for _, y, _, h in boxes.values()) + 0.4
+    frames = groups or {}
+    extent = [*boxes.values(), *frames.values()]
+    width = max(x + w for x, _, w, _ in extent) + 0.4
+    height = max(y + h for _, y, _, h in extent) + 0.4
     fig, ax = plt.subplots(figsize=(width, height))
     fig.subplots_adjust(0, 0, 1, 1)
     ax.set_xlim(0, width)
@@ -197,8 +236,20 @@ def draw(
         ax.add_patch(Rectangle((x, 0.52), 0.18, 0.14, fc=fill, ec="#37474f", lw=0.6))
         ax.text(x + 0.25, 0.59, label, fontsize=9, va="center")
         x += 0.25 + len(label) * 0.075 + 0.35
+    for label, (gx, gy, gw, gh) in sorted(frames.items()):
+        ax.add_patch(Rectangle((gx, gy), gw, gh, fc="none", ec="#90a4ae", lw=1.0, zorder=0))
+        ax.text(
+            gx + gw - 0.15,
+            gy + 0.2,
+            label,
+            fontsize=10,
+            weight="bold",
+            ha="right",
+            va="center",
+            color="#37474f",
+        )
     for _, _, start, end in lines:
-        arrow = {"arrowstyle": "-|>", "lw": 0.7, "color": "#546e7a", "mutation_scale": 9}
+        arrow = {"arrowstyle": "-|>", "lw": line_width, "color": line_colour, "mutation_scale": 9}
         ax.annotate("", xy=end, xytext=start, arrowprops=arrow, zorder=1)
     for name, (bx, by, bw, bh) in sorted(boxes.items()):
         ax.add_patch(Rectangle((bx, by), bw, bh, fc=colour[name], ec="#37474f", lw=0.8, zorder=2))
@@ -226,6 +277,7 @@ def main() -> None:
         "Core tables: each arrow points from a foreign key to the table it references",
         areas,
         args.out / "erd_core.png",
+        groups=core_groups(),
     )
     draw(
         tables,
@@ -234,6 +286,8 @@ def main() -> None:
         "docs/erd.md)",
         [("Fact", FACT), ("Dimension", DIM)],
         args.out / "erd_marts.png",
+        line_colour=MARTS_LINE,
+        line_width=0.5,
     )
 
 
