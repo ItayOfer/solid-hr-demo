@@ -1,0 +1,65 @@
+# ADR-018 Clean the repository in place before submission
+
+- **Status:** Proposed, but not up for acceptance at P6's go: it is accepted or not at the go of P6-T5's amendment, after P5 closes.
+- **Date:** 2026-12-05
+- **Decided by:** Itay
+- **Serves:** the submission as a whole (D1 to D3 are read alongside it)
+
+## Context
+
+The repository records how it was built, as it happened. The journal, the phase specs and the process docs were written for the agents and for Itay while the work ran. Before submission, Itay wants the AI-assisted process shown, but trimmed and cleaned by three criteria:
+
+- **(a) His quoted words and approvals.** For example, journal lines that quote his replies, and status lines such as "accepted with Itay's OK".
+- **(b) Insider jargon and sprawl.** Docs that are too long, or written for agents rather than for a reviewer.
+- **(c) Deadlines and personal notes.** The build schedule by day and hour, the Tableau trial's end date, his accounts and second email, and the list of what only he can provide.
+
+Agent cards, model choices, reviews and audits stay.
+
+## Options
+
+1. **A fresh repository with one clean commit.** It hides everything, but the pull requests and the review trail are lost.
+2. **Clean in place.** The pull requests, issues and commits stay visible as they are, and the tracked files and release notes are cleaned.
+3. **Leave it as it is.** No work, but all three criteria fail.
+
+## Decision
+
+Option 2, after P5 closes, in one pull request (`docs/p6-cleanup`). Itay approves the file-by-file list first.
+
+**Living documents are rewritten to the criteria.** They are:
+
+- `README.md`, `AGENTS.md`, `CHANGELOG.md`, `deliverables/`;
+- `docs/process/`, `docs/agents/`, `docs/gates.md`, `docs/traceability.md`, `docs/phases/README.md`, `docs/journal.md`;
+- `.claude/`, `.github/` templates and `scripts/hooks/`.
+
+The journal becomes a short dated record per phase. It drops the quotes, clock times and per-PR links, and keeps the model overrides and the reviewer's and auditor's outcomes.
+
+**`docs/process/needs-from-you.md` is removed.** What only Itay can do from here on, sharing the repository and sending the invitations (N7, N8), is tracked at G12 in `docs/gates.md`. AGENTS.md, `docs/process/phase-transition.md`, the phase-transition skill, the agent cards, the issue template and the session hook point there.
+
+**Past records are kept, with this rule:**
+
+| Record | Rule |
+| --- | --- |
+| Gate reports `docs/phases/P*-gate.md` | Unchanged. They are generated evidence, and the process commits them as they were written. |
+| Gate scripts `scripts/gates/gate_p0.py` to `gate_p5.py` | Unchanged. They reproduce those reports. |
+| Accepted decision records | Only status lines and personal lines are edited, such as free disk space or a token's expiry on his own user. Each edited record gets one line: "Edited for submission under ADR-018: wording only; the decision is unchanged." |
+| Phase specs `P0.md` to `P5.md` | The header rows (dates, schedule) and the handoff notes are cleaned. The task bodies stay as the briefs the agents worked from, and `docs/phases/README.md` says so. |
+| Certification records in `semantic/` | Unchanged. A named person certifying each metric is the product's own control. |
+
+**GitHub:**
+
+- **Release notes** are edited, each on Itay's OK.
+- **Pull requests, issues and commits** stay. An edit to a pull request's or an issue's text leaves a visible history, and rewriting git history would break the tags and links.
+- **Open issues** are closed or labelled `later`.
+- **Labels:** the `needs-itay` label is removed, and `later` stays.
+
+## Why
+
+Itay wants the process to stay visible, and the pull requests and reviews are the strongest part of that record. Option 2 keeps them. The living documents are what a reviewer reads first, and they are fully cleaned. The past records keep their evidence value, because only their wording and personal lines change.
+
+## At scale
+
+A team would write working notes in a tracker, not in the repository, and would keep the repository's documents for readers from the start.
+
+## With more time
+
+Write the journal and the specs for a reader from day one, and keep the agent briefs in a separate folder.
