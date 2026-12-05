@@ -10,7 +10,7 @@ Secrets never go into chat, git, issues or PRs. They go into `~/.snowflake/conne
 | N2 | GitHub CLI signed in | P0-T1 | Runs `gh auth login` once (kickoff, step 1) | provided (2026-12-02) |
 | N3 | Tableau's connection to Snowflake | P0-T6 | Connects Tableau Cloud to Snowflake by the first method in ADR-005 that works (token, OAuth, key pair through Tableau Desktop) | provided (2026-12-02), token in Tableau Cloud (ADR-005) |
 | N4 | A Tableau personal access token for Tableau's API | P4 | Creates it in Tableau Cloud account settings and puts its name and secret in `.env` | provided (2026-12-04): token site setting enabled by Itay, four `TABLEAU_*` keys in `.env`; a read-only sign-in works |
-| N5 | A second email for a Tableau test viewer | G8 | Adds it in Tableau Cloud as a Viewer and opens both dashboard links | open |
+| N5 | A second email for a Tableau test viewer | G8 | Adds it in Tableau Cloud as a Viewer and opens both dashboard links | provided 2026-12-05 (G8 hand check 3) |
 | N6 | A way to run the evals: an Anthropic API key with a spend limit, or Itay's own Claude Code sign-in | P5 readiness | Picks one after the session prices a small run; a key goes in `.env` | open |
 | N7 | How to share the repo at the end: public, or the reviewers' GitHub usernames | G12 | Decides at the very end | open |
 | N8 | The go for the Tableau invitations | G12 | Says go, then sends them himself | open |

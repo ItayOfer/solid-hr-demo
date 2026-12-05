@@ -4,6 +4,15 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## Unreleased
 
+## v0.5.0 dashboards (2026-12-05)
+
+- test: P4 acceptance tests, reference SQL and make gate-p4 (#98)
+- feat(tableau): workbook spec and click-by-click guide (P4-T2) (#104)
+- docs: P4 amended by ADR-015, dashboards built by script (#109)
+- feat(tableau): live checks, parity and screenshots (P4-T4) (#112)
+- feat(tableau): build the dashboards by script (P4-T3) (#114)
+- docs: close P4 at gate G8 (#CLOSE)
+
 ## v0.3.0 data (2026-12-04)
 
 - test: P2 acceptance tests and make gate-p2 (#51)
