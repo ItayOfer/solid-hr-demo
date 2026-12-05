@@ -5,7 +5,8 @@ Offline: the real `tableau/workbook.yml` and `tableau/layout.yml`, a fake Snowfl
 (with a sentinel secret the generator must drop) and a fake Tableau site. The workbook is validated
 against Tableau's XSD here, independently of the generator's own `validate`. The generated files are
 read by T4's `tab.check.parse`, the same parser that reads the published ones, and must pass all 14
-checks before anything is published."""
+checks before anything is published. Check 5 reads the refresh time from the extract's own record,
+which the site adds to the data source, so the test adds one to the generated file first."""
 
 from __future__ import annotations
 
@@ -127,6 +128,18 @@ def test_workbook_validates_against_tableau_schema():
     assert build.validate(bad), "validate passes a bad workbook"
 
 
+def refreshed(source: str) -> ET.Element:
+    """The generated data source as the site's copy reads after a refresh. The generated file has
+    no extract; Tableau adds it, with the refresh record that check 5 reads (the form of the real
+    download in tests/fixtures/tab/parcelo_hr_marts.tds)."""
+    root = ET.fromstring(source)
+    assert root.find("extract") is None, "the generated data source already holds an extract"
+    extract = ET.SubElement(root, "extract", {"count": "-1", "enabled": "true", "units": "records"})
+    event = {"refresh-type": "create", "timestamp-start": "2026-12-05 09:00:00.000"}
+    ET.SubElement(ET.SubElement(extract, "refresh"), "refresh-event", event)
+    return root
+
+
 def test_generated_files_pass_the_checks():
     from tab import check, xmlmodel
 
@@ -138,24 +151,28 @@ def test_generated_files_pass_the_checks():
     assert {"TEST_SANDBOX", "ASSIGNMENT_ITAY"} <= values
     names = [w["name"] for w in spec["workbook"]["worksheets"]]
     names += [d["name"] for d in spec["workbook"]["dashboards"]]
-    records = {  # the REST facts of a published, refreshed extract
+    records = {  # the REST facts of a published extract; its refresh time is in the XML
         "workbooks": [spec["workbook"]["name"]],
         "data_sources": [spec["data_source"]["name"]],
         "source": {
             "name": spec["data_source"]["name"],
             "kind": "snowflake",
             "has_extract": True,
-            "refreshed_at": "2026-12-05T09:00:00+00:00",
+            "content_url": SITE["datasource_url"],
         },
         "book": {"name": spec["workbook"]["name"]},
         "views": names,
         "built_at": "2026-12-04T10:00:00+00:00",
     }
-    model = check.parse(records, ET.fromstring(source), ET.fromstring(book))
+    model = check.parse(records, refreshed(source), ET.fromstring(book))
     results = check.check(model, spec, load(GLOSSARY), load(PALETTE))
     assert len(results) == 14
     failed = [(name, detail) for name, ok, detail in results if not ok]
     assert not failed, failed
+    # as generated, before the site refreshes it, only the refresh check fails
+    model = check.parse(records, ET.fromstring(source), ET.fromstring(book))
+    results = check.check(model, spec, load(GLOSSARY), load(PALETTE))
+    assert [name for name, ok, _ in results if not ok] == ["refreshed"]
 
 
 def test_generated_files_hold_no_secret():

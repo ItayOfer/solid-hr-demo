@@ -1161,9 +1161,22 @@ def validate_source(source_text: str) -> list[str]:
     return validate(ET.tostring(root, encoding="unicode"))
 
 
+def with_refresh_record(source_text: str, moment: str) -> ET.Element:
+    """The generated data source as the site's copy reads after a refresh: Tableau adds the
+    extract and its refresh record, which T4's check 5 reads. `moment` is UTC, as Tableau writes
+    it (`2000-01-02 00:00:00.000`). Only the offline checks use it; nothing is published from
+    it."""
+    root = ET.fromstring(source_text)
+    extract = ET.SubElement(root, "extract", {"count": "-1", "enabled": "true", "units": "records"})
+    event = {"increment-value": "%null%", "refresh-type": "create", "timestamp-start": moment}
+    ET.SubElement(ET.SubElement(extract, "refresh"), "refresh-event", event)
+    return root
+
+
 def offline_checks(spec: dict[str, Any], source_text: str, book_text: str) -> list[tuple]:
     """T4's 14 checks on the generated files, read by T4's parser, with the REST facts of a
-    published, refreshed extract: what the site will hold if Tableau keeps the files as sent."""
+    published extract and the refresh record the site adds to the data source: what the site will
+    hold if Tableau keeps the files as sent."""
     from tab import check
 
     names = [w["name"] for w in spec["workbook"]["worksheets"]]
@@ -1175,13 +1188,13 @@ def offline_checks(spec: dict[str, Any], source_text: str, book_text: str) -> li
             "name": spec["data_source"]["name"],
             "kind": "snowflake",
             "has_extract": True,
-            "refreshed_at": "2000-01-02T00:00:00+00:00",
         },
         "book": {"name": spec["workbook"]["name"]},
         "views": names,
         "built_at": "2000-01-01T00:00:00+00:00",
     }
-    model_ = check.parse(records, ET.fromstring(source_text), ET.fromstring(book_text))
+    source = with_refresh_record(source_text, "2000-01-02 00:00:00.000")
+    model_ = check.parse(records, source, ET.fromstring(book_text))
     glossary = yaml.safe_load((ROOT / "spec" / "glossary.yml").read_text())
     palette = yaml.safe_load((ROOT / "tableau" / "sketches" / "palette.yml").read_text())
     return check.check(model_, spec, glossary, palette)
