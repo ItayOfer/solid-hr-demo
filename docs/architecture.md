@@ -1,8 +1,8 @@
 # Architecture
 
-![System design: the data team and an HR user; the repository, Snowflake, Tableau Cloud and the user's machine; each component with its technology, and how they connect](architecture.png)
+![System design, left to right: sources, ingestion, the warehouse, the semantic layer, serving, consumers and users; the dashboards above, the AI agent below](architecture.png)
 
-*Grey: built once, by the data team. Pink: one question, at run time. The data team certifies the layer; the HR user only asks.*
+*Grey: built once. Pink: one question, at run time. The data owner certifies the layer; the HR user only asks.*
 
 ## 1. Context
 
