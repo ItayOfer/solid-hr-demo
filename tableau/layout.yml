@@ -69,6 +69,7 @@ look:
     mart_dim_department.site_id: Site
     mart_dim_department.department_id: Department
   month_format: "*mmm yyyy"   # month_start_date and the two month parameters, shown as "Jan 2023"
+  day_format: "*d mmmm yyyy"  # the last day of data, shown as "30 November 2026"
   # Site colours mean a site, so a chart with one series (no site) draws it in this neutral grey,
   # the same on both dashboards. palette.yml has no neutral colour.
   neutral_colour: "#6B7280"

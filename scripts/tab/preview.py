@@ -31,7 +31,7 @@ GUIDE = ROOT / "tableau" / "guide" / "5-publish-and-check.md"
 OUT = ROOT / "tableau" / "layout"
 
 SITE_FIELD = "mart_dim_department.site_id"
-CONTROL_NAMES = {SITE_FIELD: "Site", "mart_dim_department.department_id": "Department"}
+FILTER_CONTROLS = (SITE_FIELD, "mart_dim_department.department_id")  # titled in look.controls
 SITE_NAMES = {
     "head_office": "Head office",
     "north": "North",
@@ -168,6 +168,7 @@ class Context:
         self.stem = stem
         self.board = layout["dashboards"][stem]
         self.look = (layout.get("look") or {}).get("worksheets") or {}
+        self.controls = (layout.get("look") or {}).get("controls") or {}  # the controls' titles
         self.dashboard = next(d for d in spec["workbook"]["dashboards"] if d["sketch"] == stem)
         self.sheets = {s["name"]: s for s in spec["workbook"]["worksheets"]}
         self.params = {p["name"]: p for p in spec["workbook"]["parameters"]}
@@ -179,10 +180,7 @@ class Context:
 
     def kind(self, sheet: dict[str, Any]) -> str:
         # a worksheet the sketch draws as its own chart (the weekly absence chart) takes that kind
-        kind = self.kinds.get(sheet["name"]) or self.kinds.get(sheet["sketch"] or "", "text")
-        if kind == "tile" and sheet["dimensions"]:
-            return "sparkline"
-        return kind
+        return self.kinds.get(sheet["name"]) or self.kinds.get(sheet["sketch"] or "", "text")
 
     def site_colours(self, sheet: dict[str, Any]) -> list[tuple[str, str]]:
         """The sites a site-coloured chart draws, in palette order, after its chart filter."""
@@ -311,17 +309,6 @@ def matrix(ctx: Context, sheet: dict[str, Any], w: float, h: float) -> list[str]
     return out
 
 
-def sparkline_shape(w: float, h: float, top: float) -> list[str]:
-    plot = (8.0, top, w - 20.0, h - top - 8.0)
-    pts = series(0, 24, plot)
-    last = pts.split()[-1].split(",")
-    return [
-        f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="1.5" '
-        'stroke-linejoin="round"/>',
-        f'<circle cx="{last[0]}" cy="{last[1]}" r="2.5" fill="{INK}"/>',
-    ]
-
-
 # ------------------------------------------------------------------------------------- zones
 
 
@@ -337,11 +324,6 @@ def draw_tile(ctx: Context, name: str, w: float, h: float) -> list[str]:
 def draw_chart(ctx: Context, name: str, w: float, h: float) -> list[str]:
     sheet = ctx.sheets[name]
     kind = ctx.kind(sheet)
-    if kind == "sparkline":
-        out = [f'<rect width="{n(w)}" height="{n(h)}" rx="8" fill="{TILE}"/>']
-        lines, y = wrapped(8, 14, w - 16, sheet["title"], 9, MUTED, 2)
-        out += lines + [label(8, y, "sparkline", 9, MUTED)]
-        return out + sparkline_shape(w, h, y + 6)
     out = [f'<rect width="{n(w)}" height="{n(h)}" rx="8" fill="#FFFFFF" stroke="{LINE}"/>']
     # A title that doesn't fit one line wraps to a second, and the chart moves down under it.
     title, y = wrapped(16, 26, w - 32, sheet["title"], 14, INK, 2, True)
@@ -360,7 +342,7 @@ def draw_control(ctx: Context, item: str, w: float, h: float) -> list[str]:
         param = ctx.params[item]
         title, value = param["title"], month_label(param["default"])
     else:
-        title, value = CONTROL_NAMES[item], "All"
+        title, value = ctx.controls[item], "All"
     return [
         f'<rect width="{n(w)}" height="{n(h)}" rx="8" fill="#FFFFFF" stroke="#9AA5B1"/>',
         label(10, 14, title, 10, MUTED),
@@ -418,7 +400,7 @@ def draw_zone(ctx: Context, zone: dict[str, Any]) -> list[str]:
         ]
     if item.startswith("legend:"):
         return draw_legend(ctx, item, w, h)
-    if item in ctx.params or item in CONTROL_NAMES:
+    if item in ctx.params or item in FILTER_CONTROLS:
         return draw_control(ctx, item, w, h)
     if ctx.kind(ctx.sheets[item]) == "tile":
         return draw_tile(ctx, item, w, h)
