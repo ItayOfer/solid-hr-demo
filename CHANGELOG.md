@@ -12,6 +12,8 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 - feat(tableau): live checks, parity and screenshots (P4-T4) (#112)
 - feat(tableau): build the dashboards by script (P4-T3) (#114)
 - docs: close P4 at gate G8 (#116)
+- docs: v0.5.0 follows v0.4.0 in the CHANGELOG (#121)
+- docs: record the v0.4.0 release; v0.5.0 ready to release (#124)
 
 `v0.5.0` follows `v0.4.0` and builds on it: P3 ran alongside P4 on the same `dev`, and its work is released in `v0.4.0` (Itay's order, 5 December).
 
