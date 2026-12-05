@@ -5,6 +5,7 @@
 - **Decided by:** Itay
 - **Serves:** A3.2, A3.3, D3
 - **Amends:** ADR-009's runs and pass bars, and gates G9 and G10 in `docs/gates.md`, for this submission only
+- **Amended:** 5 December 2026, at P5's phase transition (Itay's request through the lead session): Itay's review of the failures is G10's hand check again; the live curveball questions stay dropped. The run came before P5's spec and acceptance tests; `docs/phases/P5.md` ("Order of events") records it, and its gate checks the run's record afterwards
 
 ## Context
 
