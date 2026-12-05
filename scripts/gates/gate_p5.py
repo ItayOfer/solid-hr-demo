@@ -43,6 +43,7 @@ ADR016 = "docs/decisions/ADR-016-p5-one-scored-run.md"
 SETS = ("parity", "beyond_dev", "beyond_holdout", "behaviour")
 LONG = 1800
 CHECK_RUN = "uv run python scripts/gates/gate_p5.py --check-run"
+UNTUNED = "semantic packages/semantic_mcp evals/questions scripts/gates/eval_questions.py"
 
 
 def runner():
@@ -60,6 +61,38 @@ def report_totals(text: str) -> dict[str, tuple[int, int]]:
     return {name: (int(ok), int(of)) for name, ok, of in found}
 
 
+def report_verdicts(text: str) -> dict[str, bool]:
+    """The report's table of questions: id -> passed."""
+    found = re.findall(r"^\| \[(\w+)\]\(#\w+\) \| \w+ \| (pass|\*\*fail\*\*) \|", text, re.M)
+    return {qid: result == "pass" for qid, result in found}
+
+
+def holdout_line(folder: Path, results: dict) -> tuple[bool, str]:
+    """Row T2.3, from the saved files only: 15 holdout results and transcripts, none elsewhere,
+    all started after every dev question and within one ten-minute window."""
+    holdout = sorted(folder.glob("beyond_holdout_*.result.json"))
+    transcripts = sorted(folder.glob("beyond_holdout_*.jsonl"))
+    elsewhere = [
+        str(p.relative_to(RUNS)) for p in RUNS.glob("*/beyond_holdout_*") if p.parent.name != RUN
+    ]
+    starts = [dt.datetime.fromisoformat(r["started"]) for r in results.values() if "started" in r]
+    hold = [
+        dt.datetime.fromisoformat(r["started"])
+        for r in results.values()
+        if r.get("set") == "beyond_holdout" and "started" in r
+    ]
+    dev = [t for t in starts if t not in hold]
+    in_order = bool(hold) and bool(dev) and min(hold) > max(dev)
+    one_window = bool(hold) and max(hold) - min(hold) <= dt.timedelta(minutes=10)
+    ok = len(holdout) == 15 and len(transcripts) == 15 and not elsewhere and in_order and one_window
+    if ok:
+        return True, "holdout: 15 asked once"
+    return False, (
+        f"holdout: {len(holdout)} results, {len(transcripts)} transcripts, elsewhere: "
+        f"{elsewhere}, after the dev sets: {in_order}, in one window: {one_window}"
+    )
+
+
 def check_run() -> int:
     """Rows T2.2 and T2.3, printed as two lines; exit 1 if either fails."""
     rv = runner()
@@ -69,56 +102,65 @@ def check_run() -> int:
     for path in sorted(folder.glob("*.result.json")):
         r = json.loads(path.read_text())
         results[r["id"]] = r
+    hold_ok, hold_text = holdout_line(folder, results)
+
     problems = []
     if set(results) != set(questions):
         missing = sorted(set(questions) - set(results))
         extra = sorted(set(results) - set(questions))
         problems.append(f"results missing {missing[:5]}, unexpected {extra[:5]}")
-
-    _, dims = rv.warehouse_facts([])
+    try:
+        _, dims = rv.warehouse_facts([])
+    except Exception as exc:  # the message may name the account: record only its type
+        dims = {}
+        problems.append(f"dimension names unreadable: {type(exc).__name__}")
     labels = rv.label_map(dims)
-    rescored = 0
+    rescored = with_figures = without = 0
     for qid, r in sorted(results.items()):
-        q = questions.get(qid, {})
-        if r["set"] == "behaviour":
+        q = questions.get(qid)
+        if r.get("set") == "behaviour" or q is None:
             continue
         rows = r.get("extracted")
-        again = bool(rows) and rv.score_rows(q, rv.normalise(rows, labels))[0]
-        if again == r["passed"]:
+        if not rows:
+            without += 1
+            if r.get("passed"):
+                problems.append(f"{qid}: saved as passed with no figures")
+            continue
+        with_figures += 1
+        again = rv.score_rows(q, rv.normalise(rows, labels))[0]
+        if again == r.get("passed"):
             rescored += 1
         else:
-            problems.append(f"{qid}: saved {r['passed']}, re-scored {again}")
-    numbers = sum(1 for r in results.values() if r["set"] != "behaviour")
+            problems.append(f"{qid}: saved {r.get('passed')}, re-scored {again}")
 
+    text = EVAL_REPORT.read_text() if EVAL_REPORT.exists() else ""
+    shown = report_verdicts(text)
+    saved_verdicts = {qid: bool(r.get("passed")) for qid, r in results.items()}
+    if shown != saved_verdicts:
+        differ = sorted(
+            k for k in set(shown) | set(saved_verdicts) if shown.get(k) != saved_verdicts.get(k)
+        )
+        problems.append(f"report verdicts differ from the saved results: {differ[:5]}")
     saved = {s: (0, 0) for s in SETS}
     for r in results.values():
-        ok, of = saved[r["set"]]
-        saved[r["set"]] = (ok + bool(r["passed"]), of + 1)
-    shown = report_totals(EVAL_REPORT.read_text()) if EVAL_REPORT.exists() else {}
-    if shown != saved:
-        problems.append(f"report totals {shown} differ from the saved results {saved}")
+        if r.get("set") in saved:
+            ok, of = saved[r["set"]]
+            saved[r["set"]] = (ok + bool(r.get("passed")), of + 1)
+    if report_totals(text) != saved:
+        problems.append(f"report totals {report_totals(text)} differ from the saved {saved}")
     first = sum(
-        1 for r in results.values() if r["set"] == "behaviour" and r["first_verdict"]["passed"]
+        1
+        for r in results.values()
+        if r.get("set") == "behaviour" and (r.get("first_verdict") or {}).get("passed")
     )
     run_ok = not problems
     print(
-        f"run: {len(results)} results, {rescored} of {numbers} number replies rescored the same, "
-        f"behaviour {saved['behaviour'][0]} of 12 (first judge {first}), "
-        + ("report totals match" if run_ok else "PROBLEMS: " + "; ".join(problems))
+        f"run: {len(results)} results, {rescored} of {with_figures} number answers with figures "
+        f"rescored the same, {without} with none, behaviour {saved['behaviour'][0]} of 12 "
+        f"(first judge {first}), "
+        + ("report verdicts and totals match" if run_ok else "PROBLEMS: " + "; ".join(problems))
     )
-
-    holdout = sorted(folder.glob("beyond_holdout_*.result.json"))
-    transcripts = sorted(folder.glob("beyond_holdout_*.jsonl"))
-    elsewhere = [
-        str(p.relative_to(RUNS)) for p in RUNS.glob("*/beyond_holdout_*") if p.parent.name != RUN
-    ]
-    hold_ok = len(holdout) == 15 and len(transcripts) == 15 and not elsewhere
-    print(
-        "holdout: 15 asked once"
-        if hold_ok
-        else f"holdout: {len(holdout)} results, {len(transcripts)} transcripts, "
-        f"elsewhere: {elsewhere}"
-    )
+    print(hold_text)
     return 0 if run_ok and hold_ok else 1
 
 
@@ -207,11 +249,11 @@ ROWS = [
     ),
     Row(
         "T1.5",
-        "nothing tuned: the layer, the server and the questions as released in v0.5.0",
-        "git diff --quiet v0.5.0 -- semantic packages/semantic_mcp evals/questions",
+        "nothing tuned: the layer, the server, the questions and the scorer as in v0.5.0",
+        f"git diff --quiet v0.5.0 -- {UNTUNED}",
         exits_zero(
-            "git diff --quiet v0.5.0 -- semantic packages/semantic_mcp evals/questions",
-            show="git diff --stat v0.5.0 -- semantic packages/semantic_mcp evals/questions",
+            f"git diff --quiet v0.5.0 -- {UNTUNED}",
+            show=f"git diff --stat v0.5.0 -- {UNTUNED}",
         ),
     ),
     Row(
@@ -234,13 +276,13 @@ ROWS = [
     ),
     Row(
         "T2.2",
-        "G10: the report's totals equal the saved results; extracted figures re-score the same",
-        f"{CHECK_RUN}  → run: 63 results, 51 of 51 number replies rescored the same, "
-        "behaviour 10 of 12 (first judge 8), report totals match",
+        "G10: the report's verdicts and totals equal the saved results; figures re-score the same",
+        f"{CHECK_RUN}  → run: 63 results, 50 of 50 number answers with figures rescored the same, "
+        "1 with none, behaviour 10 of 12 (first judge 8), report verdicts and totals match",
         run_line(
             "run:",
-            "run: 63 results, 51 of 51 number replies rescored the same, "
-            "behaviour 10 of 12 (first judge 8), report totals match",
+            "run: 63 results, 50 of 50 number answers with figures rescored the same, 1 with none, "
+            "behaviour 10 of 12 (first judge 8), report verdicts and totals match",
         ),
     ),
     Row(
