@@ -24,6 +24,8 @@ inputs:
   warehouse: inputs/warehouse.json
   dbt: inputs/dbt.json
   dbt_manifest: ../pipeline/target/manifest.json
+  # `make semantic-tableau` (P3-T9): the published workbook "Parcelo HR dashboards".
+  tableau: inputs/tableau.json
 glossary: ../spec/glossary.yml
 # The glossary's hand-made data: the review page runs each worked example on it.
 glossary_fixture: [../spec/fixtures/glossary]

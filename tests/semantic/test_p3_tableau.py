@@ -12,10 +12,7 @@ from __future__ import annotations
 
 import json
 
-import pytest
 from oracle import LAYER, ROOT, load_yaml
-
-pytestmark = pytest.mark.xfail(strict=True)
 
 TABLEAU = ROOT / "semantic" / "inputs" / "tableau.json"
 FORBIDDEN_KEYS = {

@@ -4,8 +4,10 @@
   its date ranges into `inputs/warehouse.json` (`semantic_mcp.introspect.warehouse`).
 - `introspect dbt` reads dbt's manifest (after `dbt parse`) into `inputs/dbt.json`
   (`semantic_mcp.introspect.dbt`).
+- `introspect tableau --workbook NAME [--env-file PATH]` reads the published workbook into
+  `inputs/tableau.json` (`semantic_mcp.introspect.tableau`).
 
-Both write sorted JSON with no account, user, role, warehouse, host, URL, path or timestamp, so
+All three write sorted JSON with no account, user, role, warehouse, host, URL, path or timestamp, so
 the same warehouse and project always give the same bytes.
 """
 
@@ -28,15 +30,17 @@ def write_json(path: Path, data: Any) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`semantic-mcp introspect warehouse|dbt [--config PATH] [--out PATH] …`"""
+    """`semantic-mcp introspect warehouse|dbt|tableau [--config PATH] [--out PATH] …`"""
     parser = argparse.ArgumentParser(
         prog="semantic-mcp introspect",
-        description="Read the warehouse or the dbt manifest into semantic/inputs/.",
+        description="Read the warehouse, the dbt manifest or the Tableau workbook into "
+        "semantic/inputs/.",
     )
     sources = parser.add_subparsers(dest="source", metavar="source", required=True)
     for name, text in (
         ("warehouse", "information schema, small category values and date ranges"),
         ("dbt", "models, descriptions, columns, tests and lineage from dbt's manifest"),
+        ("tableau", "fields, calculated fields, worksheets and dashboards of a published workbook"),
     ):
         sub = sources.add_parser(name, help=text, description=text)
         sub.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="build.yml")
@@ -47,8 +51,17 @@ def main(argv: list[str] | None = None) -> int:
                 default="solid_hr",
                 help="the named Snowflake connection (default solid_hr)",
             )
-        else:
+        elif name == "dbt":
             sub.add_argument("--manifest", type=Path, help="dbt's manifest.json")
+        else:
+            sub.add_argument("--workbook", required=True, help="the published workbook's name")
+            sub.add_argument("--project", help="its project, when the name alone is ambiguous")
+            sub.add_argument(
+                "--env-file",
+                type=Path,
+                default=Path(".env"),
+                help="the env file with the four TABLEAU_* sign-in keys (default .env)",
+            )
     args = parser.parse_args(argv)
 
     from semantic_mcp.build import ConfigError, load_config
@@ -62,6 +75,10 @@ def main(argv: list[str] | None = None) -> int:
         from semantic_mcp.introspect import warehouse
 
         return warehouse.run(config, args.connection, args.out)
+    if args.source == "tableau":
+        from semantic_mcp.introspect import tableau
+
+        return tableau.run(config, args.workbook, args.project, args.env_file, args.out)
     from semantic_mcp.introspect import dbt
 
     return dbt.run(config, args.manifest, args.out)

@@ -28,6 +28,11 @@ The rules, in short:
   `GlossaryReader`).
 - **Warehouse metrics:** a sum of each additive hours, days or dollars column of each fact, and a
   row count per fact, each flagged as not in the glossary.
+- **Tableau fields** (`map_tableau`), when `inputs.tableau` names a file: each calculated field by
+  the kind its formula's first line gives. A glossary field joins its metric's `sources.tableau`,
+  flagged when the glossary id is missing or unknown, or when its formula reads other columns than
+  the metric; a band field joins the `sources.tableau` of the dimension on its column; a helper
+  field is only listed, in the review page's table notes.
 """
 
 from __future__ import annotations
@@ -1284,11 +1289,139 @@ class _Time:
 _TIME = _Time()
 
 
+# --- Tableau fields ------------------------------------------------------------------------------
+
+
+def _read_columns(metric: dict[str, Any]) -> set[str]:
+    """The columns of its table a metric's computation reads (`table.column`), its time column
+    left out: the expression or the ratio, the built-in filters and the `per` entity."""
+    names: set[str] = set()
+    for key in ("expression", "numerator", "denominator"):
+        if metric.get(key):
+            tree = sqlglot.parse_one(metric[key], read="snowflake")
+            names |= {c.name.lower() for c in tree.find_all(exp.Column)}
+    for text in metric.get("filters") or []:
+        tree = sqlglot.parse_one(text, read="snowflake")
+        names |= {c.name.lower() for c in tree.find_all(exp.Column)}
+    if metric.get("per"):
+        names.add(metric["per"]["entity"])
+    names.discard((metric.get("time") or {}).get("column"))
+    return {f"{metric['table']}.{name}" for name in names}
+
+
+def _shown(columns: set[str]) -> str:
+    return ", ".join(sorted(columns)) or "none"
+
+
+def map_tableau(
+    data: dict[str, Any], tableau: dict[str, Any], calendar_table: str
+) -> dict[str, list[str]]:
+    """Maps the workbook's calculated fields onto the drafted layer, in place, and returns the
+    notes for the review page by table: the helper fields, the band mappings, and any field that
+    has no metric or dimension to carry its flag.
+
+    - `glossary`: the metric drafted from that glossary id takes the field's caption in its
+      `sources.tableau`. The formula must read the same columns as the metric's computation, its
+      time column and the calendar's columns left out; otherwise the metric is flagged.
+    - `band`: the dimension whose path on the field's table is the band's column takes the
+      caption in its `sources.tableau`.
+    - `helper`: listed, never mapped.
+    Every flag and note names Tableau, so that an open one is easy to find."""
+    notes: dict[str, list[str]] = {}
+    metrics = {
+        m["sources"].get("glossary"): m for m in data["metrics"] if m.get("origin") == "glossary"
+    }
+
+    def note(item: dict[str, Any], text: str) -> None:
+        tables = [r.split(".")[0] for r in item.get("reads") or []]
+        table = next((t for t in tables if t != calendar_table), tables[0] if tables else None)
+        notes.setdefault(table or "(no table)", []).append(text)
+
+    for item in sorted(tableau.get("calculated_fields") or [], key=lambda f: f["caption"]):
+        caption, kind = item["caption"], item.get("kind")
+        reads = set(item.get("reads") or [])
+        if kind == "glossary":
+            glossary_id = item.get("glossary_id")
+            metric = metrics.get(glossary_id)
+            if metric is None:
+                said = f"names the glossary metric {glossary_id!r}" if glossary_id else "names no"
+                note(
+                    item,
+                    f"Tableau flag: the calculated field `{caption}` {said} glossary metric "
+                    "the layer has; it is not mapped.",
+                )
+                continue
+            sources = metric["sources"]
+            sources["tableau"] = sorted(set(sources.get("tableau") or []) | {caption})
+            time_column = (metric.get("time") or {}).get("column")
+            formula = {
+                r
+                for r in reads
+                if r.split(".")[0] != calendar_table and r != f"{metric['table']}.{time_column}"
+            }
+            computation = _read_columns(metric)
+            if formula != computation:
+                metric["flags"].append(
+                    f"The Tableau field `{caption}` reads {_shown(formula)}; the metric reads "
+                    f"{_shown(computation)}. Check that they compute the same number."
+                )
+        elif kind == "band":
+            column = item.get("band_column")
+            tables = sorted({r.split(".")[0] for r in reads if r.split(".")[1] == column})
+            found = [
+                d
+                for d in data["dimensions"]
+                if any(d["via"].get(t) == {"column": column} for t in tables)
+            ]
+            if len(found) != 1:
+                note(
+                    item,
+                    f"Tableau flag: the band field `{caption}` groups {column!r}, and "
+                    f"{len(found)} dimensions have that column as their path; it is not mapped.",
+                )
+                continue
+            dimension = found[0]
+            sources = dimension.setdefault("sources", {})
+            sources["tableau"] = sorted(set(sources.get("tableau") or []) | {caption})
+            note(
+                item,
+                f"Tableau band `{caption}` groups {column}; mapped to the dimension "
+                f"`{dimension['id']}`.",
+            )
+        elif kind == "helper":
+            purpose = item.get("purpose") or "no purpose given"
+            note(item, f"Tableau helper `{caption}` ({purpose}): listed, not mapped.")
+        else:
+            note(
+                item,
+                f"Tableau flag: the calculated field `{caption}` has no `// glossary:`, "
+                "`// band:` or `// helper:` first line; it is not mapped.",
+            )
+    return notes
+
+
+def _tableau_input(config: Any) -> dict[str, Any] | None:
+    import json
+
+    name = (config.data.get("inputs") or {}).get("tableau")
+    if not name:
+        return None
+    path = config.folder / name
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def draft(config: Any, warehouse: dict, dbt: dict, glossary: dict, vocabulary: Vocabulary) -> Draft:
     """The draft layer from the inputs, by the rules in this module."""
     schema = Schema(config, warehouse, dbt)
     drafter = Drafter(config, schema, glossary, vocabulary)
     data = drafter.layer()
+    tableau = _tableau_input(config)
+    if tableau is not None:
+        calendar = config.warehouse["calendar"]["table"]
+        for table, items in map_tableau(data, tableau, calendar).items():
+            drafter.table_notes.setdefault(table, []).extend(items)
     for fact in schema.facts():
         start = drafter.history_start(fact)
         if start is not None:

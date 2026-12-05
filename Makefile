@@ -94,8 +94,16 @@ semantic-live: ## Compile and run every metric of the layer on Snowflake (P3-T5)
 certify: ## Itay only, in his own terminal: certify metrics of the layer [METRIC=id] (P3-T6)
 	uv run semantic-mcp certify $(if $(METRIC),--metric $(METRIC))
 
+# The Tableau sign-in keys live in the main checkout's .env, found through git so that a worktree
+# reads the same file. Only the four TABLEAU_* keys are read from it, and never printed.
+TABLEAU_WORKBOOK ?= Parcelo HR dashboards
+TABLEAU_PROJECT ?= Parcelo HR
 semantic-tableau: ## Read the published workbook and check its views against the layer (P3-T9)
-	$(call pending,P3-T9)
+	@env_file="$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.env"; \
+	PYTHONWARNINGS=ignore uv run semantic-mcp introspect tableau --workbook "$(TABLEAU_WORKBOOK)" \
+		--project "$(TABLEAU_PROJECT)" --env-file "$$env_file" \
+	&& uv run semantic-mcp build --check \
+	&& PYTHONWARNINGS=ignore uv run semantic-mcp validate --tableau --env-file "$$env_file"
 
 layer-facts: ## The 21 planted facts, compiled from the semantic layer (G6)
 	uv run python scripts/gates/layer_facts.py

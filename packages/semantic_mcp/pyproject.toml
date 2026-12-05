@@ -10,6 +10,11 @@ dependencies = [
     "pyyaml>=6",
     "duckdb>=1.1",
     "snowflake-connector-python>=3.14",
+    # P3-T9: reads the published workbook and its views through Tableau's REST API (read-only);
+    # the pin P4 uses.
+    "tableauserverclient>=0.42,<0.43",
+    # P3-T9: parses the downloaded workbook XML (untrusted input) with no entity expansion.
+    "defusedxml>=0.7",
 ]
 
 [project.scripts]
