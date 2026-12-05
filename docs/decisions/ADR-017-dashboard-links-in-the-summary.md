@@ -1,6 +1,6 @@
 # ADR-017 The two dashboard links are the one allowed account identifier
 
-- **Status:** Proposed
+- **Status:** Accepted (Itay's go on P6's spec, 5 December 2026)
 - **Date:** 2026-12-05
 - **Decided by:** Itay
 - **Serves:** D2
@@ -19,7 +19,7 @@ D2 asks for links to both dashboards in the summary document. A Tableau Cloud li
 
 Option 2. The site content URL may appear only:
 
-- in `deliverables/summary.md`: exactly twice, each inside one of the two dashboard links (`https://…/#/site/<site>/views/<workbook>/<sheet>`);
+- in `deliverables/summary.md`: exactly twice, each inside one of the two dashboard links (`https://<pod>.online.tableau.com/t/<site>/views/<workbook>/<sheet>`);
 - in `deliverables/summary.pdf`: only inside those same two link strings, byte for byte.
 
 It appears nowhere else: no other tracked file, gate report, commit message, pull request, review comment, issue or release note.
