@@ -32,8 +32,8 @@ Help pages this part follows (help.tableau.com): "Use Context Filters", "Apply F
 2. Drag **Reference Line** into the view and drop it on **Table**.
 3. In the dialog, keep **Line** selected. Under **Value**, pick the date field that is on **Columns** in the first list and **Constant** in the second, then set the date given. Pick it from the calendar if the box offers one. If you type it, check the date the box shows afterwards: your browser's locale may read `7/1/2024` as 7 January.
 4. If the **Constant** box takes no date (it accepts only a number, or shows no date), stop here and tell the lead, with a screenshot of the dialog. Don't use a parameter or another field instead.
-5. **Label:** **Custom**, and type the label given.
-6. **Tooltip:** **Automatic**. Show the line only (no confidence interval). Click **OK**.
+5. **Label:** **Custom**, and type the short label given. It is short so that close markers don't overlap each other or the lines.
+6. **Tooltip:** **Custom**, and type the event's full title given (its title in `spec/scenario.yml`). Show the line only (no confidence interval). Click **OK**.
 7. Click the **Data** tab to go back to the fields.
 
 **L. Date format.** Follow "Custom Date Formats", section "Format a date field in a view (Tableau Cloud and Tableau Server)". Right-click the date pill in the view (or open its drop-down) and click **Format Date**. Choose **Custom** and type the format given:
@@ -132,10 +132,10 @@ The small weekly trend inside the absence tile.
 6. Move D: `site_id (mart_fct_employee_month)`, ticking `north` and `south` only.
 7. Move J twice:
 
-| Date | Label |
-| --- | --- |
-| `7/1/2024` (1 July 2024) | `AI shift planner at North` |
-| `6/2/2025` (2 June 2025) | `AI shift planner at South` |
+| Date | Label | Tooltip |
+| --- | --- | --- |
+| `7/1/2024` (1 July 2024) | `North planner` | `AI shift planner at North` |
+| `6/2/2025` (2 June 2025) | `South planner` | `AI shift planner at South` |
 
 8. Move H: `Weekly overtime, North vs South`. Move I.
 
@@ -161,9 +161,9 @@ The small weekly trend inside the absence tile.
 6. Move D: `site_id (mart_fct_employee_day)`, ticking `north`, `south` and `support` only.
 7. Move J once:
 
-| Date | Label |
-| --- | --- |
-| `3/10/2025` (10 March 2025) | `South time clocks replaced` |
+| Date | Label | Tooltip |
+| --- | --- | --- |
+| `3/10/2025` (10 March 2025) | `South clocks replaced` | `South time clocks replaced` |
 
 8. Move H: `Missing clock-outs by week`. Move I.
 
@@ -188,11 +188,11 @@ On the dashboards the title and the date read together as "Data as of 30 Novembe
 5. Move C: `date range (month)`.
 6. Move J three times:
 
-| Date | Label |
-| --- | --- |
-| `7/1/2024` (1 July 2024) | `AI shift planner at North` |
-| `1/6/2025` (6 January 2025) | `Support hiring freeze` |
-| `6/2/2025` (2 June 2025) | `AI shift planner at South` |
+| Date | Label | Tooltip |
+| --- | --- | --- |
+| `7/1/2024` (1 July 2024) | `North planner` | `AI shift planner at North` |
+| `1/6/2025` (6 January 2025) | `Support freeze` | `Support hiring freeze` |
+| `6/2/2025` (2 June 2025) | `South planner` | `AI shift planner at South` |
 
 7. Move H: `Voluntary turnover by site`. Move I.
 

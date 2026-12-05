@@ -327,8 +327,8 @@ workbook:
         mart_fct_employee_month.site_id: [north, south]
       tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
       event_markers:
-        - {event: north_planner_live, date: 2024-07-01, label: AI shift planner at North}
-        - {event: south_planner_live, date: 2025-06-02, label: AI shift planner at South}
+        - {event: north_planner_live, date: 2024-07-01, label: North planner}
+        - {event: south_planner_live, date: 2025-06-02, label: South planner}
 
     - name: overtime_heatmap
       dashboards: [attendance_anomalies]
@@ -357,7 +357,7 @@ workbook:
         mart_fct_employee_day.site_id: [north, south, support]
       tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
       event_markers:
-        - {event: south_clocks_replaced, date: 2025-03-10, label: South time clocks replaced}
+        - {event: south_clocks_replaced, date: 2025-03-10, label: South clocks replaced}
 
     # Retention and turnover risk
     - name: headcount_tile
@@ -424,9 +424,9 @@ workbook:
       chart_filters: {}
       tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.
       event_markers:
-        - {event: north_planner_live, date: 2024-07-01, label: AI shift planner at North}
-        - {event: support_hiring_freeze, date: 2025-01-06, label: Support hiring freeze}
-        - {event: south_planner_live, date: 2025-06-02, label: AI shift planner at South}
+        - {event: north_planner_live, date: 2024-07-01, label: North planner}
+        - {event: support_hiring_freeze, date: 2025-01-06, label: Support freeze}
+        - {event: south_planner_live, date: 2025-06-02, label: South planner}
 
     - name: risk_matrix
       dashboards: [retention_risk]
