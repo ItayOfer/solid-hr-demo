@@ -1,8 +1,11 @@
 """Draw the ERD pictures for the summary document from spec/schema.yml (only that file).
 
-Writes deliverables/erd_core.png (14 core tables, grouped by subject area) and
+Writes deliverables/erd_core.png (the 14 core tables, coloured by subject area) and
 deliverables/erd_marts.png (the star schema). Run it with `make erd-image`.
-The layout is fixed and everything is sorted, so two runs write identical bytes.
+
+Tables, columns and links come from the spec. The layout is fixed in this file and checked by
+tests/spec/test_erd_image.py: no line passes behind a box other than its own two ends, so every
+line on the page is a real foreign key. Everything is sorted, so two runs write identical bytes.
 """
 
 from __future__ import annotations
@@ -19,16 +22,48 @@ import yaml  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-FONT = {"family": "DejaVu Sans Mono", "size": 7.5}
-CHAR_W, LINE_H, PAD = 0.066, 0.13, 0.07  # inches per character and per text line
-AREAS = ["leave", "attendance", "people", "organization"]
-AREA_COLOURS = {
-    "leave": "#f3e5f5",
-    "attendance": "#e3f2fd",
-    "people": "#e8f5e9",
-    "organization": "#fff8e1",
+FONT_SIZE = 8.5
+FONT = {"family": "DejaVu Sans Mono", "size": FONT_SIZE}
+CHAR_W, LINE_H, PAD = FONT_SIZE * 0.64 / 72, FONT_SIZE * 1.3 / 72, 0.09  # inches
+AREAS = {  # subject area id → the name the summary uses, and its colour
+    "organization": ("Organization", "#fff8e1"),
+    "people": ("People and careers", "#e8f5e9"),
+    "attendance": ("Time and attendance", "#e3f2fd"),
+    "leave": ("Leave", "#f3e5f5"),
 }
+FACT, DIM = "#ffe0b2", "#e1f5fe"
+# Box centres in inches (x right, y down). Employees sit in the middle, sites at the top right.
+CORE_CENTRES = {
+    "core_clock_punches": (3.6, 1.6),
+    "core_scheduled_shifts": (3.6, 3.4),
+    "core_sites": (11.2, 1.6),
+    "core_company_events": (13.8, 1.6),
+    "core_departments": (11.2, 3.2),
+    "core_department_budgets": (13.8, 3.2),
+    "core_leave_types": (1.1, 5.0),
+    "core_leave_requests": (3.6, 5.0),
+    "core_employees": (6.6, 5.0),
+    "core_assignments": (8.7, 4.4),
+    "core_compensation": (6.6, 7.2),
+    "core_jobs": (8.7, 7.2),
+    "core_lifecycle_events": (11.4, 7.2),
+    "core_public_holidays": (1.1, 7.2),
+}
+MART_BANDS = [  # top dimensions, facts, bottom dimensions; lines only join adjacent bands
+    ["mart_dim_leave_type", "mart_dim_date", "mart_dim_employee", "mart_dim_company_event"],
+    [
+        "mart_fct_leave_day",
+        "mart_fct_employee_day",
+        "mart_fct_lifecycle_event",
+        "mart_fct_employee_month",
+        "mart_fct_department_month",
+    ],
+    ["mart_dim_job", "mart_dim_department", "mart_dim_month", "mart_dim_site"],
+]
 Table = dict[str, Any]
+Box = tuple[float, float, float, float]  # left, top, width, height
+Point = tuple[float, float]
+Line = tuple[str, str, Point, Point]  # child, parent, from, to
 
 
 def load_tables(schema: Path) -> dict[str, Table]:
@@ -38,34 +73,33 @@ def load_tables(schema: Path) -> dict[str, Table]:
 
 
 def box_lines(table: Table) -> list[str]:
-    """The table name, then one line per PK or FK column."""
+    """The table name, then one line per PK or FK column, primary key first."""
     keys = set(table["primary_key"])
-    lines = []
+    rows = []
     for col in table["columns"]:
         tags = (["PK"] if col["name"] in keys else []) + (["FK"] if "references" in col else [])
         if tags:
-            lines.append(f"{'/'.join(tags):6}{col['name']}")
-    return [table["name"], *sorted(lines)]
+            rows.append((col["name"] not in keys, col["name"], f"{'/'.join(tags):6}{col['name']}"))
+    return [table["name"], *(text for _, _, text in sorted(rows))]
 
 
-def links(tables: dict[str, Table], names: set[str], star: bool = False) -> list[tuple[str, str]]:
-    """(child, parent) for every FK between two tables of `names`, once per pair.
+def size(table: Table) -> tuple[float, float]:
+    lines = box_lines(table)
+    return max(len(s) for s in lines) * CHAR_W + 2 * PAD, len(lines) * LINE_H + 2 * PAD
 
-    With `star`, only fact-to-dimension links (and the company-event dimension's own) are kept.
-    """
+
+def links(tables: dict[str, Table], names: set[str]) -> list[tuple[str, str]]:
+    """(child, parent) for every FK between two different tables of `names`, once per pair."""
     pairs = set()
     for name in names:
         for col in tables[name]["columns"]:
             parent = col.get("references", ".").split(".")[0]
             if parent in names and parent != name:
-                if not star or "_fct_" in name or name.endswith("company_event"):
-                    pairs.add((name, parent))
+                pairs.add((name, parent))
     return sorted(pairs)
 
 
-def edge_point(
-    box: tuple[float, float, float, float], to: tuple[float, float]
-) -> tuple[float, float]:
+def edge_point(box: Box, to: Point) -> Point:
     """Where the line from the box centre towards `to` leaves the box."""
     x, y, w, h = box
     cx, cy = x + w / 2, y + h / 2
@@ -74,21 +108,82 @@ def edge_point(
     return cx + dx * k, cy + dy * k
 
 
+def core_layout(tables: dict[str, Table]) -> tuple[dict[str, Box], list[Line], dict[str, str]]:
+    """The core tables at their fixed centres; a straight line per FK, edge to edge."""
+    core = {n for n, t in tables.items() if t["layer"] == "core"}
+    assert core == set(CORE_CENTRES), "the core tables changed: update CORE_CENTRES"
+    boxes = {}
+    for name, (cx, cy) in sorted(CORE_CENTRES.items()):
+        w, h = size(tables[name])
+        boxes[name] = (cx - w / 2, cy - h / 2, w, h)
+    lines = []
+    for child, parent in links(tables, core):
+        c, p = boxes[child], boxes[parent]
+        c_mid, p_mid = (c[0] + c[2] / 2, c[1] + c[3] / 2), (p[0] + p[2] / 2, p[1] + p[3] / 2)
+        lines.append((child, parent, edge_point(c, p_mid), edge_point(p, c_mid)))
+    colour = {n: AREAS[tables[n]["subject_area"]][1] for n in boxes}
+    return boxes, lines, colour
+
+
+def marts_layout(tables: dict[str, Table]) -> tuple[dict[str, Box], list[Line], dict[str, str]]:
+    """Three bands of equal-height boxes. A fact's line to a dimension leaves the fact's top or
+    bottom edge and ends on the dimension's facing edge, so it crosses only the gap between bands.
+    Links between dimensions are left out (see docs/erd.md)."""
+    marts = {n for n, t in tables.items() if t["layer"] == "mart"}
+    assert marts == {n for band in MART_BANDS for n in band}, "the marts changed: update MART_BANDS"
+    gap_x, gap_y, top = 0.35, 1.5, 0.9
+    widths = {n: size(tables[n])[0] for n in marts}
+    heights = [max(size(tables[n])[1] for n in band) for band in MART_BANDS]
+    total = max(sum(widths[n] for n in band) + gap_x * (len(band) - 1) for band in MART_BANDS)
+    boxes, y = {}, top
+    for band, height in zip(MART_BANDS, heights, strict=True):
+        used = sum(widths[n] for n in band) + gap_x * (len(band) - 1)
+        x = 0.4 + (total - used) / 2
+        for name in band:
+            boxes[name] = (x, y, widths[name], height)
+            x += widths[name] + gap_x
+        y += height + gap_y
+    above, facts = set(MART_BANDS[0]), MART_BANDS[1]
+    lines = []
+    for child in facts:
+        parents = [p for c, p in links(tables, marts) if c == child]
+        for k, parent in enumerate(parents):
+            fx, fy, fw, fh = boxes[child]
+            px, py, pw, ph = boxes[parent]
+            start_x = fx + fw * (k + 1) / (len(parents) + 1)
+            if parent in above:
+                lines.append((child, parent, (start_x, fy), (px + pw / 2, py + ph)))
+            else:
+                lines.append((child, parent, (start_x, fy + fh), (px + pw / 2, py)))
+    colour = {n: FACT if "_fct_" in n else DIM for n in boxes}
+    return boxes, lines, colour
+
+
+def crossings(boxes: dict[str, Box], lines: list[Line], margin: float = 0.02) -> list[str]:
+    """Each line that passes through a box other than its own two ends (sampled finely)."""
+    found = []
+    for child, parent, (x0, y0), (x1, y1) in lines:
+        for name, (x, y, w, h) in boxes.items():
+            if name in (child, parent):
+                continue
+            for i in range(1, 400):
+                t = i / 400
+                px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                if x - margin < px < x + w + margin and y - margin < py < y + h + margin:
+                    found.append(f"{child} -> {parent} passes behind {name}")
+                    break
+    return found
+
+
 def draw(
     tables: dict[str, Table],
-    pos: dict[str, tuple[float, float]],
-    colour: dict[str, str],
+    layout: tuple[dict[str, Box], list[Line], dict[str, str]],
     title: str,
+    legend: list[tuple[str, str]],
     out: Path,
-    star: bool = False,
 ) -> None:
-    """Draw boxes (top-left corner at pos, in inches), FK lines and a title, and save a PNG."""
-    boxes = {}
-    for name, (x, y) in sorted(pos.items()):
-        lines = box_lines(tables[name])
-        w = max(len(s) for s in lines) * CHAR_W + 2 * PAD
-        h = len(lines) * LINE_H + 2 * PAD
-        boxes[name] = (x, y, w, h)
+    """Draw the boxes, the FK lines, a title and a legend, and save a PNG at 150 dpi."""
+    boxes, lines, colour = layout
     width = max(x + w for x, _, w, _ in boxes.values()) + 0.4
     height = max(y + h for _, y, _, h in boxes.values()) + 0.4
     fig, ax = plt.subplots(figsize=(width, height))
@@ -96,67 +191,24 @@ def draw(
     ax.set_xlim(0, width)
     ax.set_ylim(height, 0)
     ax.axis("off")
-    ax.text(0.3, 0.3, title, fontsize=11, weight="bold", va="center")
-    for child, parent in links(tables, set(pos), star):
-        c, p = boxes[child], boxes[parent]
-        c_mid, p_mid = (c[0] + c[2] / 2, c[1] + c[3] / 2), (p[0] + p[2] / 2, p[1] + p[3] / 2)
-        ax.annotate(
-            "",
-            xy=edge_point(p, c_mid),
-            xytext=edge_point(c, p_mid),
-            arrowprops={"arrowstyle": "-|>", "lw": 0.6, "color": "#607d8b", "mutation_scale": 8},
-            zorder=1,
-        )
-    for name, (x, y, w, h) in sorted(boxes.items()):
-        ax.add_patch(Rectangle((x, y), w, h, fc=colour[name], ec="#37474f", lw=0.8, zorder=2))
+    ax.text(0.4, 0.3, title, fontsize=11, weight="bold", va="center")
+    x = 0.4
+    for label, fill in legend:
+        ax.add_patch(Rectangle((x, 0.52), 0.18, 0.14, fc=fill, ec="#37474f", lw=0.6))
+        ax.text(x + 0.25, 0.59, label, fontsize=9, va="center")
+        x += 0.25 + len(label) * 0.075 + 0.35
+    for _, _, start, end in lines:
+        arrow = {"arrowstyle": "-|>", "lw": 0.7, "color": "#546e7a", "mutation_scale": 9}
+        ax.annotate("", xy=end, xytext=start, arrowprops=arrow, zorder=1)
+    for name, (bx, by, bw, bh) in sorted(boxes.items()):
+        ax.add_patch(Rectangle((bx, by), bw, bh, fc=colour[name], ec="#37474f", lw=0.8, zorder=2))
         for i, line in enumerate(box_lines(tables[name])):
             weight = "bold" if i == 0 else "normal"
-            ax.text(x + PAD, y + PAD + i * LINE_H, line, va="top", weight=weight, zorder=3, **FONT)
+            ax.text(
+                bx + PAD, by + PAD + i * LINE_H, line, va="top", weight=weight, zorder=3, **FONT
+            )
     fig.savefig(out, dpi=150, metadata={"Software": None})
     plt.close(fig)
-
-
-def core_picture(tables: dict[str, Table], out: Path) -> None:
-    """The 14 core tables in four columns, one per subject area, in the spec's area order."""
-    core = {n: t for n, t in tables.items() if t["layer"] == "core"}
-    start = {"leave": 2.6}  # leave sits level with the employee box, so its line stays short
-    order = {"attendance": ["core_clock_punches", "core_scheduled_shifts", "core_public_holidays"]}
-    pos, colour = {}, {}
-    for i, area in enumerate(AREAS):
-        y = start.get(area, 0.9)
-        names = sorted(n for n, t in core.items() if t["subject_area"] == area)
-        for name in order.get(area, names):
-            pos[name] = (0.4 + i * 2.8, y)
-            colour[name] = AREA_COLOURS[area]
-            y += len(box_lines(core[name])) * LINE_H + 0.45
-    pos["core_public_holidays"] = (0.4 + 1 * 2.8, 4.2)  # joins nothing: keep it out of the way
-    title = "Core tables, one column per subject area: " + ", ".join(AREAS)
-    draw(core, pos, colour, title, out)
-
-
-def marts_picture(tables: dict[str, Table], out: Path) -> None:
-    """The star schema: facts in the middle row, dimensions in rows above and below."""
-    marts = {n: t for n, t in tables.items() if t["layer"] == "mart"}
-    rows = [  # fixed order, chosen so the lines cross as little as possible
-        ["mart_dim_leave_type", "mart_dim_date", "mart_dim_employee"],
-        [
-            "mart_fct_leave_day",
-            "mart_fct_employee_day",
-            "mart_fct_lifecycle_event",
-            "mart_fct_employee_month",
-            "mart_fct_department_month",
-        ],
-        ["mart_dim_job", "mart_dim_department", "mart_dim_month", "mart_dim_site"],
-    ]
-    pos = {"mart_dim_company_event": (13.0, 4.0)}  # joins date and site only, so it sits aside
-    for r, names in enumerate(rows):
-        pitch = 12.0 / len(names)
-        for i, name in enumerate(names):
-            pos[name] = (0.4 + i * pitch, 1.0 + r * 3.3)
-    assert sorted(pos) == sorted(marts), "mart list changed"
-    colour = {n: "#ffe0b2" if "_fct_" in n else "#e1f5fe" for n in pos}
-    title = "Star schema: 5 facts (orange) in the middle, 8 dimensions (blue) around them"
-    draw(marts, pos, colour, title, out, star=True)
 
 
 def main() -> None:
@@ -167,8 +219,22 @@ def main() -> None:
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     tables = load_tables(args.schema)
-    core_picture(tables, args.out / "erd_core.png")
-    marts_picture(tables, args.out / "erd_marts.png")
+    areas = [(label, fill) for label, fill in AREAS.values()]
+    draw(
+        tables,
+        core_layout(tables),
+        "Core tables: each arrow points from a foreign key to the table it references",
+        areas,
+        args.out / "erd_core.png",
+    )
+    draw(
+        tables,
+        marts_layout(tables),
+        "Star schema: each fact points to the dimensions it uses (links between dimensions: "
+        "docs/erd.md)",
+        [("Fact", FACT), ("Dimension", DIM)],
+        args.out / "erd_marts.png",
+    )
 
 
 if __name__ == "__main__":
