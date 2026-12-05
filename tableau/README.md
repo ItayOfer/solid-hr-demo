@@ -41,8 +41,7 @@ The Tableau layer of Parcelo's demo: one published extract on the marts, and exa
   - The sketches' `chart_filters` sit on the worksheet's own fact column.
   - `turnover_by_manager` also has `min_team_size`.
   - No other filter.
-- **Worksheets stay published as views,** so the REST API can read their data, and sheet tabs are hidden. Before G11 they are hidden, so reviewers see only the two dashboards ([#113](https://github.com/ItayOfer/solid-hr-demo/issues/113), Itay's decision on 5 December).
-- **One Tableau sign-in at a time.** Every script signs in with Itay's one token, and Tableau keeps one session per token: a second sign-in ends the first. Never run two `make tableau-*` commands, P3's Tableau reads or P5's evals at the same time.
+- **Worksheets stay published as views,** so the REST API can read their data, and sheet tabs are hidden. Before G11 the 17 worksheet views will be hidden too, so reviewers see only the two dashboards ([#113](https://github.com/ItayOfer/solid-hr-demo/issues/113), Itay's decision on 5 December).
 
 ## `workbook.yml`
 
@@ -79,3 +78,5 @@ The full rules are in `docs/phases/P4.md`, section "Reference SQL and parity". `
 ## Signing in to Tableau
 
 The scripts in `scripts/tab/` read `TABLEAU_SERVER_URL`, `TABLEAU_SITE_CONTENT_URL`, `TABLEAU_PAT_NAME` and `TABLEAU_PAT_SECRET` from the main checkout's `.env` (N4). They never print them. They read from Tableau (list, download, read view data, render images); under ADR-015, `scripts/tab/build.py` also creates or overwrites the data source "Parcelo HR marts", the workbook "Parcelo HR dashboards" and the project "Parcelo HR", and runs that extract. Nothing else. No script or agent enters a credential: Itay embeds his Snowflake token in the published data source himself.
+
+**One sign-in at a time.** Every script signs in with Itay's one token, and Tableau keeps one session per token: a second sign-in ends the first. Never run two `make tableau-*` commands, P3's Tableau reads or P5's evals at the same time.

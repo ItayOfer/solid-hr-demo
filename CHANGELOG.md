@@ -13,6 +13,8 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 - feat(tableau): build the dashboards by script (P4-T3) (#114)
 - docs: close P4 at gate G8 (#116)
 
+P3 ran alongside P4 on the same `dev`, so this release also carries P3's work merged so far (#84 to #106, including #91) and #73. They are listed with `v0.4.0`, at P3's close.
+
 ## v0.3.0 data (2026-12-04)
 
 - test: P2 acceptance tests and make gate-p2 (#51)
