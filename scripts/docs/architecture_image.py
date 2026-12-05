@@ -216,8 +216,8 @@ def draw(out: Path) -> None:
     arrow(
         ax,
         [(mx - 0.2, layers[3][1]), (mx - 0.2, AI + 0.15), (layer[0], AI + 0.15)],
-        "metadata",
-        at=((mx - 0.2, AI + 0.15), (layer[0], AI + 0.15)),
+        "metadata, manifest",
+        at=((mx - 0.2, AI + 0.15), (layer[0] - 0.4, AI + 0.15)),
     )
     arrow(ax, [(layer[0] + layer[2], AI - 0.1), (server[0], AI - 0.1)], "metrics")
     # Tableau's workbook is an input to the layer too: its fields and calculated fields.
