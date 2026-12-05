@@ -2,56 +2,89 @@
 # Drawn from the G4 wireframes in tableau/sketches/. Positions and sizes are whole pixels from the
 # dashboard's top left. `make tableau-preview` draws tableau/layout/<sketch>.svg from this file.
 #
-# Both dashboards are 1200 x 800, with a 24 px margin and 16 to 18 px gutters between zones.
-# Rows, top to bottom:
-#   title and headline, with "data as of" top right     y 14 to 72
-#   controls, with the site colour legend on the right  y 84 to 132
-#   KPI tiles                                           y 136 to 216
-#   main chart                                          y 232 on
-#   supporting charts, each with its colour legend      to y 776
+# Both dashboards are 1400 x 820 (a 13-inch laptop shows them without scrolling), with a 28 px
+# margin and 16 px gutters between zones. Rows, top to bottom:
+#   title and headline, with "data as of" top right     y 16 to 74
+#   controls (title above box), the site colour legend   y 88 to 140
+#   KPI tiles                                           y 156 to 240
+#   main chart                                          y 256 on
+#   supporting charts, each with its colour legend      to y 792
 version: 1
 
 dashboards:
   attendance_anomalies:
-    size: {width: 1200, height: 800}
+    size: {width: 1400, height: 820}
     zones:
-      - {item: title, x: 24, y: 14, w: 960, h: 34}
-      - {item: headline, x: 24, y: 48, w: 960, h: 24}
-      - {item: data_as_of, x: 1000, y: 22, w: 176, h: 30}
-      - {item: date_from, x: 24, y: 84, w: 150, h: 36}
-      - {item: date_to, x: 190, y: 84, w: 150, h: 36}
-      - {item: mart_dim_department.site_id, x: 356, y: 84, w: 150, h: 36}
-      - {item: mart_dim_department.department_id, x: 522, y: 84, w: 190, h: 36}
-      - {item: "legend:missing_clock_outs_by_week_site", x: 728, y: 84, w: 448, h: 48}
-      # Five tiles, 216 wide, 18 apart. The last one is split: the value, then its sparkline.
-      - {item: overtime_tile, x: 24, y: 136, w: 216, h: 80}
-      - {item: late_tile, x: 258, y: 136, w: 216, h: 80}
-      - {item: missing_tile, x: 492, y: 136, w: 216, h: 80}
-      - {item: budget_tile, x: 726, y: 136, w: 216, h: 80}
-      - {item: absence_tile, x: 960, y: 136, w: 108, h: 80}
-      - {item: absence_sparkline, x: 1072, y: 136, w: 104, h: 80}
-      - {item: overtime_by_month_site, x: 24, y: 232, w: 1152, h: 268}
-      - {item: overtime_heatmap, x: 24, y: 516, w: 720, h: 224}
-      - {item: "legend:overtime_heatmap", x: 24, y: 748, w: 720, h: 28}
-      - {item: missing_clock_outs_by_week_site, x: 760, y: 516, w: 416, h: 260}
+      - {item: title, x: 28, y: 16, w: 1120, h: 34}
+      - {item: headline, x: 28, y: 50, w: 1120, h: 24}
+      - {item: data_as_of, x: 1172, y: 24, w: 200, h: 28}
+      - {item: date_from, x: 28, y: 88, w: 170, h: 52}
+      - {item: date_to, x: 214, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.site_id, x: 400, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.department_id, x: 586, y: 88, w: 220, h: 52}
+      - {item: "legend:missing_clock_outs_by_week_site", x: 840, y: 88, w: 532, h: 52}
+      # Five tiles, 256 wide, 16 apart. The last one is split: the value, then its sparkline
+      # beside it, under the tile's title.
+      - {item: overtime_tile, x: 28, y: 156, w: 256, h: 84}
+      - {item: late_tile, x: 300, y: 156, w: 256, h: 84}
+      - {item: missing_tile, x: 572, y: 156, w: 256, h: 84}
+      - {item: budget_tile, x: 844, y: 156, w: 256, h: 84}
+      - {item: absence_tile, x: 1116, y: 156, w: 120, h: 84}
+      - {item: absence_sparkline, x: 1240, y: 184, w: 132, h: 56}
+      - {item: overtime_by_month_site, x: 28, y: 256, w: 1344, h: 248}
+      - {item: overtime_heatmap, x: 28, y: 520, w: 856, h: 238}
+      - {item: "legend:overtime_heatmap", x: 28, y: 764, w: 856, h: 28}
+      - {item: missing_clock_outs_by_week_site, x: 900, y: 520, w: 472, h: 272}
 
   retention_risk:
-    size: {width: 1200, height: 800}
+    size: {width: 1400, height: 820}
     zones:
-      - {item: title, x: 24, y: 14, w: 960, h: 34}
-      - {item: headline, x: 24, y: 48, w: 960, h: 24}
-      - {item: data_as_of, x: 1000, y: 22, w: 176, h: 30}
-      - {item: date_from, x: 24, y: 84, w: 150, h: 36}
-      - {item: date_to, x: 190, y: 84, w: 150, h: 36}
-      - {item: mart_dim_department.site_id, x: 356, y: 84, w: 150, h: 36}
-      - {item: mart_dim_department.department_id, x: 522, y: 84, w: 190, h: 36}
-      - {item: "legend:turnover_by_month_site", x: 728, y: 84, w: 448, h: 48}
-      # Four tiles, 276 wide, 16 apart.
-      - {item: headcount_tile, x: 24, y: 136, w: 276, h: 80}
-      - {item: turnover_tile, x: 316, y: 136, w: 276, h: 80}
-      - {item: exits_tile, x: 608, y: 136, w: 276, h: 80}
-      - {item: hires_tile, x: 900, y: 136, w: 276, h: 80}
-      - {item: turnover_by_month_site, x: 24, y: 232, w: 760, h: 316}
-      - {item: turnover_by_manager, x: 24, y: 564, w: 760, h: 212}
-      - {item: risk_matrix, x: 800, y: 232, w: 376, h: 508}
-      - {item: "legend:risk_matrix", x: 800, y: 748, w: 376, h: 28}
+      - {item: title, x: 28, y: 16, w: 1120, h: 34}
+      - {item: headline, x: 28, y: 50, w: 1120, h: 24}
+      - {item: data_as_of, x: 1172, y: 24, w: 200, h: 28}
+      - {item: date_from, x: 28, y: 88, w: 170, h: 52}
+      - {item: date_to, x: 214, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.site_id, x: 400, y: 88, w: 170, h: 52}
+      - {item: mart_dim_department.department_id, x: 586, y: 88, w: 220, h: 52}
+      - {item: "legend:turnover_by_month_site", x: 840, y: 88, w: 532, h: 52}
+      # Four tiles, 324 wide, 16 apart.
+      - {item: headcount_tile, x: 28, y: 156, w: 324, h: 84}
+      - {item: turnover_tile, x: 368, y: 156, w: 324, h: 84}
+      - {item: exits_tile, x: 708, y: 156, w: 324, h: 84}
+      - {item: hires_tile, x: 1048, y: 156, w: 324, h: 84}
+      - {item: turnover_by_month_site, x: 28, y: 256, w: 880, h: 300}
+      - {item: turnover_by_manager, x: 28, y: 572, w: 880, h: 220}
+      - {item: risk_matrix, x: 924, y: 256, w: 448, h: 502}
+      - {item: "legend:risk_matrix", x: 924, y: 764, w: 448, h: 28}
+
+# How the views look beyond where they sit: control titles, the month display format, titles shown
+# or not, subtitles, axis titles, the height each event label sits at, legend titles and
+# view fit. Nothing here renames a field: field names and captions stay as decision 2 says.
+look:
+  controls:
+    date_from: From month
+    date_to: To month
+    mart_dim_department.site_id: Site
+    mart_dim_department.department_id: Department
+  month_format: "*mmm yyyy"   # month_start_date and the two month parameters, shown as "Jan 2023"
+  worksheets:
+    data_as_of: {show_title: false}            # its label reads "Data as of ..."
+    absence_sparkline: {show_title: false}     # it sits beside the number, under the tile's title
+    overtime_by_month_site:
+      axis_titles: {cols: Month, rows: Hours per hourly worker}
+      markers: {north_planner_live: top, south_planner_live: top}
+    missing_clock_outs_by_week_site:
+      axis_titles: {cols: Week, rows: Missing clock-out rate}
+      markers: {south_clocks_replaced: center}
+    turnover_by_month_site:
+      axis_titles: {cols: Month, rows: Voluntary turnover rate}
+      markers: {north_planner_live: top, support_hiring_freeze: top, south_planner_live: bottom}
+    overtime_heatmap:
+      legend_title: Hours   # its rows and columns are labelled: site, department, month
+    risk_matrix:
+      subtitle: "Rows: overtime streak, in weeks. Columns: months since the last promotion."
+      legend_title: Turnover
+    turnover_by_manager:
+      subtitle: "Rows: manager, by employee id. Managers whose team averages 10 or more."
+      axis_titles: {cols: Voluntary turnover rate}
+      zoom: fit-width   # 80 managers over the whole history: the bars scroll
