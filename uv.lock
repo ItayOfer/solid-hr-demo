@@ -1245,22 +1245,26 @@ name = "semantic-mcp"
 version = "0.1.0"
 source = { editable = "packages/semantic_mcp" }
 dependencies = [
+    { name = "defusedxml" },
     { name = "duckdb" },
     { name = "mcp" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "snowflake-connector-python" },
     { name = "sqlglot" },
+    { name = "tableauserverclient" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "defusedxml", specifier = ">=0.7" },
     { name = "duckdb", specifier = ">=1.1" },
     { name = "mcp", specifier = ">=2.3,<2.4" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "snowflake-connector-python", specifier = ">=3.14" },
     { name = "sqlglot", specifier = ">=26" },
+    { name = "tableauserverclient", specifier = ">=0.42,<0.43" },
 ]
 
 [[package]]

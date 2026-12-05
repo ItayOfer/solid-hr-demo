@@ -37,7 +37,7 @@ WHERE
 ```
 
 - **Flags:** none
-- **Sources:** glossary `exits`; dbt `mart_fct_employee_month`; columns is_exited_this_month, month_start_date
+- **Sources:** glossary `exits`; dbt `mart_fct_employee_month`; Tableau `Leavers`; columns is_exited_this_month, month_start_date
 - **Corrected** `metrics.exits.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `headcount`: Headcount
@@ -65,7 +65,7 @@ WHERE
 ```
 
 - **Flags:** none
-- **Sources:** glossary `headcount`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, month_start_date
+- **Sources:** glossary `headcount`; dbt `mart_fct_employee_month`; Tableau `Headcount`; columns is_active_at_month_end, month_start_date
 - **Corrected** `metrics.headcount.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
 - **Corrected** `metrics.headcount.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
@@ -93,7 +93,7 @@ WHERE
 ```
 
 - **Flags:** none
-- **Sources:** glossary `hires`; dbt `mart_fct_employee_month`; columns is_hired_this_month, month_start_date
+- **Sources:** glossary `hires`; dbt `mart_fct_employee_month`; Tableau `Hires`; columns is_hired_this_month, month_start_date
 - **Corrected** `metrics.hires.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
 - **Corrected** `metrics.hires.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
@@ -204,7 +204,7 @@ WHERE
 ```
 
 - **Flags:** none
-- **Sources:** glossary `voluntary_turnover_rate`; dbt `mart_fct_employee_month`; columns is_active_at_month_end, is_active_at_month_start, is_voluntary_exit, month_start_date, site_id
+- **Sources:** glossary `voluntary_turnover_rate`; dbt `mart_fct_employee_month`; Tableau `Voluntary turnover rate (monthly)`; columns is_active_at_month_end, is_active_at_month_start, is_voluntary_exit, month_start_date, site_id
 - **Corrected** `metrics.voluntary_turnover_rate.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
 - **Corrected** `metrics.voluntary_turnover_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
@@ -267,7 +267,7 @@ WHERE
 ```
 
 - **Flags:** none
-- **Sources:** glossary `budget_used_rate`; dbt `mart_fct_department_month`; columns budget_usd, month_start_date, pay_cost_usd
+- **Sources:** glossary `budget_used_rate`; dbt `mart_fct_department_month`; Tableau `Budget used`; columns budget_usd, month_start_date, pay_cost_usd
 - **Corrected** `metrics.budget_used_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
 ### `pay_cost_usd`: Pay cost
@@ -325,7 +325,7 @@ WHERE
 ```
 
 - **Flags:** none
-- **Sources:** glossary `avg_weekly_overtime_hours`; dbt `mart_fct_employee_month`; columns employed_days, month_start_date, overtime_hours, pay_basis, site_id
+- **Sources:** glossary `avg_weekly_overtime_hours`; dbt `mart_fct_employee_month`; Tableau `Average weekly overtime per hourly worker`; columns employed_days, month_start_date, overtime_hours, pay_basis, site_id
 - **Corrected** `metrics.avg_weekly_overtime_hours.dimensions`: Dropped exit_reason: an outcome of leaving, not a breakdown of the people counted (turnover by exit reason came out near 2.0).
 - **Corrected** `metrics.avg_weekly_overtime_hours.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
@@ -381,7 +381,7 @@ FROM mart_fct_employee_day
 ```
 
 - **Flags:** none
-- **Sources:** glossary `late_arrival_rate`; dbt `mart_fct_employee_day`; columns is_late_arrival, is_scheduled, punch_count, work_date
+- **Sources:** glossary `late_arrival_rate`; dbt `mart_fct_employee_day`; Tableau `Late-arrival rate`; columns is_late_arrival, is_scheduled, punch_count, work_date
 - **Corrected** `metrics.late_arrival_rate.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
 - **Corrected** `metrics.late_arrival_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
@@ -411,7 +411,7 @@ WHERE
 ```
 
 - **Flags:** none
-- **Sources:** glossary `missing_clock_out_rate`; dbt `mart_fct_employee_day`; columns is_missing_clock_out, punch_count, site_id, work_date
+- **Sources:** glossary `missing_clock_out_rate`; dbt `mart_fct_employee_day`; Tableau `Missing clock-out rate`; columns is_missing_clock_out, punch_count, site_id, work_date
 - **Corrected** `metrics.missing_clock_out_rate.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
 - **Corrected** `metrics.missing_clock_out_rate.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
@@ -509,7 +509,7 @@ FROM (
 ```
 
 - **Flags:** none
-- **Sources:** glossary `absence_rate_weekly`; dbt `mart_fct_employee_day`; columns employee_id, is_on_leave, is_scheduled, leave_type_id, site_id, work_date
+- **Sources:** glossary `absence_rate_weekly`; dbt `mart_fct_employee_day`; Tableau `Absence rate (weekly)`; columns employee_id, is_on_leave, is_scheduled, leave_type_id, site_id, work_date
 - **Corrected** `metrics.absence_rate_weekly.dimensions`: Dropped leave_type: the outcome these rates count, not a breakdown of the people rostered.
 - **Corrected** `metrics.absence_rate_weekly.flags`: Settled at certification: dimensions outside the grain kept: they describe the people or events counted (job, tenure, overtime streak, promotion gap, site kind, planner method and the like); outcomes dropped above.
 
@@ -916,6 +916,10 @@ Paths a rule had to pick:
 ## Table notes
 
 - `mart_dim_company_event`: No fact joins to this table. Read it through the ad hoc SQL fallback, for example to explain a change in a metric.
+- `mart_dim_date`: Tableau helper `date range (week)` (date range): listed, not mapped.
+- `mart_fct_department_month`: Tableau helper `date range (department month)` (date range): listed, not mapped.
+- `mart_fct_employee_day`: Tableau helper `data as of` (data as of): listed, not mapped. Tableau helper `date range (day)` (date range): listed, not mapped.
+- `mart_fct_employee_month`: Tableau helper `date range (month)` (date range): listed, not mapped. Tableau helper `min_team_size` (min_team_size): listed, not mapped. Tableau band `overtime streak band` groups current_overtime_streak_weeks; mapped to the dimension `current_overtime_streak_weeks`. Tableau band `promotion gap band` groups months_since_last_promotion; mapped to the dimension `months_since_last_promotion`.
 - `mart_fct_lifecycle_event`: Its data starts on 2010-03-01, before the other facts' 2023-01-01; every metric on it carries a flag.
 
 ## Corrections

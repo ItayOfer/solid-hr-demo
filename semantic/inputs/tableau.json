@@ -1,0 +1,1229 @@
+{
+ "calculated_fields": [
+  {
+   "band_column": null,
+   "caption": "Absence rate (weekly)",
+   "formula": "// glossary: absence_rate_weekly\nAVG({INCLUDE [employee_id (mart_fct_employee_day)], [week_start_date] :\nMAX(IF ([is_scheduled] OR [is_on_leave]) AND [site_id (mart_fct_employee_day)] <> \"head_office\"\nTHEN (IF [leave_type_id] = \"sick\" OR [leave_type_id] = \"unpaid\" THEN 1 ELSE 0 END)\nEND)})",
+   "glossary_id": "absence_rate_weekly",
+   "kind": "glossary",
+   "name": "Calculation_083579186942342285",
+   "purpose": null,
+   "reads": [
+    "mart_dim_date.week_start_date",
+    "mart_fct_employee_day.employee_id",
+    "mart_fct_employee_day.is_on_leave",
+    "mart_fct_employee_day.is_scheduled",
+    "mart_fct_employee_day.leave_type_id",
+    "mart_fct_employee_day.site_id"
+   ],
+   "used_by": [
+    "absence_sparkline",
+    "absence_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Average weekly overtime per hourly worker",
+   "formula": "// glossary: avg_weekly_overtime_hours\nSUM(IF [pay_basis] = \"hourly\" THEN [overtime_hours] END)\n/ (SUM(IF [pay_basis] = \"hourly\" THEN [employed_days] END) / 7)",
+   "glossary_id": "avg_weekly_overtime_hours",
+   "kind": "glossary",
+   "name": "Calculation_312386667786601739",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_month.employed_days",
+    "mart_fct_employee_month.overtime_hours",
+    "mart_fct_employee_month.pay_basis"
+   ],
+   "used_by": [
+    "overtime_by_month_site",
+    "overtime_heatmap",
+    "overtime_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Budget used",
+   "formula": "// glossary: budget_used_rate\nSUM(IF NOT ISNULL([budget_usd]) THEN [pay_cost_usd (mart_fct_department_month)] END)\n/ SUM([budget_usd])",
+   "glossary_id": "budget_used_rate",
+   "kind": "glossary",
+   "name": "Calculation_979690498951914133",
+   "purpose": null,
+   "reads": [
+    "mart_fct_department_month.budget_usd",
+    "mart_fct_department_month.pay_cost_usd"
+   ],
+   "used_by": [
+    "budget_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Headcount",
+   "formula": "// glossary: headcount\nSUM(IF [month_start_date] = {FIXED : MAX([month_start_date])} AND [is_active_at_month_end] THEN 1 ELSE 0 END)",
+   "glossary_id": "headcount",
+   "kind": "glossary",
+   "name": "Calculation_529523805354360226",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_month.is_active_at_month_end",
+    "mart_fct_employee_month.month_start_date"
+   ],
+   "used_by": [
+    "headcount_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Hires",
+   "formula": "// glossary: hires\nSUM(IF [is_hired_this_month] THEN 1 ELSE 0 END)",
+   "glossary_id": "hires",
+   "kind": "glossary",
+   "name": "Calculation_447585193993737777",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_month.is_hired_this_month"
+   ],
+   "used_by": [
+    "hires_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Late-arrival rate",
+   "formula": "// glossary: late_arrival_rate\nSUM(IF [is_late_arrival] THEN 1 ELSE 0 END)\n/ SUM(IF [is_scheduled] AND [punch_count] > 0 THEN 1 ELSE 0 END)",
+   "glossary_id": "late_arrival_rate",
+   "kind": "glossary",
+   "name": "Calculation_083252692778480900",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_day.is_late_arrival",
+    "mart_fct_employee_day.is_scheduled",
+    "mart_fct_employee_day.punch_count"
+   ],
+   "used_by": [
+    "late_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Leavers",
+   "formula": "// glossary: exits\nSUM(IF [is_exited_this_month] THEN 1 ELSE 0 END)",
+   "glossary_id": "exits",
+   "kind": "glossary",
+   "name": "Calculation_240673717189354130",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_month.is_exited_this_month"
+   ],
+   "used_by": [
+    "exits_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Missing clock-out rate",
+   "formula": "// glossary: missing_clock_out_rate\nSUM(IF [is_missing_clock_out] THEN 1 ELSE 0 END)\n/ SUM(IF [punch_count] > 0 THEN 1 ELSE 0 END)",
+   "glossary_id": "missing_clock_out_rate",
+   "kind": "glossary",
+   "name": "Calculation_965676148016487994",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_day.is_missing_clock_out",
+    "mart_fct_employee_day.punch_count"
+   ],
+   "used_by": [
+    "missing_clock_outs_by_week_site",
+    "missing_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "Voluntary turnover rate (monthly)",
+   "formula": "// glossary: voluntary_turnover_rate\nSUM(IF [is_voluntary_exit] THEN 1 ELSE 0 END)\n/ ((SUM(IF [is_active_at_month_start] THEN 1 ELSE 0 END) + SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)) / 2)",
+   "glossary_id": "voluntary_turnover_rate",
+   "kind": "glossary",
+   "name": "Calculation_664304669937577328",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_month.is_active_at_month_end",
+    "mart_fct_employee_month.is_active_at_month_start",
+    "mart_fct_employee_month.is_voluntary_exit"
+   ],
+   "used_by": [
+    "risk_matrix",
+    "turnover_by_manager",
+    "turnover_by_month_site",
+    "turnover_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "data as of",
+   "formula": "// helper: data as of\n{FIXED : MAX([work_date])}",
+   "glossary_id": null,
+   "kind": "helper",
+   "name": "Calculation_678743768019083498",
+   "purpose": "data as of",
+   "reads": [
+    "mart_fct_employee_day.work_date"
+   ],
+   "used_by": [
+    "data_as_of"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "date range (day)",
+   "formula": "// helper: date range\n[work_date] >= [date_from] AND [work_date] < DATE(DATEADD('month', 1, [date_to]))",
+   "glossary_id": null,
+   "kind": "helper",
+   "name": "Calculation_336355118251015824",
+   "purpose": "date range",
+   "reads": [
+    "mart_fct_employee_day.work_date"
+   ],
+   "used_by": [
+    "late_tile",
+    "missing_clock_outs_by_week_site",
+    "missing_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "date range (department month)",
+   "formula": "// helper: date range\n[month_start_date (mart_fct_department_month)] >= [date_from] AND [month_start_date (mart_fct_department_month)] <= [date_to]",
+   "glossary_id": null,
+   "kind": "helper",
+   "name": "Calculation_488264010968723466",
+   "purpose": "date range",
+   "reads": [
+    "mart_fct_department_month.month_start_date"
+   ],
+   "used_by": [
+    "budget_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "date range (month)",
+   "formula": "// helper: date range\n[month_start_date] >= [date_from] AND [month_start_date] <= [date_to]",
+   "glossary_id": null,
+   "kind": "helper",
+   "name": "Calculation_448753877728870950",
+   "purpose": "date range",
+   "reads": [
+    "mart_fct_employee_month.month_start_date"
+   ],
+   "used_by": [
+    "exits_tile",
+    "headcount_tile",
+    "hires_tile",
+    "overtime_by_month_site",
+    "overtime_heatmap",
+    "overtime_tile",
+    "risk_matrix",
+    "turnover_by_manager",
+    "turnover_by_month_site",
+    "turnover_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "date range (week)",
+   "formula": "// helper: date range\n[week_start_date] >= [date_from] AND [week_start_date] < DATE(DATEADD('month', 1, [date_to]))",
+   "glossary_id": null,
+   "kind": "helper",
+   "name": "Calculation_053400716855304381",
+   "purpose": "date range",
+   "reads": [
+    "mart_dim_date.week_start_date"
+   ],
+   "used_by": [
+    "absence_sparkline",
+    "absence_tile"
+   ]
+  },
+  {
+   "band_column": null,
+   "caption": "min_team_size",
+   "formula": "// helper: min_team_size\nAVG({INCLUDE [month_start_date] : MAX({FIXED [manager_employee_id], [month_start_date] : SUM(IF [is_active_at_month_end] THEN 1 ELSE 0 END)})}) >= 10",
+   "glossary_id": null,
+   "kind": "helper",
+   "name": "Calculation_762547494174292925",
+   "purpose": "min_team_size",
+   "reads": [
+    "mart_fct_employee_month.is_active_at_month_end",
+    "mart_fct_employee_month.manager_employee_id",
+    "mart_fct_employee_month.month_start_date"
+   ],
+   "used_by": [
+    "turnover_by_manager"
+   ]
+  },
+  {
+   "band_column": "current_overtime_streak_weeks",
+   "caption": "overtime streak band",
+   "formula": "// band: current_overtime_streak_weeks\nIF [current_overtime_streak_weeks] = 0 THEN \"0\"\nELSEIF [current_overtime_streak_weeks] <= 5 THEN \"1-5\"\nELSE \"6+\"\nEND",
+   "glossary_id": null,
+   "kind": "band",
+   "name": "Calculation_774317914387621495",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_month.current_overtime_streak_weeks"
+   ],
+   "used_by": [
+    "risk_matrix"
+   ]
+  },
+  {
+   "band_column": "months_since_last_promotion",
+   "caption": "promotion gap band",
+   "formula": "// band: months_since_last_promotion\nIF [months_since_last_promotion] <= 11 THEN \"0-11\"\nELSEIF [months_since_last_promotion] <= 23 THEN \"12-23\"\nELSE \"24+\"\nEND",
+   "glossary_id": null,
+   "kind": "band",
+   "name": "Calculation_266178878928435131",
+   "purpose": null,
+   "reads": [
+    "mart_fct_employee_month.months_since_last_promotion"
+   ],
+   "used_by": [
+    "risk_matrix"
+   ]
+  }
+ ],
+ "dashboards": [
+  {
+   "name": "Attendance and overtime anomalies",
+   "worksheets": [
+    "absence_sparkline",
+    "absence_tile",
+    "budget_tile",
+    "data_as_of",
+    "late_tile",
+    "missing_clock_outs_by_week_site",
+    "missing_tile",
+    "overtime_by_month_site",
+    "overtime_heatmap",
+    "overtime_tile"
+   ]
+  },
+  {
+   "name": "Retention and turnover risk",
+   "worksheets": [
+    "data_as_of",
+    "exits_tile",
+    "headcount_tile",
+    "hires_tile",
+    "risk_matrix",
+    "turnover_by_manager",
+    "turnover_by_month_site",
+    "turnover_tile"
+   ]
+  }
+ ],
+ "data_source": {
+  "fields": [
+   {
+    "column": "budget_usd",
+    "name": "budget_usd",
+    "table": "mart_fct_department_month"
+   },
+   {
+    "column": "calendar_date",
+    "name": "calendar_date",
+    "table": "mart_dim_date"
+   },
+   {
+    "column": "current_overtime_streak_weeks",
+    "name": "current_overtime_streak_weeks",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "department_id",
+    "name": "department_id",
+    "table": "mart_dim_department"
+   },
+   {
+    "column": "department_id",
+    "name": "department_id (mart_fct_department_month)",
+    "table": "mart_fct_department_month"
+   },
+   {
+    "column": "department_id",
+    "name": "department_id (mart_fct_employee_day)",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "department_id",
+    "name": "department_id (mart_fct_employee_month)",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "employed_days",
+    "name": "employed_days",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "employee_id",
+    "name": "employee_id (mart_fct_employee_day)",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "is_active_at_month_end",
+    "name": "is_active_at_month_end",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "is_active_at_month_start",
+    "name": "is_active_at_month_start",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "is_exited_this_month",
+    "name": "is_exited_this_month",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "is_hired_this_month",
+    "name": "is_hired_this_month",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "is_late_arrival",
+    "name": "is_late_arrival",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "is_missing_clock_out",
+    "name": "is_missing_clock_out",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "is_on_leave",
+    "name": "is_on_leave",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "is_scheduled",
+    "name": "is_scheduled",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "is_voluntary_exit",
+    "name": "is_voluntary_exit",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "leave_type_id",
+    "name": "leave_type_id",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "manager_employee_id",
+    "name": "manager_employee_id",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "month_start_date",
+    "name": "month_start_date",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "month_start_date",
+    "name": "month_start_date (mart_fct_department_month)",
+    "table": "mart_fct_department_month"
+   },
+   {
+    "column": "months_since_last_promotion",
+    "name": "months_since_last_promotion",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "overtime_hours",
+    "name": "overtime_hours",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "pay_basis",
+    "name": "pay_basis",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "pay_cost_usd",
+    "name": "pay_cost_usd (mart_fct_department_month)",
+    "table": "mart_fct_department_month"
+   },
+   {
+    "column": "punch_count",
+    "name": "punch_count",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "site_id",
+    "name": "site_id",
+    "table": "mart_dim_department"
+   },
+   {
+    "column": "site_id",
+    "name": "site_id (mart_fct_employee_day)",
+    "table": "mart_fct_employee_day"
+   },
+   {
+    "column": "site_id",
+    "name": "site_id (mart_fct_employee_month)",
+    "table": "mart_fct_employee_month"
+   },
+   {
+    "column": "week_start_date",
+    "name": "week_start_date",
+    "table": "mart_dim_date"
+   },
+   {
+    "column": "work_date",
+    "name": "work_date",
+    "table": "mart_fct_employee_day"
+   }
+  ],
+  "name": "Parcelo HR marts",
+  "relationships": [
+   {
+    "child": "mart_fct_department_month.department_id",
+    "parent": "mart_dim_department.department_id"
+   },
+   {
+    "child": "mart_fct_employee_day.department_id",
+    "parent": "mart_dim_department.department_id"
+   },
+   {
+    "child": "mart_fct_employee_month.department_id",
+    "parent": "mart_dim_department.department_id"
+   },
+   {
+    "child": "mart_dim_date.calendar_date",
+    "parent": "mart_fct_employee_day.work_date"
+   }
+  ]
+ },
+ "parameters": [
+  {
+   "default": "2023-01-01",
+   "name": "date_from",
+   "type": "date"
+  },
+  {
+   "default": "2026-11-01",
+   "name": "date_to",
+   "type": "date"
+  }
+ ],
+ "project": "Parcelo HR",
+ "version": 1,
+ "workbook": "Parcelo HR dashboards",
+ "worksheets": [
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Absence rate (weekly)"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "week_start_date"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (week)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "absence_sparkline"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Absence rate (weekly)"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (week)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "absence_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Budget used"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (department month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "budget_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "None",
+     "field": "data as of"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "data_as_of"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Leavers"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "exits_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Headcount"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": true,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "headcount_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Hires"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "hires_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Late-arrival rate"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (day)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "late_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Missing clock-out rate"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "site_id"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "week_start_date"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (day)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id (mart_fct_employee_day)",
+     "kind": "values",
+     "values": [
+      "north",
+      "south",
+      "support"
+     ]
+    }
+   ],
+   "name": "missing_clock_outs_by_week_site"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Missing clock-out rate"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (day)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "missing_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Average weekly overtime per hourly worker"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "month_start_date"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "site_id"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id (mart_fct_employee_month)",
+     "kind": "values",
+     "values": [
+      "north",
+      "south"
+     ]
+    }
+   ],
+   "name": "overtime_by_month_site"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Average weekly overtime per hourly worker"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "department_id"
+    },
+    {
+     "calculated": false,
+     "derivation": "Month-Trunc",
+     "field": "month_start_date"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "site_id"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id (mart_fct_employee_month)",
+     "kind": "values",
+     "values": [
+      "north",
+      "south"
+     ]
+    }
+   ],
+   "name": "overtime_heatmap"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Average weekly overtime per hourly worker"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "overtime_tile"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Voluntary turnover rate (monthly)"
+    },
+    {
+     "calculated": true,
+     "derivation": "None",
+     "field": "overtime streak band"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "pay_basis"
+    },
+    {
+     "calculated": true,
+     "derivation": "None",
+     "field": "promotion gap band"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "pay_basis",
+     "kind": "values",
+     "values": [
+      "hourly"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "risk_matrix"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Voluntary turnover rate (monthly)"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "manager_employee_id"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": true,
+     "context": false,
+     "field": "min_team_size",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "turnover_by_manager"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Voluntary turnover rate (monthly)"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "month_start_date"
+    },
+    {
+     "calculated": false,
+     "derivation": "None",
+     "field": "site_id"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "turnover_by_month_site"
+  },
+  {
+   "fields": [
+    {
+     "calculated": true,
+     "derivation": "User",
+     "field": "Voluntary turnover rate (monthly)"
+    }
+   ],
+   "filters": [
+    {
+     "calculated": true,
+     "context": false,
+     "field": "date range (month)",
+     "kind": "values",
+     "values": [
+      "true"
+     ]
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "department_id",
+     "kind": "all",
+     "values": []
+    },
+    {
+     "calculated": false,
+     "context": false,
+     "field": "site_id",
+     "kind": "all",
+     "values": []
+    }
+   ],
+   "name": "turnover_tile"
+  }
+ ]
+}

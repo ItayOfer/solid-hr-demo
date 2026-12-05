@@ -1453,6 +1453,9 @@ dimensions:
     via:
       mart_fct_employee_month:
         column: current_overtime_streak_weeks
+    sources:
+      tableau:
+        - overtime streak band
   - id: department
     name: Department
     description: The person's department that day.
@@ -1960,6 +1963,9 @@ dimensions:
     via:
       mart_fct_employee_month:
         column: months_since_last_promotion
+    sources:
+      tableau:
+        - promotion gap band
   - id: new_job_level
     name: New job level
     description: Job level just after the event; null for an exit.
@@ -2316,7 +2322,8 @@ metrics:
     sources:
       glossary: absence_rate_weekly
       dbt: mart_fct_employee_day
-      tableau: []
+      tableau:
+        - Absence rate (weekly)
       columns:
         - employee_id
         - is_on_leave
@@ -2503,7 +2510,8 @@ metrics:
     sources:
       glossary: avg_weekly_overtime_hours
       dbt: mart_fct_employee_month
-      tableau: []
+      tableau:
+        - Average weekly overtime per hourly worker
       columns:
         - employed_days
         - month_start_date
@@ -2550,7 +2558,8 @@ metrics:
     sources:
       glossary: budget_used_rate
       dbt: mart_fct_department_month
-      tableau: []
+      tableau:
+        - Budget used
       columns:
         - budget_usd
         - month_start_date
@@ -2652,7 +2661,8 @@ metrics:
     sources:
       glossary: exits
       dbt: mart_fct_employee_month
-      tableau: []
+      tableau:
+        - Leavers
       columns:
         - is_exited_this_month
         - month_start_date
@@ -2706,7 +2716,8 @@ metrics:
     sources:
       glossary: headcount
       dbt: mart_fct_employee_month
-      tableau: []
+      tableau:
+        - Headcount
       columns:
         - is_active_at_month_end
         - month_start_date
@@ -2757,7 +2768,8 @@ metrics:
     sources:
       glossary: hires
       dbt: mart_fct_employee_month
-      tableau: []
+      tableau:
+        - Hires
       columns:
         - is_hired_this_month
         - month_start_date
@@ -2914,7 +2926,8 @@ metrics:
     sources:
       glossary: late_arrival_rate
       dbt: mart_fct_employee_day
-      tableau: []
+      tableau:
+        - Late-arrival rate
       columns:
         - is_late_arrival
         - is_scheduled
@@ -3055,7 +3068,8 @@ metrics:
     sources:
       glossary: missing_clock_out_rate
       dbt: mart_fct_employee_day
-      tableau: []
+      tableau:
+        - Missing clock-out rate
       columns:
         - is_missing_clock_out
         - punch_count
@@ -3799,7 +3813,8 @@ metrics:
     sources:
       glossary: voluntary_turnover_rate
       dbt: mart_fct_employee_month
-      tableau: []
+      tableau:
+        - Voluntary turnover rate (monthly)
       columns:
         - is_active_at_month_end
         - is_active_at_month_start

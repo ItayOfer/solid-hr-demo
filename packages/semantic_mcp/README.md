@@ -7,11 +7,12 @@ It reads:
 - the warehouse's metadata: tables, columns, types, comments, small category values with their labels, and date ranges (Snowflake);
 - dbt's manifest: descriptions, keys from `unique` tests, joins from `relationships` tests, and lineage;
 - an approved glossary of metric definitions, each with a worked example (format: `spec/README.md`; this demo's is `spec/glossary.yml`);
-- optionally, a vocabulary pack of business synonyms shipped with the package (`hr`).
+- optionally, a vocabulary pack of business synonyms shipped with the package (`hr`);
+- optionally, a published Tableau workbook: its fields, calculated fields, worksheets and dashboards (see "Optional: a Tableau workbook" below).
 
 It writes one layer file in format v1 (`semantic/README.md` is the full reference) and a review page for the person who certifies. There is no LLM in the loop: the same inputs give the same draft, byte for byte, and every choice a rule can't settle becomes a flag on the review page.
 
-This repository's own use is in `semantic/`, run through `make semantic-inputs`, `make semantic-build` and `make certify`. To run the agent on it, see the quickstart in the [top-level README](../../README.md).
+This repository's own use is in `semantic/`, run through `make semantic-inputs`, `make semantic-build`, `make semantic-tableau` and `make certify`. To run the agent on it, see the quickstart in the [top-level README](../../README.md).
 
 ## Use it on your own warehouse
 
@@ -53,6 +54,24 @@ To see the SQL the server would run for one request:
 ```bash
 semantic-mcp compile --layer my_layer/hr.semantic.yml --metric headcount --by site --from 2025-01-01 --to 2025-03-31
 ```
+
+### Optional: a Tableau workbook
+
+If the client's dashboards are a published Tableau workbook, the layer can map its calculated fields and prove it reproduces their numbers. Each calculated field's formula starts with a line that says what it is: `// glossary: <metric id>`, `// band: <mart column>` or `// helper: <purpose>`.
+
+```bash
+semantic-mcp introspect tableau --config my_layer/build.yml --workbook "<workbook>" --env-file <env file>
+semantic-mcp build --config my_layer/build.yml
+semantic-mcp validate --layer my_layer/hr.semantic.yml --tableau --config my_layer/build.yml --tableau-input my_layer/inputs/tableau.json --env-file <env file> --connection <connection>
+```
+
+- **`introspect tableau`** downloads the workbook and its published data source, without extracts, into a temporary folder that it deletes after the run. It writes `inputs/tableau.json` (the path `inputs.tableau` names in `build.yml`): the data source's fields and the mart columns they read, the parameters, the calculated fields with their kind, the worksheets with their fields and filters, and the dashboards. The file holds no server, site, token or connection details. `--project` picks the project when two workbooks share a name.
+- **`build`** then maps each glossary field to its metric's `sources.tableau` and each band field to its dimension's, and lists the helper fields on the review page. A field whose glossary id is unknown, or whose formula reads other columns than its metric, is flagged.
+- **`validate --tableau`** first builds the draft without corrections and fails on any Tableau flag that no correction resolves. A metric's Tableau flag is resolved only by the correction that removes it, and only if that correction's reason contains the phrase `Tableau field "<caption>"`: the words in any case, the field's caption exactly, in double quotes (for example `Tableau field "Headcount": …`). A note about a field that no metric or dimension carries is resolved by any correction whose reason contains that phrase. Then it reads each worksheet that shows a mapped field through Tableau's REST API, in the dashboards' default state and with the date range set to January to March 2025. Every row the view shows must equal the layer's number for the same group. It prints `ok <field> <worksheet>: N rows` or `fail …`, then `fields: N ok of M`.
+
+Both Tableau commands read four keys from the env file, and nothing else: `TABLEAU_SERVER_URL`, `TABLEAU_SITE_CONTENT_URL`, `TABLEAU_PAT_NAME` and `TABLEAU_PAT_SECRET` (a personal access token). They never print them. Each run signs in once and signs out at the end. A second sign-in with the same token ends the first session, so run one Tableau command at a time.
+
+In this repository, `make semantic-tableau` runs all three steps (with `build --check` in place of `build`), reading the main checkout's `.env`.
 
 ### 3. Correct
 
