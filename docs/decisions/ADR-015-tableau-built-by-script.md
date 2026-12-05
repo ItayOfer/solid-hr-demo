@@ -30,7 +30,7 @@ What we found on 4 December:
 
 Option 2, with a hand fallback:
 
-- **What the generator is.** `scripts/tab/build.py` writes the data source (`.tds`) and the workbook (`.twb`) from `tableau/workbook.yml` and `tableau/layout.yml`. It validates the workbook against Tableau's official XSD for 2026.3, the site's release, and the generated workbook declares version 26.3. The lead vendored the XSD under `tableau/xsd/2026_3/`, with its licence, and validation never fetches anything over the network. It publishes both into the project "Parcelo HR" through the REST API with Itay's token, creates the extract, and renders screenshots.
+- **What the generator is.** `scripts/tab/build.py` writes the data source (`.tds`) and the workbook (`.twb`) from `tableau/workbook.yml` and `tableau/layout.yml`. It validates the workbook against Tableau's official XSD for 2026.3, the site's release, and both generated files declare format version 18.1, as every real Tableau file does (Tableau Cloud 2026.3.4 refuses a file that declares 26.3; see the Result). The lead vendored the XSD under `tableau/xsd/2026_3/`, with its licence, and validation never fetches anything over the network. It publishes both into the project "Parcelo HR" through the REST API with Itay's token, creates the extract, and renders screenshots.
 - **Look first, then build.** A layout agent (tableau-guide, Sonnet) turns the G4 wireframes into `tableau/layout.yml`, every zone's position and size, and renders a preview of each dashboard. Itay approves the preview before the build agent (tableau-guide, Opus) writes the generator.
 - **What scripts may change in Tableau:**
   - create or overwrite exactly two items: the data source "Parcelo HR marts" and the workbook "Parcelo HR dashboards" (their names read from `workbook.yml`);
@@ -77,4 +77,22 @@ Generate the data source's calculations into the published data source, and keep
 
 ## Result
 
-_Filled in T3's PR: what was generated, what (if anything) was finished by hand, and why._
+**Everything was generated; nothing was finished by hand.** `scripts/tab/build.py` generated the data source "Parcelo HR marts" and the workbook "Parcelo HR dashboards" from `tableau/workbook.yml` and `tableau/layout.yml`, and published them into "Parcelo HR". Itay embedded his Snowflake token himself (N9); no script or agent entered a credential.
+
+- **Evidence.**
+  - Offline: the 5 acceptance tests and the build's own unit tests, including the guard and never-shown.
+  - Live: `make tableau-check` gives 14 of 14, and `make tableau-parity` gives 51 of 51, on the published workbook.
+  - Screenshots compared with the previews Itay approved.
+- **Format version.** Tableau Cloud 2026.3.4 refuses a file that declares version 26.3 ("Version mismatch"). Both files declare format version 18.1, like every real Tableau file on the site, and the workbook is validated against the official 2026.3 XSD.
+  - Tableau's validate-only Validate Workbook is information only: for 26.3 its schema doesn't compile, and for 18.1 it uses an older schema.
+- **Data-source causes.** Three causes cost four rounds of Itay's credential step, because every republish of the data source wipes the embedded credential. Each is fixed and now has a test:
+  1. the TIME columns were declared as measures, so Tableau couldn't load the data source;
+  2. the metadata ordinals repeated across tables;
+  3. the connection listed its tables in the spec's order, not in the order Tableau walks the relationship tree (depth first from the root, children alphabetically). The extract then put three tables' columns under the wrong logical tables. Tableau's own sample data sources list them in that walk order.
+- **Safety stop.** `--publish-source` now refuses to replace a data source that already has an extract unless `--replace-source` is given, and says the credential would be wiped.
+- **The look,** with the workbook republished only:
+  - site legends with every site, from a wider legend zone in `layout.yml` (lead-approved);
+  - staggered event-marker labels, keeping the full titles;
+  - plain axis titles, with no raw field labels.
+
+  Tableau ignored a custom date format on the axes, so the axis ticks keep Tableau's default ("Nov 1, 22"). That is a known, cosmetic limit.

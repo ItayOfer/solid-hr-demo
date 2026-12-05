@@ -13,4 +13,4 @@ SHA-256 of `2026_3/twb_2026.3.0.xsd`, checked by `tests/tableau/test_p4_build.py
 0379da3a9c6e2d035be5112aad0d08b0c9d0476ef36917189a31ae4f7e76eac1
 ```
 
-The generated workbook declares version 26.3, matching this schema, as Tableau's schema README asks. `LICENSE.txt` is upstream's licence (Apache 2.0), which goes with the copy.
+Both generated files declare format version 18.1, as every real Tableau file does (Tableau Cloud 2026.3.4 refuses 26.3), and the workbook validates against this schema. `LICENSE.txt` is upstream's licence (Apache 2.0), which goes with the copy.
