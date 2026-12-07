@@ -72,6 +72,7 @@ Both dashboards read the same data source. Each has a site filter, a department 
 
 - **KPI tiles:** weekly overtime per hourly worker, late-arrival rate, missing clock-out rate, budget used, and weekly absence rate.
 - **Main chart:** average weekly overtime per hourly worker by month, for North and South, with company events marked. Beside it are weekly absence, overtime by department and month as a heatmap, and the missing clock-out rate by week and site.
+- **Whom it covers:** overtime is for hourly staff at North and South; clock-in measures cover everyone on a roster, customer support included. Head office doesn't clock in, so only its budget shows.
 - **Click actions:**
   - A site in the main chart filters the heatmap and the clock-out chart to that site.
   - A department in the heatmap filters the main chart and the clock-out chart to that department.

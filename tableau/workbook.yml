@@ -247,7 +247,7 @@ workbook:
       filters: [date range (month)]
       context: []
       chart_filters: {}
-      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
+      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed. Hourly staff only.
       event_markers: []
 
     - name: late_tile
@@ -261,7 +261,7 @@ workbook:
       filters: [date range (day)]
       context: []
       chart_filters: {}
-      tooltip: Late-arrival rate. The share of scheduled shifts where the person clocked in more than 5 minutes after the shift's start.
+      tooltip: Late-arrival rate. The share of scheduled shifts where the person clocked in more than 5 minutes after the shift's start. Head office does not clock in.
       event_markers: []
 
     - name: missing_tile
@@ -275,7 +275,7 @@ workbook:
       filters: [date range (day)]
       context: []
       chart_filters: {}
-      tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
+      tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown. Head office does not clock in.
       event_markers: []
 
     - name: budget_tile
@@ -303,7 +303,7 @@ workbook:
       filters: [date range (week)]
       context: []
       chart_filters: {}
-      tooltip: Absence rate (weekly). The share of people on a roster who were absent from work for at least one day in a given week, for illness or other unplanned reasons.
+      tooltip: Absence rate (weekly). The share of people on a roster who were absent from work for at least one day in a given week, for illness or other unplanned reasons. Head office is not counted.
       event_markers: []
 
     - name: absence_sparkline
@@ -332,7 +332,7 @@ workbook:
       context: []
       chart_filters:
         mart_fct_employee_month.site_id: [north, south]
-      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
+      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed. Hourly staff at North and South.
       event_markers:
         - {event: north_planner_live, date: 2024-07-01, label: North planner}
         - {event: south_planner_live, date: 2025-06-02, label: South planner}
@@ -349,7 +349,7 @@ workbook:
       context: []
       chart_filters:
         mart_fct_employee_month.site_id: [north, south]
-      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed.
+      tooltip: Average weekly overtime per hourly worker. The overtime hours an average hourly worker puts in each week they are employed. Hourly staff at North and South.
       event_markers: []
 
     - name: missing_clock_outs_by_week_site
@@ -364,7 +364,7 @@ workbook:
       context: []
       chart_filters:
         mart_fct_employee_day.site_id: [north, south, support]
-      tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown.
+      tooltip: Missing clock-out rate. The share of clocked-in days where a clock-in has no matching clock-out, so the hours worked are unknown. North, South and customer support clock in.
       event_markers:
         - {event: south_clocks_replaced, date: 2025-03-10, label: South clocks replaced}
 
@@ -454,7 +454,7 @@ workbook:
       context: []
       chart_filters:
         mart_fct_employee_month.pay_basis: [hourly]
-      tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month.
+      tooltip: Voluntary turnover rate (monthly). Of the people we had in an average month, the share who resigned that month. Hourly staff only.
       event_markers: []
 
     - name: turnover_by_manager
