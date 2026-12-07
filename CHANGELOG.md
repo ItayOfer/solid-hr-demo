@@ -4,6 +4,22 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## Unreleased
 
+## v1.0.0 submission (2026-12-07)
+
+- test: P6 acceptance tests, spec and make gate-p6 (#136)
+- docs: summary document, ERD pictures and README (P6-T2) (#139)
+- feat(docs): dashboard links, the summary PDF and ADR-017's scan (P6-T3) (#141)
+- feat(tableau): publish only the two dashboards, hide the 17 worksheet views (P6-T4) (#142)
+- docs: P6 amendment, task T5: cleanup in place and how it was built (#144)
+- test: P6-T5 acceptance tests and gate rows (#145)
+- docs: the cleanup in place and how it was built (P6-T5) (#146)
+- docs: the README says the client must be signed in; other MCP clients (#148)
+- docs: the architecture as a system design; the lifecycle as a road and a loop (#151)
+- docs: the summary PDF's layout: core ERD by area, one page per dashboard (#152)
+- docs: close P6 at gate G11 (#153)
+
+The submission: the summary document with its ERD, the two dashboards and the agent guide (D1 to D3); only the two dashboards published; the repository cleaned in place under ADR-018, with how it was built and the system design. Gate G11: 29 of 29 automated rows, the exit audit and the owner's hand checks.
+
 ## v0.6.0 evals (2026-12-05)
 
 - test: P5 acceptance tests, spec and make gate-p5 (#131)
