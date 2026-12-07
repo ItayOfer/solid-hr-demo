@@ -8,7 +8,7 @@ Help pages this part follows (help.tableau.com): "Permissions", section "Show or
 
 1. In the editor, use **File**, then **Save** (or click **Publish** at the top right). The workbook is `Parcelo HR dashboards`, in the project `Parcelo HR`, on the data source `Parcelo HR marts` only.
 2. Leave the editor.
-3. Never use **Hide Sheet** on any worksheet. All 17 worksheets and both dashboards stay published as views: the checks read each worksheet's numbers through Tableau's REST API, which returns only a dashboard's first sheet.
+3. Since P6-T4 (#113), the 17 worksheets are hidden and only the two dashboards are views. The build by script marks each worksheet's window hidden (`published: false` in `tableau/workbook.yml`); in a hand build, hide each worksheet that sits on a dashboard.
 
 ## 5.2 Hide the sheet tabs
 
@@ -16,7 +16,7 @@ Reviewers open each dashboard by its own link, so the tabs along the top are hid
 
 1. Click **Explore**, open **Parcelo HR**.
 2. On the workbook `Parcelo HR dashboards`, open the **Actions** menu (**...**), point to **Tabbed Views**, and click **Hide Tabs**.
-3. Open the workbook. Its **Views** tab lists 19 views: the 2 dashboards and the 17 worksheets.
+3. Open the workbook. Its **Views** tab lists the 2 dashboards only.
 
 ## 5.3 Open each dashboard
 

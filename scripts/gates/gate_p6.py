@@ -153,6 +153,49 @@ LAST_RUNS = (
 )
 
 
+T5_CLEANUP = "tests/docs/test_p6_cleanup.py"
+T5_BUILT = "tests/docs/test_p6_built.py"
+PICTURE_FILES = "docs/architecture.png docs/process.png"
+PICTURES = (
+    "make -s architecture-image; make -s process-image;"
+    f" git ls-files --error-unmatch {PICTURE_FILES}; git status --porcelain -- {PICTURE_FILES}"
+)
+NOTES = (
+    "for t in v0.1.0 v0.2.0 v0.3.0 v0.4.0 v0.5.0 v0.6.0; do"
+    f" b=$(gh release view $t --repo {REPO} --json body --jq .body) || b=MISSING;"
+    ' [ -n "$b" ] || b=EMPTY; printf \'%s\\n\' "$b"; done'
+    " | grep -c -i -E '^(MISSING|EMPTY)$|\\bitay\\b|\\btrial\\b|go/no-go"
+    "|\\b(mon|tue|wed|thu|fri|sat|sun)(day|sday|nesday|rsday|urday)?\\b|\\b[0-9]{1,2}:[0-9]{2}\\b'"
+)
+LABEL = (
+    f"gh label list --repo {REPO} --limit 200 --json name"
+    " --jq '[.[] | select(.name == \"needs-itay\")] | length'"
+)
+
+
+def pictures_unchanged() -> tuple[bool, str]:
+    """Both targets exit 0, both pictures are tracked, and neither changed when redrawn."""
+    ok, notes = True, []
+    for target in ("architecture-image", "process-image"):
+        r = sh(f"make -s {target} < /dev/null", LONG)
+        ok = ok and r.code == 0
+        err = r.err.strip().splitlines()[-3:]  # make's own error line goes to stderr
+        notes.append("\n".join([f"make {target}: exit {r.code}", *err]))
+    known = sh(f"git ls-files --error-unmatch {PICTURE_FILES}")
+    status = sh(f"git status --porcelain -- {PICTURE_FILES}").out.strip()
+    ok = ok and known.code == 0 and not status
+    notes.append(f"tracked: exit {known.code}; git status: {status or 'clean'}")
+    return ok, "\n".join(notes)
+
+
+def all_merged(*branches: str) -> Check:
+    def check() -> tuple[bool, str]:
+        results = [pr_merged_and_green(b)() for b in branches]
+        return all(ok for ok, _ in results), "\n".join(text for _, text in results)
+
+    return check
+
+
 ROWS: list[Row] = [
     pytest_row(
         "T1.1",
@@ -257,6 +300,33 @@ ROWS: list[Row] = [
         hidden_targets,
     ),
     merged_row("T4.6", "feat/p6-t4-hide-views"),
+    pytest_row("T5.1", "ADR-018: the cleanup's checks, quotes by hash only", T5_CLEANUP),
+    pytest_row("T5.2", "the How-it-was-built page and the two pictures", T5_BUILT),
+    Row(
+        "T5.3",
+        "the architecture and process pictures are drawn by script, byte-identical",
+        PICTURES + "  → each exit 0, status empty",
+        pictures_unchanged,
+    ),
+    Row(
+        "T5.4",
+        "the release notes hold no name, trial or schedule",
+        NOTES + "  → 0",
+        output_is(NOTES, "0"),
+    ),
+    Row("T5.5", "the needs-itay label is gone", LABEL + "  → 0", output_is(LABEL, "0")),
+    Row(
+        "T5.6",
+        "ADR-018 accepted",
+        "grep -c '**Status:** Accepted' docs/decisions/ADR-018-*.md  → 1",
+        output_is("grep -c '\\*\\*Status:\\*\\* Accepted' docs/decisions/ADR-018-*.md", "1"),
+    ),
+    Row(
+        "T5.7",
+        "PRs from docs/p6-t5-amendment, test/p6-t5-acceptance and docs/p6-cleanup merged, CI green",
+        "gh pr view PR(<branch>) --json state,baseRefName; gh pr checks PR(<branch>), for each",
+        all_merged("docs/p6-t5-amendment", "test/p6-t5-acceptance", "docs/p6-cleanup"),
+    ),
 ]
 
 SCAN = Row(

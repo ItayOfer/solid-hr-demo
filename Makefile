@@ -6,7 +6,7 @@ define pending
 	@echo "Not built yet: arrives in $(1). See docs/phases/." >&2; exit 1
 endef
 
-.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd \
+.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd erd-image summary-pdf architecture-image process-image \
 	data load dbt dbt-build dbt-yaml pipeline truth check-warehouse row-counts qa-p2 \
 	semantic-inputs semantic-build semantic-live semantic-tableau certify layer-facts eval-questions \
 	fresh-clone tableau-check tableau-parity tableau-screenshots tableau-preview tableau-build \
@@ -42,11 +42,23 @@ sf-probe: ## Probe what we may do inside ASSIGNMENT_ITAY, then clean up
 sf-probe-tableau: ## Create or drop the Tableau probe table (ACTION=create|drop)
 	uv run python scripts/sf/probe_tableau.py $(ACTION)
 
-scan-identifiers: ## Fail if a Snowflake account identifier appears anywhere public
+scan-identifiers: ## Fail if an account identifier appears anywhere public (Snowflake; the Tableau site outside ADR-017's two links)
 	uv run python scripts/gates/scan_identifiers.py
 
 erd: ## Write docs/erd.md from spec/schema.yml
 	uv run python -m hr_datagen.erd
+
+erd-image: ## Draw the ERD pictures for the summary into deliverables/
+	uv run python scripts/docs/erd_image.py
+
+summary-pdf: ## Render deliverables/summary.md as deliverables/summary.pdf (P6-T3, ADR-017)
+	uv run python scripts/docs/summary_pdf.py
+
+architecture-image: ## Draw docs/architecture.png, the system design (P6-T5)
+	uv run python scripts/docs/architecture_image.py
+
+process-image: ## Draw docs/process.png, the development lifecycle (P6-T5)
+	uv run python scripts/docs/process_image.py
 
 data: ## Generate Parcelo's source files from the seed into data/out
 	uv run python -m hr_datagen.generate
@@ -98,7 +110,8 @@ certify: ## Itay only, in his own terminal: certify metrics of the layer [METRIC
 # reads the same file. Only the four TABLEAU_* keys are read from it, and never printed.
 TABLEAU_WORKBOOK ?= Parcelo HR dashboards
 TABLEAU_PROJECT ?= Parcelo HR
-semantic-tableau: ## Read the published workbook and check its views against the layer (P3-T9)
+semantic-tableau: ## Check the workbook's views against the layer (P3-T9); stops since P6-T4 hid the views
+	@PYTHONPATH=scripts uv run python -m tab.hidden
 	@env_file="$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.env"; \
 	PYTHONWARNINGS=ignore uv run semantic-mcp introspect tableau --workbook "$(TABLEAU_WORKBOOK)" \
 		--project "$(TABLEAU_PROJECT)" --env-file "$$env_file" \
@@ -118,7 +131,8 @@ fresh-clone: ## Clone BRANCH (default dev), follow the README quickstart, get an
 tableau-check: ## The published workbook and extract against tableau/workbook.yml, 14 checks (G8)
 	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.check
 
-tableau-parity: ## Every view's numbers against the reference SQL, in three states (G8)
+tableau-parity: ## Every view's numbers against the reference SQL (G8); stops since P6-T4 hid the views
+	PYTHONPATH=scripts uv run python -m tab.hidden
 	PYTHONWARNINGS=ignore PYTHONPATH=scripts uv run python -m tab.parity
 
 tableau-screenshots: ## Both dashboards as PNG images in tableau/screenshots
@@ -140,7 +154,6 @@ verify: ## All local checks, including Snowflake
 	$(MAKE) -s semantic-live
 	$(MAKE) -s layer-facts
 	$(MAKE) -s tableau-check
-	$(MAKE) -s tableau-parity
 
 gate-p0: ## Gate G0 checks, writes docs/phases/P0-gate.md
 	uv run python scripts/gates/gate_p0.py

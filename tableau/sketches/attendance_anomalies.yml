@@ -3,7 +3,7 @@ title: Where and when do hours, overtime and clock-in behaviour look abnormal?
 headline: Overtime split after North's AI planner; South's fell after its own
 palette: palette.yml
 filters: [date, site, department]
-# Itay, 5 December: titles name the metric, so they hold under any filter.
+# Titles name the metric, so they hold under any filter.
 kpi_tiles:
   - {id: overtime_tile, label: Weekly overtime per hourly worker, metric: avg_weekly_overtime_hours}
   - {id: late_tile, label: Late-arrival rate, metric: late_arrival_rate}
@@ -43,7 +43,7 @@ supporting_charts:
     # The South time-clock replacement (10 Mar 2025) shows as a six-week spike.
     # Event dates come from mart_dim_company_event.
     event_ids: [south_clocks_replaced]
-  # Itay, 5 December: a full chart instead of the in-tile sparkline.
+  # A full chart instead of the in-tile sparkline.
   # The weekly absence trend, beside the main chart (about 40% of its row, the main chart 60%).
   - id: absence_sparkline
     kind: line

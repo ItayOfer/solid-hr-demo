@@ -1,9 +1,10 @@
 # ADR-012 The data pipeline: generated files, full reloads, dbt built from the spec
 
-- **Status:** Accepted (Itay, 2026-12-03, at the P2 go; the Result is recorded by P2-T4)
+- **Status:** Accepted, 2026-12-03
 - **Date:** 2026-12-03
 - **Decided by:** Itay
 - **Serves:** R1–R5, A1.1, A1.2 (gate G5)
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 

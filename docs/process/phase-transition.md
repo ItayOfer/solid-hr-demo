@@ -5,7 +5,7 @@ Every phase starts and ends the same way, so "done" always means the same thing:
 ## 1. Plan from a clean slate
 
 - Start a fresh session (`/clear`) in plan mode.
-- The lead reads: `AGENTS.md`, `docs/traceability.md`, `.private/assignment.md`, `docs/phases/README.md`, the previous phase's spec and handoff note, `docs/process/needs-from-you.md`, and `.private/working-plan.md`.
+- The lead reads: `AGENTS.md`, `docs/traceability.md`, `.private/assignment.md`, `docs/phases/README.md`, the previous phase's spec and handoff note, G12's row in `docs/gates.md` (the steps only Itay takes at the end), and `.private/working-plan.md`.
 - The lead writes `docs/phases/P<N>.md` (structure of `P0.md`):
   - the goal, and the requirement IDs it serves;
   - inputs from the previous phase (tag, files, decisions);

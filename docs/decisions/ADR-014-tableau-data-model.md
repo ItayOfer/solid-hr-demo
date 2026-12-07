@@ -1,16 +1,17 @@
 # ADR-014 Tableau: one extract, one workbook, filters that keep the glossary exact
 
-- **Status:** Accepted (Itay's go, 4 December 2026; result recorded at G8). Amended by [ADR-015](ADR-015-tableau-built-by-script.md): the build is by script, not by hand.
+- **Status:** Accepted, 2026-12-04; amended by [ADR-015](ADR-015-tableau-built-by-script.md): the build is by script, not by hand
 - **Date:** 2026-12-04
 - **Decided by:** Itay
 - **Serves:** A2.1, A2.2, A2.3; groundwork for A3.2 (the agent and the dashboards give the same number)
+- **Note:** Edited for submission under ADR-018: wording only. Since P6-T4 (#113) the worksheets are hidden and only the two dashboards are published views; the rest of the decision is unchanged.
 
 ## Context
 
 The assignment asks for one optimised, stored extract as the single source of truth, and exactly two interactive dashboards. Our dashboards read three facts at different grains under one set of date, site and department filters: employee-month, employee-day and department-month. The glossary fixes how a date range selects rows. Months count when their start lies in the range, days when their date does, and a week counts when its Monday does. The agent (P3) follows the same rules, and it must give the same numbers as the dashboards.
 
 What we found on 4 December:
-- Tableau's multi-fact models ("shared dimensions") are documented for Desktop and Public only. The Tableau Cloud trial has no Desktop, and the Mac has about 3 GB free.
+- Tableau's multi-fact models ("shared dimensions") are documented for Desktop and Public only, and this project works in Tableau Cloud without Desktop.
 - Every fact row's `site_id` equals its department's site, and no fact row lacks a department (checked in Snowflake).
 - Tableau's REST API returns only a dashboard's first sheet as data.
 - The Metadata API needs Data Management on Tableau Cloud.
@@ -33,7 +34,7 @@ Option 3:
   Columns no worksheet, calculation, filter, control, action or relationship uses are hidden before the extract is made, so the extract leaves them out.
 - **What "optimised" means here:** the extract holds only the five marts the dashboards read and only their used columns, stored as one table per logical table. Tableau's engine reads it locally and joins only the tables a view needs, and the calculations run on it at query time.
 - **Every visible field is renamed to its mart column name.** Where a name repeats, the first table in the order above keeps it bare and the others become `<column> (<table>)`.
-- **One workbook,** "Parcelo HR dashboards", in the project "Parcelo HR", with exactly two dashboards. Its worksheets are named by the sketch ids and stay published as views, so their data can be read through the REST API. Sheet tabs are hidden.
+- **One workbook,** "Parcelo HR dashboards", in the project "Parcelo HR", with exactly two dashboards. Its worksheets are named by the sketch ids. Until P6-T4 each one was also a view of its own, so parity could read its data through the REST API; since P6-T4 (#113) they are hidden and only the two dashboards are views. Sheet tabs are hidden.
 - **Calculated fields and parameters live in the workbook.** Every formula starts with one line that says what it is: `// glossary: <id>`, `// band: <mart column>` or `// helper: <purpose>`.
 - **Filters:**
   - **Site and department** are dashboard filters on the root's `site_id` and `department_id`. The sketches' chart filters sit on each fact's own `site_id` or `pay_basis`, because Tableau keeps one filter per field per worksheet.

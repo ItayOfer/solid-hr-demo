@@ -1,6 +1,6 @@
 # ADR-017 The two dashboard links are the one allowed account identifier
 
-- **Status:** Accepted (Itay's go on P6's spec, 5 December 2026)
+- **Status:** Accepted, 2026-12-05
 - **Date:** 2026-12-05
 - **Decided by:** Itay
 - **Serves:** D2

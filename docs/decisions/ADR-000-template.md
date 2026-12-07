@@ -1,6 +1,6 @@
 # ADR-NNN Title in a few words
 
-- **Status:** Proposed | Accepted | Superseded by ADR-NNN
+- **Status:** Proposed | Accepted, <YYYY-MM-DD> | Superseded by ADR-NNN
 - **Date:** YYYY-MM-DD
 - **Decided by:** Itay
 - **Serves:** requirement IDs from `docs/traceability.md`

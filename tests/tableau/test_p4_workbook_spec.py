@@ -201,6 +201,7 @@ def test_workbook_spec_format():
         "chart_filters",
         "tooltip",
         "event_markers",
+        "published",
     }
     for sheet in worksheets(data).values():
         assert set(sheet) == keys, sheet.get("name")

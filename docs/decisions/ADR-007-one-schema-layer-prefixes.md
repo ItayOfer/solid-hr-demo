@@ -1,13 +1,14 @@
 # ADR-007 One schema, layers marked by prefixes, and naming conventions
 
-- **Status:** Accepted
+- **Status:** Accepted, 2026-12-02
 - **Date:** 2026-12-02
 - **Decided by:** Itay
 - **Serves:** A1.1
+- **Note:** Edited for submission under ADR-018: wording only; the decision is unchanged.
 
 ## Context
 
-Solid gave us one database and one schema, `TEST_SANDBOX.ASSIGNMENT_ITAY`. A layered model usually uses separate schemas per layer, and we likely can't create schemas or roles elsewhere.
+The assignment gives one database and one schema, `TEST_SANDBOX.ASSIGNMENT_ITAY`. A layered model usually uses separate schemas per layer, and we likely can't create schemas or roles elsewhere.
 
 ## Options
 

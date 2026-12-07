@@ -72,9 +72,3 @@ def test_make_eval_runs_the_runner():
     makefile = (ROOT / "Makefile").read_text()
     recipe = makefile.split("\neval:", 1)[1].split("\n\n", 1)[0]
     assert "scripts/evals/run_evals.py" in recipe and "pending" not in recipe
-
-
-def test_n6_provided():
-    needs = (ROOT / "docs" / "process" / "needs-from-you.md").read_text()
-    row = next(line for line in needs.splitlines() if line.startswith("| N6 "))
-    assert "provided (2026-12-05)" in row
