@@ -102,7 +102,7 @@ Both dashboards use one published data source, "Parcelo HR marts", and nothing e
 
 ## D3 Agent guide
 
-The agent is your own Claude, connected to an MCP server that serves 31 certified HR metrics and returns the SQL behind every number. **[The agent guide](agent-guide.md)** shows how to connect it, the recorded answers, the guardrails, how well it did and its known limits.
+The agent is your own Claude, connected to an MCP server that serves 31 certified HR metrics and returns the SQL behind every number. **[The agent guide](agent-guide.md)** shows the Snowflake access you need and how to connect it, the recorded answers, the guardrails, how well it did and its known limits.
 
 **Five sample questions.** Each is quoted word for word from the eval set and passed in the scored run ([eval report](../evals/reports/2026-12-05.md)).
 

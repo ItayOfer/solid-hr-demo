@@ -2,6 +2,28 @@
 
 The agent is your own Claude, connected to a small MCP server that runs on your machine. The server holds 31 certified HR metrics ([P3 gate report](../docs/phases/P3-gate.md)). Claude asks it for a metric. The server compiles the metric to SQL, checks the SQL, runs it on the marts with your own Snowflake sign-in, and returns the number with the SQL that produced it. When no metric answers a question, Claude can send one guarded, read-only SELECT instead; the server labels it ad hoc and returns its SQL too.
 
+## Access
+
+The agent signs in to Snowflake as you, with your own connection entry. No credentials of ours are needed or shared. Your role needs:
+
+- USAGE on the database `TEST_SANDBOX` and the schema `TEST_SANDBOX.ASSIGNMENT_ITAY`;
+- SELECT on the schema's `mart_` tables;
+- a warehouse you can use.
+
+If it doesn't have them yet, an admin can run these, with your role in place of `<role>`:
+
+```sql
+GRANT USAGE ON DATABASE TEST_SANDBOX TO ROLE <role>;
+GRANT USAGE ON SCHEMA TEST_SANDBOX.ASSIGNMENT_ITAY TO ROLE <role>;
+GRANT SELECT ON ALL TABLES IN SCHEMA TEST_SANDBOX.ASSIGNMENT_ITAY TO ROLE <role>;
+GRANT SELECT ON ALL VIEWS IN SCHEMA TEST_SANDBOX.ASSIGNMENT_ITAY TO ROLE <role>;
+```
+
+Running them takes a role with MANAGE GRANTS, or each object's owner. They open every layer of the schema, although the server reads only `mart_` tables. A rebuilt table loses its grants, so run them after the last `make dbt-build`.
+
+- **Account identifier:** the part of your account URL before `.snowflakecomputing.com`. It is the `account` value in your connection entry.
+- **Sign-in:** browser single sign-on (`authenticator = "externalbrowser"`), a password, a key pair or a programmatic access token all go through the Snowflake connector. Only the token was tested here.
+
 ## Connect
 
 You need `git`, [uv](https://docs.astral.sh/uv/), a Snowflake role that can read `TEST_SANDBOX.ASSIGNMENT_ITAY`, and Claude Code or Claude Desktop.
