@@ -10,13 +10,14 @@ The agent signs in to Snowflake as you, with your own connection entry. No crede
 - SELECT on the schema's `mart_` tables;
 - a warehouse you can use.
 
-If it doesn't have them yet, an admin can run these, with your role in place of `<role>`:
+If it doesn't have them yet, an admin can run these, with your role and warehouse in place of `<role>` and `<warehouse>`:
 
 ```sql
 GRANT USAGE ON DATABASE TEST_SANDBOX TO ROLE <role>;
 GRANT USAGE ON SCHEMA TEST_SANDBOX.ASSIGNMENT_ITAY TO ROLE <role>;
 GRANT SELECT ON ALL TABLES IN SCHEMA TEST_SANDBOX.ASSIGNMENT_ITAY TO ROLE <role>;
 GRANT SELECT ON ALL VIEWS IN SCHEMA TEST_SANDBOX.ASSIGNMENT_ITAY TO ROLE <role>;
+GRANT USAGE ON WAREHOUSE <warehouse> TO ROLE <role>;
 ```
 
 Running them takes a role with MANAGE GRANTS, or each object's owner. They open every layer of the schema, although the server reads only `mart_` tables. A rebuilt table loses its grants, so run them after the last `make dbt-build`.
