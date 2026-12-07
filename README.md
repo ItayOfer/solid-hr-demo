@@ -2,17 +2,11 @@
 
 An HR analytics environment for a fictional company, Parcelo: about 900 people at four sites, from January 2023 to November 2026. It has three parts.
 
-- **The data:** five HR source systems simulated day by day and modelled in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, in `TEST_SANDBOX.ASSIGNMENT_ITAY`. See the [ERD and table guide](deliverables/summary.md#d1-data-model).
-- **Two Tableau dashboards** on one published extract of the marts: *Attendance and overtime anomalies* and *Retention and turnover risk*. See the [overview and links](deliverables/summary.md#d2-dashboards).
+- **The data:** five HR source systems simulated day by day and modelled in Snowflake, `raw_` → `stg_` → `core_` → `mart_`, in `TEST_SANDBOX.ASSIGNMENT_ITAY`.
+- **Two Tableau dashboards** on one published extract of the marts: *Attendance and overtime anomalies* and *Retention and turnover risk*.
 - **An AI agent:** your own Claude, connected to an MCP server that serves 31 certified HR metrics and returns the SQL behind every number. Try it with the [quickstart](#quickstart-ask-the-agent-yourself) below.
 
 **Start with the [summary document](deliverables/summary.md).**
-
-**How we know it works:**
-
-- **The data model:** `dbt build` passes 421 models and tests, including 14 invariant tests for the five HR data areas ([P2 gate report](docs/phases/P2-gate.md)).
-- **The dashboards:** every number in the dashboards' views equals SQL on Snowflake, 51 of 51 checks ([P4 gate report](docs/phases/P4-gate.md)).
-- **The agent:** it matched the dashboards on 22 of 22 questions and passed 57 of 63 eval questions in one scored run; in the questions scored by their numbers, it gave no wrong number ([eval report](evals/reports/2026-12-05.md)).
 
 <!-- quickstart:start -->
 ## Quickstart: ask the agent yourself
@@ -95,17 +89,10 @@ The quickstart above is the tested path, with Claude. Other clients get the same
 
 ## How it fits together
 
-```
-spec ─► generator ─► source files ─► Snowflake: raw_ ─► stg_ ─► core_ ─► mart_
-                                                                     │
-                                  Tableau extract ─► two dashboards ◄┘
-                                                                     │
-   warehouse metadata + dbt code + Tableau workbook + glossary ─► semantic layer builder
-                                                                     │  (a human certifies)
-                                                certified semantic layer ─► MCP server ─► any agent
-```
+![System design: simulated HR systems, Snowflake and its layers, Tableau's two dashboards, and the certified semantic layer behind the MCP server and the agent](docs/architecture.png)
 
-See `docs/architecture.md` for the full picture and `docs/traceability.md` for how each requirement of the assignment is met and checked.
+*Grey is built once; pink is one question at run time. The data owner certifies the semantic layer; the HR user only asks.*
+Details in [`docs/architecture.md`](docs/architecture.md); how each requirement is met and checked in [`docs/traceability.md`](docs/traceability.md).
 
 ## Repository map
 
@@ -118,12 +105,14 @@ See `docs/architecture.md` for the full picture and `docs/traceability.md` for h
 | `semantic/` | The certified semantic layer for this demo |
 | `evals/` | Question sets, the harness, dated reports |
 | `tableau/` | Sketches, calculated fields, parity checks, screenshots |
-| `deliverables/` | The summary document and the ERD pictures |
+| `deliverables/` | The summary document, the agent guide and the ERD pictures |
 | `docs/` | Architecture, traceability, phases, gates, decisions, process, agent roles |
 
 ## How it was built
 
 It was built with Claude Code, in phases, by a small team of AI agents with a person at every checkpoint.
+
+**How we know it works:** the [eval report](evals/reports/2026-12-05.md), and each phase's gate report in the table below.
 
 **The full story, with pictures:** [`docs/how-it-was-built.md`](docs/how-it-was-built.md): the lifecycle, the agents and their models, every `make` command, and the key decisions. The system design is in [`docs/architecture.md`](docs/architecture.md).
 

@@ -4,6 +4,17 @@ The semantic layer says what each business number means and how to compute it fr
 
 ## Files
 
+```mermaid
+flowchart LR
+    inputs["inputs/*.json<br/>snapshots"] --> build(["make semantic-build"])
+    yml["build.yml<br/>(and the glossary it names)"] --> build
+    corr["corrections.yml<br/>(a person)"] --> build
+    build --> layer["hr.semantic.yml"]
+    build --> review["review.md"]
+    review -->|"make certify<br/>(a person, in a terminal)"| cert["certifications.yml"]
+    cert -->|next build| build
+```
+
 | File | Written by | What it holds |
 | --- | --- | --- |
 | `build.yml` | the semantic-engineer (P3-T5) | The builder's settings: database, schema, queryable prefix, input paths, glossary path, vocabulary packs, privacy, output paths |

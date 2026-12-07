@@ -341,7 +341,8 @@ def test_dashboards_match_sketches():
     expected = expected_worksheets()
     for stem, sketch in sketches().items():
         board = dashboards[stem]
-        assert board["name"] == sketch["dashboard"] and board["title"] == sketch["title"], stem
+        assert board["name"] == sketch["dashboard"], stem
+        assert board["title"] == board["name"], stem  # on screen: the name, not the question
         assert board["headline"] == sketch["headline"], stem
         on_board = {name for name, stems in expected.items() if stem in stems}
         assert set(board["worksheets"]) == on_board, (

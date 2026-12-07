@@ -161,7 +161,7 @@ The weekly absence trend, a full chart beside the main chart (a full chart inste
 4. Drag `Average weekly overtime per hourly worker` onto **Color**. Move F on that pill: `number_2`. Keep Tableau's sequential colour ramp (darker is more overtime). On the dashboard, title its colour legend `Hours`.
 5. Move C: `date range (month)`.
 6. Move D: `site_id (mart_fct_employee_month)`, ticking `north` and `south` only.
-7. Move H: `Average weekly overtime per hourly worker, by department and month`. Move I.
+7. Move H: `Average weekly overtime per hourly worker, by department and month`, with the subtitle `Hourly workers only, North and South.` Move I.
 8. Headers: right-click the month headers, **Rotate Label**, and set their font to size 7, so each month keeps its column; widen the `department_id` header until the names show in full (about 150 pixels); in the **Analysis** menu, **Table Layout**, untick **Show Field Labels for Rows** and **for Columns**.
 
 `site_id` stays on **Rows** so that click action 3 can highlight a site here.
@@ -208,7 +208,7 @@ The weekly absence trend, a full chart beside the main chart (a full chart inste
 | `1/6/2025` (6 January 2025) | `Support freeze` | `Support hiring freeze` | top |
 | `6/2/2025` (2 June 2025) | `South planner` | `AI shift planner at South` | bottom |
 
-7. Move H: `Voluntary turnover rate (monthly), by site`. Move I.
+7. Move H: `Voluntary turnover rate (monthly), by site`, with the subtitle `Resignations ÷ average headcount, per month. Markers: company events.` Move I.
 
 ### `risk_matrix`
 
@@ -219,7 +219,7 @@ A highlight table of hourly workers: overtime streak against promotion gap.
 4. Drag `Voluntary turnover rate (monthly)` onto **Color**, and again onto **Label**. Move F on both pills: `percent_2`. Click **Label** on the **Marks** card and set the alignment to the centre, both horizontally and vertically, so each rate sits in the middle of its cell. On the dashboard, title its colour legend `Turnover`.
 5. Move C: `date range (month)`.
 6. Move D: `pay_basis`, ticking `hourly` only.
-7. Move H: `Voluntary turnover rate (monthly), by overtime streak and promotion gap` (it wraps to two lines), with the subtitle `Rows: overtime streak, in weeks. Columns: months since the last promotion.` Move I.
+7. Move H: `Voluntary turnover rate (monthly), by overtime streak and promotion gap` (it wraps to two lines), with the subtitle `Hourly workers. Rows: weeks in a row with overtime. Columns: months since the last promotion (or hire). Each cell: monthly resignation rate.` Move I.
 8. In the **Analysis** menu, **Table Layout**, untick **Show Field Labels for Rows** and **for Columns**: the subtitle says what the rows and columns are. Narrow the row header to about 60 pixels.
 
 ### `turnover_by_manager`
@@ -231,7 +231,7 @@ A highlight table of hourly workers: overtime streak against promotion gap.
 5. Sort: open the drop-down of `manager_employee_id` on **Rows** and click **Sort**. **Sort By:** **Field**. **Sort Order:** **Descending**. **Field Name:** `Voluntary turnover rate (monthly)`. Close the dialog ("Sort Data in a Visualization"). No Top-N filter: every qualifying manager shows.
 6. Move C: `date range (month)`.
 7. Drag `min_team_size` onto the **Filters** shelf. In the dialog, tick **True** only and click **OK**. It is the only worksheet with this filter.
-8. Move H: `Voluntary turnover rate (monthly), by manager`, with the subtitle `Rows: manager, by employee id. Managers whose team averages 10 or more.` Move I. Untick **Show Field Labels for Rows** (**Analysis**, **Table Layout**). All managers show, highest first: on the dashboard the bars fit the width and scroll down.
+8. Move H: `Voluntary turnover rate (monthly), by manager`, with the subtitle `Monthly resignation rate per manager id. Teams averaging 10+ people.` Move I. Untick **Show Field Labels for Rows** (**Analysis**, **Table Layout**). All managers show, highest first: on the dashboard the bars fit the width and scroll down.
 
 ## 3.7 Check
 

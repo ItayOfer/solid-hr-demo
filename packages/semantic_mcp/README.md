@@ -14,6 +14,41 @@ It writes one layer file in format v1 (`semantic/README.md` is the full referenc
 
 This repository's own use is in `semantic/`, run through `make semantic-inputs`, `make semantic-build`, `make semantic-tableau` and `make certify`. To run the agent on it, see the quickstart in the [top-level README](../../README.md).
 
+## How it works
+
+```mermaid
+flowchart TD
+    subgraph external["What the client already has"]
+        wh["Snowflake's<br/>information schema"]
+        dbt["dbt manifest"]
+        tab["Tableau workbook<br/>through its REST API (optional)"]
+    end
+    subgraph ours["Written by us"]
+        gl["Approved glossary"]
+        vp["Vocabulary pack"]
+        corr["Corrections<br/>(by a person)"]
+        cert["Certifications<br/>(by a person, a hash per metric)"]
+    end
+    wh --> intro["introspect"]
+    dbt --> intro
+    tab --> intro
+    intro --> draft["draft by fixed rules<br/>(no LLM)"]
+    gl --> draft
+    vp --> draft
+    draft --> review["review.md"]
+    review -->|correct| corr
+    corr -->|rebuild| draft
+    review -->|certify| cert
+    draft --> layer["the certified layer<br/>(one YAML file)"]
+    cert --> layer
+    layer --> serve["serve<br/>MCP over stdio"]
+    agent["The agent<br/>(any MCP client)"] -->|asks| serve
+    serve --> guard["compiler and guard"]
+    guard -->|one read-only SELECT| sf[("Snowflake<br/>mart_ tables")]
+    sf --> answer["the answer, with its SQL"]
+    answer --> agent
+```
+
 ## Use it on your own warehouse
 
 The package is installed only inside this repository's workspace, so how you run the command depends on where you are:
