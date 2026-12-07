@@ -6,7 +6,7 @@
 | --- | --- |
 | What it is | An HR data platform on Snowflake and Tableau, with an AI agent that answers from a certified semantic layer and shows the SQL behind every number. |
 | How the layer is built | Drafted from what a company already has (warehouse metadata, the dbt project, the Tableau workbook, an approved glossary), certified by a person, served over MCP to any agent. |
-| Reproducible | The data, the model and the dashboards are generated from a spec. The agent runs from a fresh clone in four commands. |
+| Reproducible | The data and the dashboards are generated from specs. The agent runs from a fresh clone in four commands. |
 
 ## D1 Data model
 
