@@ -53,12 +53,17 @@ OTHER_TEXT = re.compile(r"^(\.gitignore|tableau/|scripts/tab/|packages/|tests/|s
 APPROVALS = [
     re.compile(
         r"Itay's (OK|go|call|choice|decision|order|word|request|reversal|confirmation"
-        r"|release order)\b",
+        r"|release order)(?![A-Za-z])",
         re.I,
     ),
-    re.compile(r"\b(approved|accepted) by Itay\b|\bagreed with Itay\b", re.I),
     re.compile(
-        r"\bItay (approved|accepted|agreed|chose|decided|reversed|asked|said|gave|confirmed)\b",
+        r"(?<![A-Za-z])(approved|accepted) by Itay(?![A-Za-z])"
+        r"|(?<![A-Za-z])agreed with Itay(?![A-Za-z])",
+        re.I,
+    ),
+    re.compile(
+        r"(?<![A-Za-z])Itay (approved|accepted|agreed|chose|decided|reversed|asked|said|gave"
+        r"|confirmed)(?![A-Za-z])",
         re.I,
     ),
 ]
@@ -228,6 +233,17 @@ def test_no_recorded_approvals():
     assert found == []
 
 
+def test_approval_patterns_catch_italics():
+    def hit(text):
+        return any(p.search(text) for p in APPROVALS)
+
+    assert hit("_Approved by Itay on 2026-12-03._")
+    assert hit("_approved by Itay_")
+    assert hit("Itay's OK")
+    assert not hit("Itayofer")
+    assert not hit("the reviewers approved it")
+
+
 def test_no_dated_attributions():
     found = [
         p
@@ -336,6 +352,15 @@ def test_no_solid(path):
 @pytest.mark.parametrize("path", SOLID_CLEAN)
 def test_no_solid_stays(path):
     assert not re.search(r"\bSolid\b", (ROOT / path).read_text()), path
+
+
+def test_no_solid_in_decision_records():
+    found = [
+        str(p.relative_to(ROOT))
+        for p in sorted((ROOT / "docs" / "decisions").glob("*.md"))
+        if not p.name.startswith("ADR-018-") and re.search(r"\bSolid\b", p.read_text())
+    ]
+    assert found == []
 
 
 def test_needs_list_is_gone():

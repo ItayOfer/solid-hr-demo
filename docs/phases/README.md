@@ -1,6 +1,6 @@
 # Phases
 
-The current phase is in `docs/phases/CURRENT`. Each phase has a spec, `P<N>.md`, written by the lead in plan mode at the start of the phase (P0's is ready), and a gate report, `P<N>-gate.md`, written by `make gate-p<N>` at the end. Phases start and end exactly as `docs/process/phase-transition.md` says.
+The current phase is in `docs/phases/CURRENT`. Each phase has a spec, `P<N>.md`, written by the lead in plan mode at the start of the phase, and a gate report, `P<N>-gate.md`, written by `make gate-p<N>` at the end. Phases start and end exactly as `docs/process/phase-transition.md` says.
 
 Our phases follow the assignment's order: **P2** is its phase 1, **P4** its phase 2, **P3** its phase 3.
 

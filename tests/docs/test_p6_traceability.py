@@ -72,7 +72,6 @@ def test_built_rows_point_at_passing_checks():
     assert [p for rid in BUILT for p in problems(rid, found[rid])] == []
 
 
-@pytest.mark.xfail(strict=True, reason="P6's closing PR fills D1 to D3 and removes this mark")
 def test_delivered_rows_point_at_passing_checks():
     found = rows()
     assert [p for rid in DELIVERED for p in problems(rid, found.get(rid, ""))] == []
