@@ -4,13 +4,13 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## Unreleased
 
-## v1.0.2 quickstart wording (2026-12-07)
+## v1.0.2 (2026-12-07)
 
 - docs: a shorter, plainer README quickstart (#159)
 
 Wording only; the commands are unchanged.
 
-## v1.0.1 polish (2026-12-07)
+## v1.0.1 (2026-12-07)
 
 - docs: final polish of the README, agent guide, diagrams and titles (#156)
 
