@@ -89,7 +89,7 @@ Both dashboards read the same data source. Each has a site filter, a department 
 - **KPI tiles:** headcount, voluntary turnover rate (monthly), leavers and hires.
 - **Main chart:** voluntary turnover rate by month and site, with company events marked. Beside it are a risk matrix (turnover of hourly workers by overtime streak and promotion gap) and turnover by manager.
 - **Click actions:**
-  - A site and month in the main chart filter the tiles, the matrix and the manager chart.
+  - A site and month in the main chart filter the tiles, the matrix and the manager chart. Headcount, counted at the end of the date range, follows the site only.
   - A manager filters the tiles, the main chart and the matrix to that team.
   - A matrix cell filters the tiles, the main chart and the manager chart to that cell.
 

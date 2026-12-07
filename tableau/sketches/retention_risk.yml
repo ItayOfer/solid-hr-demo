@@ -46,9 +46,11 @@ supporting_charts:
     # history the wave is diluted and 4012 sits near the others.
     min_team_size: 10
 click_actions:
-  # 1. Click a site's point in a month on the trend: the tiles, the matrix and the managers show
+  # 1. Click a site's point in a month on the trend: the other tiles, the matrix and the managers show
   #    that site and month (South in February 2025 shows that month's managers and bands).
-  - {source: turnover_by_month_site, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, risk_matrix, turnover_by_manager], kind: filter, fields: [site_id, month_start_date]}
+  - {source: turnover_by_month_site, targets: [turnover_tile, exits_tile, hires_tile, risk_matrix, turnover_by_manager], kind: filter, fields: [site_id, month_start_date]}
+  #    Headcount is counted at the end of the date range, so it takes the site only.
+  - {source: turnover_by_month_site, targets: [headcount_tile], kind: filter, fields: [site_id]}
   # 2. Click a manager's bar: the tiles, the trend and the matrix show that manager's team.
   - {source: turnover_by_manager, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, risk_matrix], kind: filter, fields: [manager_employee_id]}
   # 3. Click a matrix cell: the tiles, the trend and the managers show only hourly people in it

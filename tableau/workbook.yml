@@ -380,7 +380,7 @@ workbook:
       filters: [date range (month)]
       context: [date range (month)]
       chart_filters: {}
-      tooltip: Headcount. The number of people employed on the last day of the month.
+      tooltip: Headcount. The number of people employed on the last day of the month. At the end of the date range.
       event_markers: []
 
     - name: turnover_tile
@@ -523,7 +523,8 @@ workbook:
         - data_as_of
       controls: [date_from, date_to, mart_dim_department.site_id, mart_dim_department.department_id]
       actions:
-        - {name: Site and month filter the dashboard, source: turnover_by_month_site, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, risk_matrix, turnover_by_manager], kind: filter, fields: [mart_dim_department.site_id, mart_fct_employee_month.month_start_date]}
+        - {name: Site and month filter the dashboard, source: turnover_by_month_site, targets: [turnover_tile, exits_tile, hires_tile, risk_matrix, turnover_by_manager], kind: filter, fields: [mart_dim_department.site_id, mart_fct_employee_month.month_start_date]}
+        - {name: Site filters headcount, source: turnover_by_month_site, targets: [headcount_tile], kind: filter, fields: [mart_dim_department.site_id]}
         - {name: Manager filters the dashboard, source: turnover_by_manager, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, risk_matrix], kind: filter, fields: [mart_fct_employee_month.manager_employee_id]}
         - {name: Matrix cell filters the dashboard, source: risk_matrix, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, turnover_by_manager], kind: filter, fields: [overtime streak band, promotion gap band, mart_fct_employee_month.pay_basis]}
 
