@@ -58,7 +58,7 @@ Drag the edges between items to resize them. To set an exact size, select the it
 ### Controls
 
 1. Move A on `overtime_tile`: **Parameters**, `date_from`. Then **Parameters**, `date_to`.
-2. Move A on `overtime_tile`: **Filters**, `site_id`. Then **Filters**, `department_id`. On the department card's drop-down, tick **Only Relevant Values**.
+2. Move A on `overtime_tile`: **Filters**, `site_id`. Then **Filters**, `department_id`. On each card's drop-down, tick **Only Relevant Values**, with `missing_clock_outs_by_week_site` as the card's worksheet, so head office isn't offered.
 3. Drag the four cards into the controls row, in this order: `date_from`, `date_to`, `site_id`, `department_id`.
 4. Move B on each card:
 
