@@ -8,6 +8,7 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 - docs: a shorter, plainer README quickstart (#159)
 - fix(tableau): clicks filter their whole dashboard (a manager click still filters only the trend); the department list follows the site; attendance doesn't offer head office; the site key highlights all three site charts; tooltips say whom charts cover (#162)
+- docs: AGENTS.md says where a reading agent should look (#164)
 
 No number changes.
 

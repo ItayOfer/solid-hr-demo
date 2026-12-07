@@ -1,5 +1,7 @@
 # AGENTS.md
 
+**Reading or reviewing this repository, not changing it?** Start with [README.md](README.md), then [the summary](deliverables/summary.md), [the agent guide](deliverables/agent-guide.md), [the architecture](docs/architecture.md) and [how it was built](docs/how-it-was-built.md). To try the HR agent, follow the README's quickstart from a separate, empty folder. The hard rules below still apply to you; the rest of this file is for changing the repository.
+
 Rules for any coding agent working in this repository. Claude Code loads this file through `CLAUDE.md`; Codex, Cursor and other tools read it directly. If a request conflicts with a rule here, stop and ask Itay.
 
 ## What this repo is
@@ -15,6 +17,8 @@ A demo environment for Solid's HR analytics home assignment, built like a small 
 **The assignment is the north star.** `docs/traceability.md` maps every requirement to a phase and a check. Work that serves no row there does not happen without a decision record that Itay approved.
 
 ## Start of every session (and after every `/clear`)
+
+For development work (changing files):
 
 1. Read, in order: this file, `docs/traceability.md`, `docs/phases/README.md`, the current phase spec in `docs/phases/`, the handoff note at the end of the previous phase spec, G12's row in `docs/gates.md` (the steps only Itay takes at the end), and `.private/working-plan.md` if it exists.
 2. Check `git status` and the current branch. Never commit on `main` or `dev`. The one exception is P0-T1's initial commit, which creates `main` (`docs/process/branching-and-releases.md`).
