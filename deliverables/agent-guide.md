@@ -24,7 +24,9 @@ You need `git`, [uv](https://docs.astral.sh/uv/), a Snowflake role that can read
 
 4. Ask a question. The first one that needs data opens your Snowflake sign-in.
 
-The word-for-word steps, with Claude Desktop, are in the [README quickstart](../README.md#quickstart-ask-the-agent-yourself). Any other MCP client can start the same server ([other clients](../README.md#other-mcp-clients)).
+The word-for-word steps, with Claude Desktop, are in the [README quickstart](../README.md#quickstart-ask-the-agent-yourself).
+
+**Other MCP clients.** The server speaks MCP over stdio, so any MCP client can start it, for example Cursor or VS Code's agent mode, with `uv run --frozen --directory <clone> semantic-mcp serve --connection <connection>`. They get the same four tools and guardrails, but their answers weren't evaluated.
 
 ## Five sample questions
 

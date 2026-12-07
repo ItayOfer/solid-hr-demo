@@ -61,8 +61,7 @@ process-image: ## Draw docs/process.png, the development lifecycle (P6-T5)
 	uv run python scripts/docs/process_image.py
 
 diagrams: ## Draw the ETL and semantic-layer pictures in docs/
-	uv run python scripts/docs/pipeline_image.py
-	uv run python scripts/docs/semantic_images.py
+	uv run python scripts/docs/diagram_images.py
 
 data: ## Generate Parcelo's source files from the seed into data/out
 	uv run python -m hr_datagen.generate

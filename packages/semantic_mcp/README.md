@@ -16,9 +16,9 @@ This repository's own use is in `semantic/`, run through `make semantic-inputs`,
 
 ## How it works
 
-![From what you already have, through draft, correct, certify and serve, to an AI agent](../../docs/semantic-builder.png)
+![Client's systems and approved definitions, then build, review, certify and serve](../../docs/semantic-builder.png)
 
-No metric is served until a person has certified it. A question no metric answers gets one guarded SELECT, labelled ad hoc.
+Build drafts the layer by fixed rules from the inputs. A person then reviews and certifies it: no metric is served until certified. A question no metric answers gets one guarded SELECT, labelled ad hoc.
 
 ## Use it on your own warehouse
 

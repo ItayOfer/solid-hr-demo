@@ -2,21 +2,51 @@
 
 A dbt project that models Parcelo's source files in Snowflake, in one schema, `TEST_SANDBOX.ASSIGNMENT_ITAY`. The layers are told apart by their prefix ([ADR-007](../docs/decisions/ADR-007-one-schema-layer-prefixes.md)).
 
-## The ETL, table by table
+## The pipeline, layer by layer
 
-Every table, what each step adds to it, and what it is built from. Click the picture to open it full size and zoom.
+Click the picture to zoom.
 
-[![The ETL: 14 source files through raw_, stg_ and core_ to the marts, with each step's logic](../docs/pipeline.png)](../docs/pipeline.png)
+[![Every table in every layer: its column count and what the step into it does](../docs/pipeline.png)](../docs/pipeline.png)
 
-## Run it
+| Layer | What happens |
+| --- | --- |
+| Sources | `make data` generates 14 CSV files on your machine, into `data/out` |
+| `raw_` | `make load` uploads them to a temporary stage and runs `COPY INTO`: every column as text, plus source file, row number and load time |
+| `stg_` | Views: every source column typed, empty text as null |
+| `core_` | Tables: the normalized model |
+| `mart_` | Tables: a star schema. Five of them make the Tableau extract |
 
-The 14 source files start on your own machine: `make data` generates them into `data/out`, `make load` uploads them to a temporary Snowflake stage and copies them into `raw_`, and `make dbt-build` builds every model and runs every test.
+`make dbt-build` builds `stg_`, `core_` and `mart_` and runs every test.
 
 ```bash
 make data
 make load
 make dbt-build
 ```
+
+## What the models add
+
+Every model not listed passes its columns through.
+
+| Model | What it adds or changes |
+| --- | --- |
+| `stg_time_clock_punches` | Flags double punches (same type within 120 s), missing clock-outs (no `out` before the next `in`, or within 16 h) and late arrivals (first `in` over 5 minutes after the shift starts) |
+| `core_assignments` | Effective and end dates renamed to `valid_from_date`, `valid_to_date` |
+| `core_compensation` | `annualized_pay_usd` (the salary, or the hourly rate × 2080); dates renamed the same way |
+| `core_lifecycle_events` | From and to department, job and pay, as they were before and after each event |
+| `core_clock_punches` | `shift_id` (joined on person and day) and `work_date` |
+| `core_scheduled_shifts` | `scheduled_hours`: end − start − break |
+| `mart_dim_department` | `parent_department_name` |
+| `mart_dim_employee` | Active, voluntary-exit and people-manager flags; latest site, department, job and manager; names, birth date, gender and contacts left out |
+| `mart_dim_date` | A calendar from 2010 to 30 November 2026: week, month, weekday, weekend, public holiday |
+| `mart_dim_month` | Grouped by month: end date, quarter, name, working days |
+| `mart_fct_lifecycle_event` | One row per event: site, department, manager, job levels, pay change, tenure |
+| `mart_fct_leave_day` | Approved leave, one row per working day from 2023: site, department, pay basis |
+| `mart_fct_employee_day` | One row per person per day with a shift, punch or leave: worked hours (time between in and out, less the break), overtime (worked − scheduled, at least 0), attendance flags |
+| `mart_fct_employee_month` | Grouped by person and month: hours, leave days, headcount flags, tenure, months since promotion, overtime streak, pay cost (base pay − unpaid leave + hourly overtime at 1.5×) |
+| `mart_fct_department_month` | Grouped by department and month: headcount, hires, leavers, overtime, pay cost, budget and variance |
+
+## Where each source file goes
 
 <details>
 <summary>The same lineage as a table</summary>

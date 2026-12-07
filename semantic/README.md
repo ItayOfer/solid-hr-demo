@@ -4,7 +4,7 @@ The semantic layer says what each business number means and how to compute it fr
 
 ## Files
 
-![The files here: snapshots, settings and corrections go into the build; the layer and the review page come out; a person certifies](../docs/semantic-files.png)
+![The files here, each arrow labelled with the command that makes the next file](../docs/semantic-files.png)
 
 | File | Written by | What it holds |
 | --- | --- | --- |

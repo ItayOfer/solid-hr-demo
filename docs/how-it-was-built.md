@@ -58,7 +58,7 @@ Agents never spawn agents. Only a lead session does, and at most four agents run
 | `make summary-pdf` | P6 delivery | `scripts/docs/summary_pdf.py` | The summary renders to PDF with working links |
 | `make architecture-image` | P6 delivery | `scripts/docs/architecture_image.py` | The system design picture is drawn the same way every time |
 | `make process-image` | P6 delivery | `scripts/docs/process_image.py` | The lifecycle picture on this page is drawn the same way every time |
-| `make diagrams` | P6 delivery | `scripts/docs/pipeline_image.py`, `semantic_images.py` | The ETL and semantic-layer pictures are drawn from a fixed layout; the ETL lines match the dbt refs |
+| `make diagrams` | P6 delivery | `scripts/docs/diagram_images.py` | The ETL and semantic-layer pictures are drawn the same way every time; the ETL's counts come from the dbt project |
 | `make data` | P2 data | `hr_datagen.generate` | The same seed gives the same source files |
 | `make load` | P2 data | `scripts/sf/load_raw.py` | The files load into the `raw_` tables, row for row |
 | `make dbt` | P2 data | dbt through `scripts/sf/run_dbt.py`, with `ARGS` | Any dbt command runs through the named connection |
