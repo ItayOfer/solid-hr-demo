@@ -51,6 +51,7 @@ h2, h3 { break-after: avoid; } img, tr { break-inside: avoid; }
 div.wide { page: wide; }
 div.wide img { width: 100%; max-height: 180mm; object-fit: contain; }
 h2.dashboards, h3.dashboard { break-before: page; margin-top: 0; }
+h2#d3-agent-guide { break-before: page; margin-top: 0; }
 h3.dashboard ~ p img, h3.dashboard ~ p > img { max-height: 150mm; width: auto; }
 section.footnotes { break-inside: avoid; margin-top: 8pt; }
 section.footnotes hr { display: none; }
