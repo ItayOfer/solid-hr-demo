@@ -60,6 +60,6 @@ Each tile must show these values. They come from the reference SQL in `tableau/p
 | `exits_tile` | Leavers | 1,624 | 73 |
 | `hires_tile` | Hires | 1,691 | 69 |
 
-Then reset the controls to the defaults (From month 1/1/2023, To month 11/1/2026, all sites) and check the story: on the retention trend, click South in January 2025. Manager 4012 tops the managers chart, and the 6+ weeks / 24+ months cell of the matrix is the darkest.
+Then reset the controls to the defaults (From month 1/1/2023, To month 11/1/2026, all sites) and check the story: on the retention trend, click South in February 2025. Manager 4012 tops the managers chart, and the 6+ weeks / 24+ months cell of the matrix is the darkest.
 
 Any tile that differs: don't change a formula. Send the lead the worksheet, the state and both values.
