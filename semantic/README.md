@@ -11,7 +11,7 @@ The semantic layer says what each business number means and how to compute it fr
 | `build.yml` | the semantic-engineer (P3-T5) | The builder's settings: database, schema, queryable prefix, input paths, glossary path, vocabulary packs, privacy, output paths |
 | `inputs/warehouse.json` | `make semantic-inputs` | The information schema: objects, columns, types, comments; small category values with labels; first and last dates |
 | `inputs/dbt.json` | `make semantic-inputs` | From dbt's manifest: models, descriptions, columns, tests, lineage. No paths, profile, target or timestamps |
-| `inputs/tableau.json` | `make semantic-tableau` | From the published workbook: fields, calculated fields, worksheets, filters, dashboards. No server, site, token or connection details |
+| `inputs/tableau.json` | `semantic-mcp introspect tableau` (a step of `make semantic-tableau`) | From the published workbook: fields, calculated fields, worksheets, filters, dashboards. No server, site, token or connection details |
 | `corrections.yml` | Itay (P3-T8, P3-T9) | His corrections to the draft, each with a reason |
 | `certifications.yml` | only `make certify`, run by Itay in a terminal | One certification per metric |
 | `hr.semantic.yml` | `make semantic-build` | The draft, plus corrections, plus certifications: the layer the server serves |

@@ -108,4 +108,4 @@ Every statement carries the query tag `semantic_mcp`, so you can find it in your
 ## How it was built
 
 With Claude Code, in phases, by a small team of AI agents with a person at every checkpoint.
-The proof is in the [eval report](evals/reports/2026-12-05.md), the [gate reports](docs/phases/README.md) and [traceability](docs/traceability.md); the full story is in [how it was built](docs/how-it-was-built.md).
+The proof is in the [eval report](evals/reports/2026-12-05.md), the [gate reports](docs/phases/) and [traceability](docs/traceability.md); the full story is in [how it was built](docs/how-it-was-built.md).

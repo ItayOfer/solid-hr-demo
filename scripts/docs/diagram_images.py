@@ -1,10 +1,11 @@
 """Draw three pictures in the style of the system design: the ETL pipeline, the semantic layer
 builder and the semantic layer's files.
 
-docs/pipeline.png, docs/semantic-builder.png and docs/semantic-files.png. Boxes hold short names
-only; the explanations are in the READMEs under each picture. The pipeline's table counts come
-from the dbt project, and its example names must be real models. Everything is drawn in a fixed
-order, so two runs write identical bytes. Run it with `make diagrams`.
+docs/pipeline.png, docs/semantic-builder.png and docs/semantic-files.png. Boxes hold short text
+only; the explanations are in the READMEs under each picture. The pipeline's tables, column counts
+and lines come from the dbt project, and the script stops if a model is missing or a line isn't a
+real reference. Everything is drawn in a fixed order, so two runs write identical bytes. Run it
+with `make diagrams`.
 """
 
 from __future__ import annotations
@@ -242,7 +243,7 @@ def pipeline(out: Path) -> None:
         0.4,
         0.25,
         "Shaded: the step adds, renames or aggregates.  Orange frame: in the Tableau extract "
-        "(the semantic layer reads every mart).  Lines: main inputs.",
+        "(the semantic layer reads every mart).  Lines: main inputs; lookups join in too.",
         fontsize=9,
         color=MUTED,
         va="center",
@@ -259,14 +260,17 @@ def builder(out: Path) -> None:
         [("INPUTS", 1.7), ("BUILD", 5.2), ("REVIEW", 7.9), ("CERTIFY", 10.6), ("SERVE", 13.5)],
     )
     boundary(ax, 0.4, 2.15, 2.6, 3.0, "source", "Client's systems")
-    boundary(ax, 0.4, 0.15, 2.6, 1.85, "tableau", "Approved definitions")
+    boundary(ax, 0.4, 0.15, 2.6, 1.85, "tableau", "Definitions")
     for name, tech, y in [
         ("Snowflake", "metadata", 4.35),
         ("dbt", "manifest", 3.5),
         ("Tableau", "workbook", 2.65),
     ]:
         box(ax, 1.7, y, 2.2, 0.68, "source", name, tech)
-    for name, tech, y in [("Glossary", "metrics", 1.32), ("Vocabulary", "synonyms", 0.55)]:
+    for name, tech, y in [
+        ("Glossary", "approved metrics", 1.32),
+        ("Vocabulary", "synonym pack", 0.55),
+    ]:
         box(ax, 1.7, y, 2.2, 0.62, "tableau", name, tech)
     mid = 3.1
     steps = [
