@@ -23,7 +23,7 @@ Parcelo is a fictional company of about 900 people. Its HR data is generated, mo
 | Warehouse | Four layers in one schema: `raw_` → `stg_` → `core_` → `mart_` | Snowflake, dbt | `pipeline/` | [ADR-003](decisions/ADR-003-dbt-basics.md), [ADR-007](decisions/ADR-007-one-schema-layer-prefixes.md) |
 | BI | One published extract of five marts and two dashboards, the only published views; generated and published by script | Tableau Cloud | `tableau/`, `scripts/tab/` | [ADR-014](decisions/ADR-014-tableau-data-model.md), [ADR-015](decisions/ADR-015-tableau-built-by-script.md) |
 | Layer builder | Drafts metrics, dimensions, joins and grains by fixed rules, with no language model | Python CLI | `packages/semantic_mcp` | [ADR-004](decisions/ADR-004-semantic-layer-and-mcp.md), [ADR-013](decisions/ADR-013-semantic-layer.md) |
-| Certified layer | 31 metrics, each certified by the data owner and locked by a hash | YAML in the repository | `semantic/` | [ADR-013](decisions/ADR-013-semantic-layer.md) |
+| Semantic layer (certified) | 31 metrics, each certified by the data owner and locked by a hash | YAML in the repository | `semantic/` | [ADR-013](decisions/ADR-013-semantic-layer.md) |
 | MCP server | Compiles a metric request to SQL, guards it, runs it, returns the number with the SQL; four tools | Python, MCP over stdio, on the user's machine | `packages/semantic_mcp` | [ADR-006](decisions/ADR-006-reviewers-run-the-agent.md), [ADR-013](decisions/ADR-013-semantic-layer.md) |
 | MCP client | The user's agent | Claude Code, Claude Desktop or any MCP client | [README quickstart](../README.md#quickstart-ask-the-agent-yourself) | [ADR-006](decisions/ADR-006-reviewers-run-the-agent.md) |
 

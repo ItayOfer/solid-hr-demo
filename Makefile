@@ -6,7 +6,7 @@ define pending
 	@echo "Not built yet: arrives in $(1). See docs/phases/." >&2; exit 1
 endef
 
-.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd erd-image summary-pdf architecture-image process-image \
+.PHONY: help hooks check-tracked doctor lint test sf-ping sf-probe sf-probe-tableau scan-identifiers erd erd-image summary-pdf architecture-image process-image diagrams \
 	data load dbt dbt-build dbt-yaml pipeline truth check-warehouse row-counts qa-p2 \
 	semantic-inputs semantic-build semantic-live semantic-tableau certify layer-facts eval-questions \
 	fresh-clone tableau-check tableau-parity tableau-screenshots tableau-preview tableau-build \
@@ -59,6 +59,9 @@ architecture-image: ## Draw docs/architecture.png, the system design (P6-T5)
 
 process-image: ## Draw docs/process.png, the development lifecycle (P6-T5)
 	uv run python scripts/docs/process_image.py
+
+diagrams: ## Draw the ETL and semantic-layer pictures in docs/
+	uv run python scripts/docs/diagram_images.py
 
 data: ## Generate Parcelo's source files from the seed into data/out
 	uv run python -m hr_datagen.generate

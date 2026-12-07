@@ -88,14 +88,16 @@ look:
       tick_months: 12
       markers: {south_clocks_replaced: center}
     turnover_by_month_site:
+      subtitle: "Resignations ÷ average headcount, per month. Markers: company events."
       axis_titles: {cols: Month, rows: Voluntary turnover rate}
       markers: {north_planner_live: top, support_hiring_freeze: top, south_planner_live: bottom}
     overtime_heatmap:
+      subtitle: "Hourly workers only, North and South."
       legend_title: Hours   # its rows and columns are labelled: site, department, month
     risk_matrix:
-      subtitle: "Rows: overtime streak, in weeks. Columns: months since the last promotion."
+      subtitle: "Hourly workers. Rows: weeks in a row with overtime. Columns: months since the last promotion (or hire). Each cell: monthly resignation rate."
       legend_title: Turnover
     turnover_by_manager:
-      subtitle: "Rows: manager, by employee id. Managers whose team averages 10 or more."
+      subtitle: "Monthly resignation rate per manager id. Teams averaging 10+ people."
       axis_titles: {cols: Voluntary turnover rate}
       zoom: fit-width   # 80 managers over the whole history: the bars scroll

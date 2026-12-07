@@ -1094,7 +1094,7 @@
       <layout-options>
         <title>
           <formatted-text>
-            <run fontname="Tableau Bold" fontsize="16">Where and when do hours, overtime and clock-in behaviour look abnormal?</run>
+            <run fontname="Tableau Bold" fontsize="16">Attendance and overtime anomalies</run>
           </formatted-text>
         </title>
       </layout-options>
@@ -1168,7 +1168,7 @@
       <layout-options>
         <title>
           <formatted-text>
-            <run fontname="Tableau Bold" fontsize="16">Who is leaving, from where, and what predicts it?</run>
+            <run fontname="Tableau Bold" fontsize="16">Retention and turnover risk</run>
           </formatted-text>
         </title>
       </layout-options>

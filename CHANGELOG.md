@@ -4,6 +4,12 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## Unreleased
 
+## v1.0.1 polish (2026-12-07)
+
+- docs: final polish of the README, agent guide, diagrams and titles (#156)
+
+Docs and display polish on `v1.0.0`; no logic change.
+
 ## v1.0.0 submission (2026-12-07)
 
 - test: P6 acceptance tests, spec and make gate-p6 (#136)

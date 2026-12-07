@@ -37,7 +37,7 @@ Before the first action: if the **Dashboard** menu has no **Actions** in the bro
 1. Click the **New Dashboard** icon in the tab bar at the bottom. Rename its tab (double-click it) to `Attendance and overtime anomalies`.
 2. In the **Dashboard** pane on the left, under **Size**, choose **Fixed size**, then **Custom**: **Width** `1400`, **Height** `820` (a 13-inch laptop shows it without scrolling). Leave an outer margin (the dashboard's padding, **Layout** tab) of 16 pixels at the top and 28 on the left, right and bottom.
 3. Tick **Show dashboard title** at the bottom of the left pane (or use the **Dashboard** menu, then **Show Title**). Double-click the title and replace `<Sheet Name>` with the text below, in **Bold**, size **16**:
-   `Where and when do hours, overtime and clock-in behaviour look abnormal?`
+   `Attendance and overtime anomalies`
 
 ### Layout, top to bottom (as in `tableau/layout/attendance_anomalies.svg`; exact pixels in `tableau/layout.yml`)
 
@@ -97,7 +97,7 @@ Save.
 1. **New Dashboard**; rename its tab to `Retention and turnover risk`.
 2. **Size:** **Fixed size**, **Custom**, **Width** `1400`, **Height** `820`, with the same margin (16 pixels at the top, 28 elsewhere).
 3. **Show dashboard title**, and set it to the text below, in **Bold**, size **16**:
-   `Who is leaving, from where, and what predicts it?`
+   `Retention and turnover risk`
 
 ### Layout, top to bottom (as in `tableau/layout/retention_risk.svg`; exact pixels in `tableau/layout.yml`)
 
