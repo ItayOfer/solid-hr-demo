@@ -45,12 +45,12 @@ uv sync --frozen
 claude mcp add parcelo-hr -- uv run --frozen --directory <clone> semantic-mcp serve --connection <connection>
 ```
 
-Start `claude` there: `/mcp` shows the server connected, and the first data question opens your Snowflake sign-in. If it says *Not logged in*, type `/login`. To set up again, run `claude mcp remove parcelo-hr` first.
+Start `claude` there: `/mcp` shows the server connected, and the first data question opens your Snowflake sign-in. If it says *Not logged in*, type `/login`. To set up again, run `claude mcp remove parcelo-hr` there first.
 
 <details>
 <summary><b>Claude Desktop</b> instead of Claude Code</summary>
 
-In Settings → Developer → Edit Config, add this with `<clone>`, `<connection>` and `<uv>` (the path `which uv` prints) filled in, then restart Claude Desktop. If the first answer times out while you sign in, ask again.
+In Settings → Developer → Edit Config, add this to `claude_desktop_config.json`, with `<clone>` (a full path), `<connection>` and `<uv>` (the path `which uv` prints) filled in, then restart Claude Desktop. If the first answer times out while you sign in, ask again.
 
 ```json
 {
