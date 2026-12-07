@@ -121,7 +121,7 @@ Exactly as for the first dashboard (4.2, "Controls"), using move A on `headcount
 | # | Move | **Name** | Source | Targets | Fields |
 | --- | --- | --- | --- | --- | --- |
 | 1 | C, filter | `Site and month filter the dashboard` | `turnover_by_month_site` | `turnover_tile`, `exits_tile`, `hires_tile`, `risk_matrix`, `turnover_by_manager` | `site_id`, `month_start_date` |
-| 2 | C, filter | `Manager filters the dashboard` | `turnover_by_manager` | `headcount_tile`, `turnover_tile`, `exits_tile`, `hires_tile`, `turnover_by_month_site`, `risk_matrix` | `manager_employee_id` |
+| 2 | C, filter | `Manager to trend` | `turnover_by_manager` | `turnover_by_month_site` | `manager_employee_id` |
 | 3 | C, filter | `Matrix cell filters the dashboard` | `risk_matrix` | `headcount_tile`, `turnover_tile`, `exits_tile`, `hires_tile`, `turnover_by_month_site`, `turnover_by_manager` | `overtime streak band`, `promotion gap band`, `pay_basis` |
 | 4 | C, filter | `Site filters headcount` | `turnover_by_month_site` | `headcount_tile` | `site_id` |
 
@@ -129,7 +129,7 @@ Exactly as for the first dashboard (4.2, "Controls"), using move A on `headcount
 
 What each should do, from the sketch:
 1. Click a site's point in a month on the trend: the other tiles, the matrix and the managers show that site and month (South in February 2025 shows that month's managers and bands). `Headcount`, counted at the end of the date range, shows the site only.
-2. Click a manager's bar: the tiles, the trend and the matrix show that manager's team.
+2. Click a manager's bar: the trend shows that manager's team by month.
 3. Click a matrix cell: the tiles, the trend and the managers show only hourly people in that cell (`pay_basis` goes along, so the "0 weeks" row does not bring in salaried people).
 
 Save.

@@ -7,7 +7,7 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 ## v1.0.2 (2026-12-07)
 
 - docs: a shorter, plainer README quickstart (#159)
-- fix(tableau): every click filters its whole dashboard; the department list follows the site; attendance doesn't offer head office; the site key highlights all three site charts; tooltips say whom charts cover (#162)
+- fix(tableau): clicks filter their whole dashboard (a manager click still filters only the trend); the department list follows the site; attendance doesn't offer head office; the site key highlights all three site charts; tooltips say whom charts cover (#162)
 
 No number changes.
 

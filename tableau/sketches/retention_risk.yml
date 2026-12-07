@@ -51,8 +51,8 @@ click_actions:
   - {source: turnover_by_month_site, targets: [turnover_tile, exits_tile, hires_tile, risk_matrix, turnover_by_manager], kind: filter, fields: [site_id, month_start_date]}
   #    Headcount is counted at the end of the date range, so it takes the site only.
   - {source: turnover_by_month_site, targets: [headcount_tile], kind: filter, fields: [site_id]}
-  # 2. Click a manager's bar: the tiles, the trend and the matrix show that manager's team.
-  - {source: turnover_by_manager, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, risk_matrix], kind: filter, fields: [manager_employee_id]}
+  # 2. Click a manager's bar: the trend shows that manager's team by month.
+  - {source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [manager_employee_id]}
   # 3. Click a matrix cell: the tiles, the trend and the managers show only hourly people in it
   #    (pay_basis is passed on too, so the "0 weeks" row does not bring in every salaried person).
   - {source: risk_matrix, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, turnover_by_manager], kind: filter, fields: ["overtime streak band (from current_overtime_streak_weeks)", "promotion gap band (from months_since_last_promotion)", pay_basis]}

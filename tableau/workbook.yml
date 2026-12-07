@@ -525,7 +525,7 @@ workbook:
       actions:
         - {name: Site and month filter the dashboard, source: turnover_by_month_site, targets: [turnover_tile, exits_tile, hires_tile, risk_matrix, turnover_by_manager], kind: filter, fields: [mart_dim_department.site_id, mart_fct_employee_month.month_start_date]}
         - {name: Site filters headcount, source: turnover_by_month_site, targets: [headcount_tile], kind: filter, fields: [mart_dim_department.site_id]}
-        - {name: Manager filters the dashboard, source: turnover_by_manager, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, risk_matrix], kind: filter, fields: [mart_fct_employee_month.manager_employee_id]}
+        - {name: Manager to trend, source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [mart_fct_employee_month.manager_employee_id]}
         - {name: Matrix cell filters the dashboard, source: risk_matrix, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, turnover_by_manager], kind: filter, fields: [overtime streak band, promotion gap band, mart_fct_employee_month.pay_basis]}
 
 colours:
