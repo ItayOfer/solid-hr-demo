@@ -21,7 +21,7 @@ make dbt-build
 
 ## Where each source file goes
 
-Read from the models' `source()` and `ref()` calls. Mart names are shown without their `mart_` prefix. A mart in the last column doesn't read the file's `core_` table itself: it reads a mart that does.
+Read from the models' `source()` and `ref()` calls. Mart names are shown without their `mart_` prefix. A mart in the last column doesn't read the file's `core_` table itself: it gets the data through other marts.
 
 | Source file | `raw_` | `stg_` | `core_` | Marts that read it | Marts that get it through another mart |
 | --- | --- | --- | --- | --- | --- |
@@ -40,4 +40,4 @@ Read from the models' `source()` and `ref()` calls. Mart names are shown without
 | `operations_shifts.csv` | `raw_operations_shifts` | `stg_operations_shifts` | `core_clock_punches`, `core_scheduled_shifts` | `fct_employee_day` | `fct_department_month`, `fct_employee_month` |
 | `operations_company_events.csv` | `raw_operations_company_events` | `stg_operations_company_events` | `core_company_events` | `dim_company_event` | - |
 
-Two `core_` tables are built from more than one file: `core_clock_punches` (punches and shifts) and `core_lifecycle_events` (assignments, pay and events). The columns of every table are in [`docs/erd.md`](../docs/erd.md), generated from [`spec/schema.yml`](../spec/schema.yml).
+Two `core_` tables are built from more than one file: `core_clock_punches` (punches and shifts) and `core_lifecycle_events` (assignments, pay and events). The `core_` and `mart_` columns are in [`docs/erd.md`](../docs/erd.md), generated from [`spec/schema.yml`](../spec/schema.yml).

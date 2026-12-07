@@ -23,7 +23,7 @@ flowchart TD
         dbt["dbt manifest"]
         tab["Tableau workbook<br/>through its REST API (optional)"]
     end
-    subgraph ours["Written by us"]
+    subgraph ours["Ours"]
         gl["Approved glossary"]
         vp["Vocabulary pack"]
         corr["Corrections<br/>(by a person)"]
