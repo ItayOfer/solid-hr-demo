@@ -6,7 +6,6 @@
 | --- | --- |
 | What it is | An HR data platform on Snowflake and Tableau, with an AI agent that answers from a certified semantic layer and shows the SQL behind every number. |
 | How the layer is built | Drafted from what a company already has (warehouse metadata, the dbt project, the Tableau workbook, an approved glossary), certified by a person, served over MCP to any agent. |
-| Evidence it is right | The agent matched the dashboards on 22 of 22 questions. In a run of 63 questions it passed 57, and no reply gave a wrong figure or leaked personal data. |
 | Reproducible | The data, the model and the dashboards are generated from a spec. The agent runs from a fresh clone in four commands. |
 
 ## D1 Data model
@@ -66,12 +65,12 @@ What it shows: overtime split between the sites after North's AI planner, and So
 | | |
 | --- | --- |
 | Question | Where and when do hours, overtime and clock-in behaviour look abnormal? |
-| Tiles | Weekly overtime per hourly worker, late arrivals, missing clock-outs, budget used, weekly absence |
+| KPIs | Weekly overtime per hourly worker, late arrivals, missing clock-outs, budget used, weekly absence |
 | Main chart | Overtime by month at North and South with company events; beside it absence, an overtime heatmap and missing clock-outs |
 
 Click actions:
 
-- A site in the main chart, or a department in the heatmap, filters every other tile and chart.
+- A site in the main chart, or a department in the heatmap, filters every other KPI and chart.
 - A site in the clock-out chart or the colour key is highlighted in the three site charts.
 
 Overtime covers hourly staff at North and South; clock-in measures cover everyone on a roster. Head office does not clock in, so the filters do not offer it; its pay is still in "Budget used".
@@ -89,13 +88,13 @@ What it shows: South's early-2025 wave of resignations came from one team, with 
 | | |
 | --- | --- |
 | Question | Who is leaving, from where, and what predicts it? |
-| Tiles | Headcount, monthly voluntary turnover, leavers, hires |
+| KPIs | Headcount, monthly voluntary turnover, leavers, hires |
 | Main chart | Turnover by month and site with company events; beside it a risk matrix (overtime streak by promotion gap) and turnover by manager |
 
 Click actions:
 
-- A site and month in the main chart filter the other tiles, the matrix and the managers. Headcount, counted at the end of the date range, follows the site.
-- A matrix cell filters every other tile and chart. A manager filters the main chart to that team.
+- A site and month in the main chart filter the other KPIs, the matrix and the managers. Headcount, counted at the end of the date range, follows the site.
+- A matrix cell filters every other KPI and chart. A manager filters the main chart to that team.
 
 To see the wave, click South's February 2025 point on the main chart: the 6+ weeks / 24+ months cell then leads, and manager 4012 tops the manager chart.
 
@@ -115,9 +114,7 @@ Both dashboards use one published data source, "Parcelo HR marts", and nothing e
 2. A person corrects it and certifies each metric. Only certified, unchanged metrics are served.
 3. Any agent asks over MCP and gets the number with the SQL that produced it. A question no metric answers gets one guarded SELECT, labelled ad hoc.
 
-![From a company's systems to an agent](../docs/semantic-builder.png)
-
-*Figure 5 · From a company's systems to an agent*
+Figure 5, after this section, shows where the layer sits.
 
 ### Why it can be trusted
 
@@ -141,10 +138,6 @@ Point the builder at your warehouse, dbt project, Tableau workbook and glossary,
 
 Each passed in the scored run. Setup, access and known limits are in [the agent guide](agent-guide.md).
 
-## Evidence
+![System design](../docs/architecture.png)
 
-- [Traceability](../docs/traceability.md): every requirement of the assignment, and the check that proves it.
-- Gate reports: [P0 setup](../docs/phases/P0-gate.md), [P1 design](../docs/phases/P1-gate.md), [P2 data](../docs/phases/P2-gate.md), [P3 semantic layer and agent](../docs/phases/P3-gate.md), [P4 dashboards](../docs/phases/P4-gate.md), [P5 evals](../docs/phases/P5-gate.md), [P6 delivery](../docs/phases/P6-gate.md).
-- Decisions: [one schema with layer prefixes (ADR-007)](../docs/decisions/ADR-007-one-schema-layer-prefixes.md), [the semantic layer (ADR-013)](../docs/decisions/ADR-013-semantic-layer.md), [evals (ADR-009)](../docs/decisions/ADR-009-evals.md), [one scored run (ADR-016)](../docs/decisions/ADR-016-p5-one-scored-run.md), [the Tableau data model (ADR-014)](../docs/decisions/ADR-014-tableau-data-model.md), [Tableau built by script (ADR-015)](../docs/decisions/ADR-015-tableau-built-by-script.md).
-- [The eval questions](../evals/questions/) and [how they are scored](../evals/README.md).
-- [Full ERD](../docs/erd.md), [data spec](../spec/schema.yml), [architecture](../docs/architecture.md).
+*Figure 5 · System design*

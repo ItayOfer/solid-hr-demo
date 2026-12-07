@@ -30,7 +30,9 @@ GITHUB = "https://github.com/ItayOfer/solid-hr-demo/blob/main/"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
-WIDE = re.compile(r"^!\[[^\]]*\]\(erd_[a-z]+\.png\)\n\n\*Figure[^\n]*\*$", re.MULTILINE)
+WIDE = re.compile(
+    r"^!\[[^\]]*\]\((?:erd_[a-z]+|\.\./docs/architecture)\.png\)\n\n\*Figure[^\n]*\*$", re.MULTILINE
+)
 CSS = """
 @page { size: A4; margin: 16mm 15mm; }
 body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 10pt;
@@ -59,7 +61,6 @@ thead:not(:has(th:not(:empty))) { display: none; }
 p:has(> em:only-child) { text-align: center; color: #57606a; font-size: 8.5pt; margin: 0 0 8pt; }
 p:has(> img) { margin-bottom: 2pt; break-after: avoid; }
 div.wide img { max-height: 170mm; }
-img[alt^="From a company"] { max-width: 76%; }
 """
 
 
