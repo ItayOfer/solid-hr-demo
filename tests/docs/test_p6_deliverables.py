@@ -84,11 +84,11 @@ def passed_in_report() -> set[str]:
     return {qid for qid, result in rows if result == "pass"}
 
 
-def samples() -> list[tuple[str, str]]:
-    """(id, question) from the D3 table: rows whose first cell is a backticked question id."""
+def samples() -> list[str]:
+    """The sample questions: the first cell of each row of the D3 table."""
     d3 = SUMMARY.read_text().split("## D3", 1)[1].split("\n## ", 1)[0]
-    rows = re.findall(r"^\| `(\w+)` \| (.+?) \|", d3, re.M)
-    return [(qid, " ".join(text.split())) for qid, text in rows]
+    cells = re.findall(r"^\| ([^|\n]+?) \|", d3, re.M)
+    return [" ".join(c.split()) for c in cells if c not in ("Question", "---")]
 
 
 def test_t2_sections_and_pictures():
@@ -118,15 +118,14 @@ def test_t2_relative_links_resolve(path):
 
 def test_t2_sample_questions():
     found, holdout, passed = questions(), holdout_ids(), passed_in_report()
+    ids = {text: qid for qid, (_, text) in found.items()}
     rows = samples()
     if not 3 <= len(rows) <= 5:
         pytest.fail(f"{len(rows)} sample questions, not 3 to 5")
-    for qid, text in rows:
-        assert qid not in holdout, f"{qid} is a holdout question"
-        assert qid in found, f"{qid} is not in {SAMPLE_SETS}"
-        if text != found[qid][1]:
-            pytest.fail(f"{qid} is not quoted word for word")
-        assert qid in passed, f"{qid} did not pass in {REPORT.name}"
+    for text in rows:
+        assert text in ids, f"not quoted word for word from {SAMPLE_SETS}: {text}"
+        assert ids[text] not in holdout, f"{ids[text]} is a holdout question"
+        assert ids[text] in passed, f"{ids[text]} did not pass in {REPORT.name}"
 
 
 @pytest.mark.parametrize("path", BOTH)
