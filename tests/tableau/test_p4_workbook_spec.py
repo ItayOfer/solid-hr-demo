@@ -353,14 +353,22 @@ def test_dashboards_match_sketches():
         want = sorted(
             (
                 a["source"],
-                tuple(sorted(a["targets"])),
+                # the absence tile's weekly chart is a worksheet of its own: both are targets
+                tuple(
+                    sorted(a["targets"] + ["absence_sparkline"] * ("absence_tile" in a["targets"]))
+                ),
                 a["kind"],
                 tuple(sorted(map_dimension(f, data) for f in a["fields"])),
             )
             for a in sketch["click_actions"]
         )
         found = sorted(
-            (a["source"], tuple(sorted(a["targets"])), a["kind"], tuple(sorted(a["fields"])))
+            (
+                a["source"],
+                tuple(sorted(a["targets"])),
+                a["kind"],
+                tuple(sorted(a["fields"])),
+            )
             for a in board["actions"]
         )
         assert found == want, stem

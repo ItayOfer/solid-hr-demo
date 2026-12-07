@@ -58,7 +58,7 @@ Drag the edges between items to resize them. To set an exact size, select the it
 ### Controls
 
 1. Move A on `overtime_tile`: **Parameters**, `date_from`. Then **Parameters**, `date_to`.
-2. Move A on `overtime_tile`: **Filters**, `site_id`. Then **Filters**, `department_id`.
+2. Move A on `missing_clock_outs_by_week_site`: **Filters**, `site_id`. Then **Filters**, `department_id`. On each card's drop-down, tick **Only Relevant Values**, so head office, which doesn't clock in, isn't offered.
 3. Drag the four cards into the controls row, in this order: `date_from`, `date_to`, `site_id`, `department_id`.
 4. Move B on each card:
 
@@ -77,16 +77,16 @@ The parameters belong to the whole workbook, so the date controls change every w
 
 | # | Move | **Name** | Source | Targets | Fields |
 | --- | --- | --- | --- | --- | --- |
-| 1 | C, filter | `Site to heatmap and clock-outs` | `overtime_by_month_site` | `overtime_heatmap`, `missing_clock_outs_by_week_site` | `site_id` |
-| 2 | C, filter | `Department to overtime and clock-outs` | `overtime_heatmap` | `overtime_by_month_site`, `missing_clock_outs_by_week_site` | `department_id` |
-| 3 | D, highlight | `Highlight site in heatmap` | `missing_clock_outs_by_week_site` | `overtime_heatmap` | `site_id` |
+| 1 | C, filter | `Site filters the dashboard` | `overtime_by_month_site` | `overtime_tile`, `late_tile`, `missing_tile`, `budget_tile`, `absence_tile`, `absence_sparkline`, `overtime_heatmap`, `missing_clock_outs_by_week_site` | `site_id` |
+| 2 | C, filter | `Department filters the dashboard` | `overtime_heatmap` | `overtime_tile`, `late_tile`, `missing_tile`, `budget_tile`, `absence_tile`, `absence_sparkline`, `overtime_by_month_site`, `missing_clock_outs_by_week_site` | `department_id` |
+| 3 | D, highlight | `Highlight site` | `missing_clock_outs_by_week_site` | `overtime_by_month_site`, `overtime_heatmap`, `missing_clock_outs_by_week_site` | `site_id` |
 
 `site_id` and `department_id` here are the root's (under `MART_DIM_DEPARTMENT`), never a fact's bracketed field.
 
 What each should do, from the sketch:
-1. Click a site's line on the main chart: the heatmap and the clock-out chart show only that site.
-2. Click a heatmap cell: the main chart and the clock-out chart show only that department.
-3. Click a point in the clock-out chart: that site is highlighted in the heatmap.
+1. Click a site's line on the main chart: every other tile and chart shows only that site.
+2. Click a heatmap cell: every other tile and chart shows only that department.
+3. Click a point in the clock-out chart, or a site in the colour key: that site is highlighted in the three site charts.
 
 Save.
 
@@ -114,22 +114,23 @@ Save.
 
 ### Controls
 
-Exactly as for the first dashboard (4.2, "Controls"), using move A on `headcount_tile`: `date_from`, `date_to`, `site_id`, `department_id`, titled `From month`, `To month`, `Site`, `Department`.
+Exactly as for the first dashboard (4.2, "Controls"), using move A on `headcount_tile`: `date_from`, `date_to`, `site_id`, `department_id`, titled `From month`, `To month`, `Site`, `Department`. Here only the department card is set to **Only Relevant Values**.
 
-### The three actions
+### The four actions
 
 | # | Move | **Name** | Source | Targets | Fields |
 | --- | --- | --- | --- | --- | --- |
-| 1 | C, filter | `Site and month to matrix and managers` | `turnover_by_month_site` | `risk_matrix`, `turnover_by_manager` | `site_id`, `month_start_date` |
+| 1 | C, filter | `Site and month filter the dashboard` | `turnover_by_month_site` | `turnover_tile`, `exits_tile`, `hires_tile`, `risk_matrix`, `turnover_by_manager` | `site_id`, `month_start_date` |
 | 2 | C, filter | `Manager to trend` | `turnover_by_manager` | `turnover_by_month_site` | `manager_employee_id` |
-| 3 | C, filter | `Matrix cell to managers` | `risk_matrix` | `turnover_by_manager` | `overtime streak band`, `promotion gap band`, `pay_basis` |
+| 3 | C, filter | `Matrix cell filters the dashboard` | `risk_matrix` | `headcount_tile`, `turnover_tile`, `exits_tile`, `hires_tile`, `turnover_by_month_site`, `turnover_by_manager` | `overtime streak band`, `promotion gap band`, `pay_basis` |
+| 4 | C, filter | `Site filters headcount` | `turnover_by_month_site` | `headcount_tile` | `site_id` |
 
 `site_id` is the root's; `month_start_date`, `manager_employee_id` and `pay_basis` are the employee-month fact's (bare names, no brackets).
 
 What each should do, from the sketch:
-1. Click a site's point in a month on the trend: the matrix and the managers show that site and month (South in January 2025 shows that month's managers and bands).
+1. Click a site's point in a month on the trend: the other tiles, the matrix and the managers show that site and month (South in February 2025 shows that month's managers and bands). `Headcount`, counted at the end of the date range, shows the site only.
 2. Click a manager's bar: the trend shows that manager's team by month.
-3. Click a matrix cell: the managers chart shows only hourly people in that cell (`pay_basis` goes along, so the "0 weeks" row does not bring in salaried people).
+3. Click a matrix cell: the tiles, the trend and the managers show only hourly people in that cell (`pay_basis` goes along, so the "0 weeks" row does not bring in salaried people).
 
 Save.
 
