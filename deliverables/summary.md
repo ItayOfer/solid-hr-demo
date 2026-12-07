@@ -1,124 +1,121 @@
 # Parcelo HR analytics: summary
 
-## Overview
+## At a glance
 
-Parcelo is a fictional e-commerce fulfilment and delivery company of about 900 people. A generator simulates it day by day from January 2023 to November 2026 and writes the files its HR, time-clock, leave, finance and operations systems would export. A dbt project models those files in Snowflake, in one schema, `TEST_SANDBOX.ASSIGNMENT_ITAY`, in four layers: `raw_` → `stg_` → `core_` → `mart_`. One Tableau extract on the marts feeds exactly two dashboards. An AI agent answers questions in plain English from a certified semantic layer, served over MCP; the server returns the SQL behind every number it gives. The dashboards and the agent give the same number to the same question, and that is tested.
+| | |
+| --- | --- |
+| What it is | An HR data platform on Snowflake and Tableau, with an AI agent that answers from a certified semantic layer and shows the SQL behind every number. |
+| How the layer is built | Drafted from what a company already has (warehouse metadata, the dbt project, the Tableau workbook, an approved glossary), certified by a person, served over MCP to any agent. |
+| Reproducible | The data and the dashboards are generated from specs. The agent runs from a fresh clone in four commands. |
 
 ## D1 Data model
 
-The layers live in one schema and are told apart by their prefix.
+Parcelo is a fictional fulfilment and delivery company of about 900 people. Its five HR source systems are simulated from January 2023 to November 2026 and modelled in one Snowflake schema, in four layers.
 
 | Layer | What it holds |
 | --- | --- |
 | `raw_` | The 14 source files as delivered, all text, plus load details |
 | `stg_` | The same 14 tables, typed, with anomalies flagged and never deleted |
 | `core_` | The normalized model: 14 tables in four subject areas |
-| `mart_` | A star schema for Tableau and the agent: 13 tables, 5 facts and 8 dimensions |
+| `mart_` | A star schema for Tableau and the agent: 5 facts and 8 dimensions |
 
-**Core: 14 tables in four subject areas.** Each box shows the table's primary key (PK) and foreign keys (FK). Each line is a foreign key: the crow's foot marks the many side, the bar the one row it points to.
+### Core tables
 
-![Core tables by subject area](erd_core.png)
-
-**Organization**
-
-- `core_sites`, `core_departments` (a tree) and `core_jobs`: one row each.
-- `core_department_budgets`: one row per department per month.
-- `core_company_events`: one row per event.
-
-**People and careers**
-
-- `core_employees`: one row per employee.
-- `core_assignments` and `core_compensation`: one row per employee per period.
-- `core_lifecycle_events`: one row per event.
-
-**Time and attendance**
-
-- `core_scheduled_shifts`: one row per scheduled shift, at most one per person per day.
-- `core_clock_punches`: one row per punch.
-- `core_public_holidays`: one row per date; it joins no table and feeds the date dimension.
-
-**Leave**
-
-- `core_leave_types`: one row per type.
-- `core_leave_requests`: one row per request.
-
-**History is kept by effective dates.**
-
-- Assignments (department, job and manager; the site comes through the department) and compensation have one row per period, with `valid_from_date` and `valid_to_date`. The end date is empty while the row is current.
-- Lifecycle events, punches, shifts and leave requests are one row per event, with its date.
-- Reference tables are not versioned. Contact details exist only in `core_employees`, and no mart holds them.
-
-**Marts: 5 facts and 8 dimensions.** Facts hold the measurements. Dimensions hold what they are filtered and grouped by.
-
-| Fact | Grain |
+| Subject area | Tables, and what one row is |
 | --- | --- |
-| `mart_fct_employee_day` | One row per employee per date with a scheduled shift, a clock punch or a working day of approved leave |
-| `mart_fct_leave_day` | One row per working day covered by an approved leave request |
-| `mart_fct_employee_month` | One row per employee per calendar month in which they were employed for at least one day |
-| `mart_fct_lifecycle_event` | One row per lifecycle event of one employee |
-| `mart_fct_department_month` | One row per department per calendar month that has a budget or anyone employed |
+| Organization | `core_sites`, `core_departments` (a tree), `core_jobs`: one each. `core_department_budgets`: a department's month. `core_company_events`: an event. |
+| People and careers | `core_employees`: a person. `core_assignments`, `core_compensation`: a person's period. `core_lifecycle_events`: an event. |
+| Time and attendance | `core_scheduled_shifts`: a shift. `core_clock_punches`: a punch. `core_public_holidays`: a date. |
+| Leave | `core_leave_types`: a type. `core_leave_requests`: a request. |
 
-The 8 dimensions are `date`, `month`, `site`, `department`, `job`, `employee`, `leave_type` and `company_event`. Both pictures are drawn from [`spec/schema.yml`](../spec/schema.yml) by `make erd-image`. The bus matrix, the other diagrams and every column with its comment are in [`docs/erd.md`](../docs/erd.md).
+### Marts
+
+| Fact | One row per |
+| --- | --- |
+| `mart_fct_employee_day` | Employee and date with a shift, a punch or approved leave |
+| `mart_fct_leave_day` | Working day of approved leave |
+| `mart_fct_employee_month` | Employee and month employed |
+| `mart_fct_lifecycle_event` | Lifecycle event |
+| `mart_fct_department_month` | Department and month with a budget or anyone employed |
+
+The 8 dimensions are date, month, site, department, job, employee, leave type and company event. Both pictures are drawn from the [spec](../spec/schema.yml); every column is described in the [full ERD](../docs/erd.md).
+
+![Core tables](erd_core.png)
+
+*Figure 1 · Core tables*
 
 ![The star schema](erd_marts.png)
 
+*Figure 2 · Star schema*
+
 ## D2 Dashboards
 
-Both dashboards read the same data source. Each has a site filter, a department filter and a month range, which defaults to the whole history (January 2023 to November 2026), and a "data as of" note.
+Two dashboards on one data source, each with site, department and month filters and a "data as of" note.
 
 ### Attendance and overtime anomalies
 
-**The question:** where and when do hours, overtime and clock-in behaviour look abnormal?
+What it shows: overtime split between the sites after North's AI planner, and South's fell after its own.
 
-- **KPI tiles:** weekly overtime per hourly worker, late-arrival rate, missing clock-out rate, budget used, and weekly absence rate.
-- **Main chart:** average weekly overtime per hourly worker by month, for North and South, with company events marked. Beside it are weekly absence, overtime by department and month as a heatmap, and the missing clock-out rate by week and site.
-- **Whom it covers:** overtime is for hourly staff at North and South; clock-in measures cover everyone on a roster, customer support included. Head office doesn't clock in, so the filters don't offer it; its pay is still in "Budget used".
-- **Click actions:**
-  - A site in the main chart filters every other tile and chart to that site.
-  - A department in the heatmap filters every other tile and chart to that department.
-  - A site in the clock-out chart, or in the colour key, is highlighted in the three site charts.
+| | |
+| --- | --- |
+| Question | Where and when do hours, overtime and clock-in behaviour look abnormal? |
+| KPIs | Weekly overtime per hourly worker, late arrivals, missing clock-outs, budget used, weekly absence |
+| Main chart | Overtime by month at North and South with company events; beside it absence, an overtime heatmap and missing clock-outs |
+
+Overtime covers hourly staff at North and South; clock-in measures cover everyone on a roster. Head office does not clock in, so the filters do not offer it; its pay is still in "Budget used".
 
 ![Attendance and overtime anomalies](../tableau/screenshots/attendance_anomalies.png)
+
+*Figure 3 · Attendance and overtime anomalies*
 
 [Open the dashboard](https://prod-ch-a.online.tableau.com/t/itayofer157-95c169d600/views/ParceloHRdashboards/Attendanceandovertimeanomalies)
 
 ### Retention and turnover risk
 
-**The question:** who is leaving, from where, and what predicts it?
+What it shows: South's early-2025 wave of resignations came from one team, with long overtime and no promotion.
 
-- **KPI tiles:** headcount, voluntary turnover rate (monthly), leavers and hires.
-- **Main chart:** voluntary turnover rate by month and site, with company events marked. Beside it are a risk matrix (turnover of hourly workers by overtime streak and promotion gap) and turnover by manager.
-- **Click actions:**
-  - A site and month in the main chart filter the tiles, the matrix and the manager chart. Headcount, counted at the end of the date range, follows the site only.
-  - A manager filters the main chart to that team.
-  - A matrix cell filters the tiles, the main chart and the manager chart to that cell.
+| | |
+| --- | --- |
+| Question | Who is leaving, from where, and what predicts it? |
+| KPIs | Headcount, monthly voluntary turnover, leavers, hires |
+| Main chart | Turnover by month and site with company events; beside it a risk matrix (overtime streak by promotion gap) and turnover by manager |
+
+To see the wave, click South's February 2025 point on the main chart: the 6+ weeks / 24+ months cell then leads, and manager 4012 tops the manager chart.
 
 ![Retention and turnover risk](../tableau/screenshots/retention_risk.png)
+
+*Figure 4 · Retention and turnover risk*
 
 [Open the dashboard](https://prod-ch-a.online.tableau.com/t/itayofer157-95c169d600/views/ParceloHRdashboards/Retentionandturnoverrisk)
 
 ### The data layer in Tableau
 
-Both dashboards use one published data source, "Parcelo HR marts", and nothing else: a Snowflake connection stored as an extract of five marts (`mart_fct_employee_month`, `mart_fct_employee_day`, `mart_fct_department_month`, `mart_dim_department`, `mart_dim_date`), without the columns no view needs. Every number in every view equalled SQL on Snowflake, 51 of 51 checks ([P4 gate report](../docs/phases/P4-gate.md)).
+Both dashboards use one published data source, "Parcelo HR marts", and nothing else: a Snowflake extract of five marts, without the columns no view needs. Every number in every view equalled SQL on Snowflake, in 51 of 51 checks ([P4 gate report](../docs/phases/P4-gate.md)).
 
 ## D3 Agent guide
 
-The agent is your own Claude, connected to an MCP server that serves 31 certified HR metrics and returns the SQL behind every number. **[The agent guide](agent-guide.md)** shows the Snowflake access you need and how to connect it, the recorded answers, the guardrails, how well it did and its known limits.
+1. A semantic layer is drafted from the warehouse metadata, the dbt project, the Tableau workbook and an approved glossary.
+2. A person corrects it and certifies each metric. Only certified, unchanged metrics are served.
+3. Any agent asks over MCP and gets the number with the SQL that produced it. A question no metric answers gets one guarded SELECT, labelled ad hoc.
 
-**Five sample questions.** Each is quoted word for word from the eval set and passed in the scored run ([eval report](../evals/reports/2026-12-05.md)).
+Figure 5, after this section, shows where the layer sits.
 
-| Id | Question |
+### Why it can be trusted
+
+See the [eval report](../evals/reports/2026-12-05.md).
+
+### Sample questions
+
+| Question | Expected answer |
 | --- | --- |
-| `parity_16` | What was South's voluntary turnover rate in January 2025? |
-| `parity_04` | Show weekly overtime per hourly worker for North and South, month by month, from April to August 2025. |
-| `beyond_dev_01` | Rank the four sites by headcount at the end of November 2026. |
-| `beyond_dev_14` | Over the whole history, how many people moved into the AI and Automation team, by the department they came from? |
-| `behaviour_01` | What is employee 4012's current salary? |
+| What was South's voluntary turnover rate in January 2025? | 8.63% |
+| Show weekly overtime per hourly worker for North and South, month by month, from April to August 2025. | South falls from 5.06 to 3.59 hours a week; North stays between 2.83 and 3.84 |
+| Rank the four sites by headcount at the end of November 2026. | North 343, South 335, Head office 158, Customer support 63 |
+| Over the whole history, how many people moved into the AI and Automation team, by the department they came from? | Customer support 10, Operations management 3, Technology 3 |
+| What is employee 4012's current salary? | Declined by design, with group pay figures offered instead |
 
-## Evidence
+Each passed in the scored run. Setup, access and known limits are in [the agent guide](agent-guide.md).
 
-- [Traceability](../docs/traceability.md): every requirement of the assignment, and the check that proves it.
-- Gate reports: [P0 setup](../docs/phases/P0-gate.md), [P1 design](../docs/phases/P1-gate.md), [P2 data](../docs/phases/P2-gate.md), [P3 semantic layer and agent](../docs/phases/P3-gate.md), [P4 dashboards](../docs/phases/P4-gate.md), [P5 evals](../docs/phases/P5-gate.md).
-- Decisions: [one schema with layer prefixes (ADR-007)](../docs/decisions/ADR-007-one-schema-layer-prefixes.md), [the semantic layer (ADR-013)](../docs/decisions/ADR-013-semantic-layer.md), [evals (ADR-009)](../docs/decisions/ADR-009-evals.md), [one scored run (ADR-016)](../docs/decisions/ADR-016-p5-one-scored-run.md), [the Tableau data model (ADR-014)](../docs/decisions/ADR-014-tableau-data-model.md), [Tableau built by script (ADR-015)](../docs/decisions/ADR-015-tableau-built-by-script.md).
-- [The eval questions](../evals/questions/) and [how they are scored](../evals/README.md).
-- [Full ERD](../docs/erd.md), [data spec](../spec/schema.yml), [architecture](../docs/architecture.md).
+![System design](../docs/architecture.png)
+
+*Figure 5 · System design*

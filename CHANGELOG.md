@@ -4,6 +4,12 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 
 ## Unreleased
 
+## v1.0.3 (2026-12-07)
+
+- docs: the summary, reworked for the reader (#167)
+
+Docs only.
+
 ## v1.0.2 (2026-12-07)
 
 - docs: a shorter, plainer README quickstart (#159)

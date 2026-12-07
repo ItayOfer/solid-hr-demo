@@ -272,6 +272,7 @@ def draw(
     line_width: float = 0.7,
     groups: dict[str, Box] | None = None,
     marker_colour: str | None = None,
+    note: str = "crow's foot: many rows  ·  bar: one row",
 ) -> None:
     """Draw the boxes, the FK lines, a title and a legend, and save a PNG at 150 dpi."""
     boxes, lines, colour = layout
@@ -290,6 +291,7 @@ def draw(
         ax.add_patch(Rectangle((x, 0.52), 0.18, 0.14, fc=fill, ec="#37474f", lw=0.6))
         ax.text(x + 0.25, 0.59, label, fontsize=9, va="center")
         x += 0.25 + len(label) * 0.075 + 0.35
+    ax.text(x + 0.2, 0.59, note, fontsize=9, va="center", color="#52606d")
     for label, (gx, gy, gw, gh) in sorted(frames.items()):
         ax.add_patch(Rectangle((gx, gy), gw, gh, fc="none", ec="#90a4ae", lw=1.0, zorder=0))
         ax.text(
@@ -335,7 +337,7 @@ def main() -> None:
     draw(
         tables,
         core_layout(tables),
-        "Core tables: each line is a foreign key (crow's foot: many rows, bar: one referenced row)",
+        "Core tables",
         areas,
         args.out / "erd_core.png",
         groups=core_groups(),
@@ -343,13 +345,13 @@ def main() -> None:
     draw(
         tables,
         marts_layout(tables),
-        "Star schema: many fact rows (crow's foot) to one dimension row (bar); links between "
-        "dimensions: docs/erd.md",
+        "Star schema",
         [("Fact", FACT), ("Dimension", DIM)],
         args.out / "erd_marts.png",
         line_colour=MARTS_LINE,
         line_width=0.5,
         marker_colour="#607d8b",
+        note="crow's foot: many rows  ·  bar: one row  ·  links between dimensions: docs/erd.md",
     )
 
 
