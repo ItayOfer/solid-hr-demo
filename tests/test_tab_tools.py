@@ -155,9 +155,7 @@ def test_chart_filters_hold_values_and_leave_out_the_global_ones(book: dict[str,
 
 def test_dashboards_hold_their_worksheets_title_and_controls(book: dict[str, Any]) -> None:
     first = board(book, "Attendance and overtime anomalies")
-    assert first["title"] == (
-        "Where and when do hours, overtime and clock-in behaviour look abnormal?"
-    )
+    assert first["title"] == "Attendance and overtime anomalies"
     assert first["worksheets"] == [
         "overtime_tile",
         "overtime_by_month_site",
@@ -171,7 +169,7 @@ def test_dashboards_hold_their_worksheets_title_and_controls(book: dict[str, Any
         "mart_dim_department.department_id",
     ]
     second = board(book, "Retention and turnover risk")
-    assert second["title"] == "Who is leaving, from where, and what predicts it?"
+    assert second["title"] == "Retention and turnover risk"
     assert second["controls"] == first["controls"]
 
 

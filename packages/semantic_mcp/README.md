@@ -14,6 +14,12 @@ It writes one layer file in format v1 (`semantic/README.md` is the full referenc
 
 This repository's own use is in `semantic/`, run through `make semantic-inputs`, `make semantic-build`, `make semantic-tableau` and `make certify`. To run the agent on it, see the quickstart in the [top-level README](../../README.md).
 
+## How it works
+
+![Client's systems and definitions, then build, review, certify and serve](../../docs/semantic-builder.png)
+
+Build drafts the layer by fixed rules from the inputs. A person then reviews and certifies it: no metric is served until certified. A question no metric answers gets one guarded SELECT, labelled ad hoc.
+
 ## Use it on your own warehouse
 
 The package is installed only inside this repository's workspace, so how you run the command depends on where you are:

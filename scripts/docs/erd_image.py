@@ -3,14 +3,17 @@
 Writes deliverables/erd_core.png (the 14 core tables, coloured by subject area) and
 deliverables/erd_marts.png (the star schema). Run it with `make erd-image`.
 
-Tables, columns and links come from the spec. The layout is fixed in this file and checked by
-tests/spec/test_erd_image.py: no line passes behind a box other than its own two ends, so every
-line on the page is a real foreign key. Everything is sorted, so two runs write identical bytes.
+Tables, columns and links come from the spec. Each line is one-to-many: a crow's foot at the
+foreign-key end (many rows), a bar at the referenced end (one row). The layout is fixed in this
+file and checked by tests/spec/test_erd_image.py: no line passes behind a box other than its own
+two ends, so every line on the page is a real foreign key. Everything is sorted, so two runs write
+identical bytes.
 """
 
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +36,8 @@ AREAS = {  # subject area id → the name the summary uses, and its colour
 }
 FACT, DIM = "#ffe0b2", "#e1f5fe"
 MARTS_LINE = "#b0bec5"  # paler than the core picture, so the boxes stand out
+FOOT_LEN, FOOT_HALF, BAR_GAP = 0.11, 0.06, 0.08  # the crow's foot and the bar, inches
+HUB_GAP = 0.15  # lines that end at one point meet here, then share one stub and one bar
 # Four equal blocks, one per subject area, in a 2 x 2 grid. Each block is a grid of 3 columns and
 # 2 rows of equal cells; a table is centred in its cell. The slots were found by a search for the
 # shortest lines with none behind a box: employees sit beside the people tables, attendance below
@@ -209,6 +214,54 @@ def crossings(boxes: dict[str, Box], lines: list[Line], margin: float = 0.02) ->
     return found
 
 
+def edge_frame(box: Box, point: Point) -> tuple[Point, Point]:
+    """For a point on a box edge: the unit vectors along that edge and out of the box."""
+    x, y, w, h = box
+    sides = {
+        (0.0, -1.0): abs(point[1] - y),
+        (0.0, 1.0): abs(point[1] - y - h),
+        (-1.0, 0.0): abs(point[0] - x),
+        (1.0, 0.0): abs(point[0] - x - w),
+    }
+    out = min(sides, key=sides.__getitem__)
+    return (abs(out[1]), abs(out[0])), out
+
+
+def along(start: Point, end: Point, out: Point, distance: float) -> Point:
+    """The point on the line from `start` towards `end` that is `distance` away from the edge."""
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    length = (dx * dx + dy * dy) ** 0.5
+    ux, uy = dx / length, dy / length
+    step = distance / max(abs(ux * out[0] + uy * out[1]), 0.75)  # capped for shallow lines
+    return start[0] + ux * step, start[1] + uy * step
+
+
+def markers(boxes: dict[str, Box], line: Line, shared: bool) -> list[tuple[Point, Point]]:
+    """The line, the crow's foot at its foreign-key end and the bar at its referenced end. When
+    `shared`, other lines end at the same point: they meet just outside the box, and one stub and
+    one bar serve them all."""
+    child, parent, start, end = line
+    tangent, out = edge_frame(boxes[child], start)
+    apex = along(start, end, out, FOOT_LEN)
+    prongs = [
+        (apex, (start[0] + k * FOOT_HALF * tangent[0], start[1] + k * FOOT_HALF * tangent[1]))
+        for k in (-1, 0, 1)
+    ]
+    tangent, out = edge_frame(boxes[parent], end)
+    if shared:
+        hub = (end[0] + HUB_GAP * out[0], end[1] + HUB_GAP * out[1])
+        path = [(start, hub), (hub, end)]
+        mid = (end[0] + BAR_GAP * out[0], end[1] + BAR_GAP * out[1])
+    else:
+        path = [(start, end)]
+        mid = along(end, start, out, BAR_GAP)
+    bar = (
+        (mid[0] - FOOT_HALF * tangent[0], mid[1] - FOOT_HALF * tangent[1]),
+        (mid[0] + FOOT_HALF * tangent[0], mid[1] + FOOT_HALF * tangent[1]),
+    )
+    return [*path, *prongs, bar]
+
+
 def draw(
     tables: dict[str, Table],
     layout: tuple[dict[str, Box], list[Line], dict[str, str]],
@@ -218,6 +271,7 @@ def draw(
     line_colour: str = "#546e7a",
     line_width: float = 0.7,
     groups: dict[str, Box] | None = None,
+    marker_colour: str | None = None,
 ) -> None:
     """Draw the boxes, the FK lines, a title and a legend, and save a PNG at 150 dpi."""
     boxes, lines, colour = layout
@@ -248,9 +302,16 @@ def draw(
             va="center",
             color="#37474f",
         )
-    for _, _, start, end in lines:
-        arrow = {"arrowstyle": "-|>", "lw": line_width, "color": line_colour, "mutation_scale": 9}
-        ax.annotate("", xy=end, xytext=start, arrowprops=arrow, zorder=1)
+    ends = Counter(end for _, _, _, end in lines)
+    for line in lines:
+        shared = ends[line[3]] > 1
+        segments = markers(boxes, line, shared)
+        for i, ((x0, y0), (x1, y1)) in enumerate(segments):
+            if i < len(segments) - 4:  # the line itself, behind the boxes
+                ax.plot([x0, x1], [y0, y1], lw=line_width, color=line_colour, zorder=1)
+            else:  # the three prongs and the bar
+                ink = marker_colour or line_colour
+                ax.plot([x0, x1], [y0, y1], lw=0.9, color=ink, zorder=2.5)
     for name, (bx, by, bw, bh) in sorted(boxes.items()):
         ax.add_patch(Rectangle((bx, by), bw, bh, fc=colour[name], ec="#37474f", lw=0.8, zorder=2))
         for i, line in enumerate(box_lines(tables[name])):
@@ -274,7 +335,7 @@ def main() -> None:
     draw(
         tables,
         core_layout(tables),
-        "Core tables: each arrow points from a foreign key to the table it references",
+        "Core tables: each line is a foreign key (crow's foot: many rows, bar: one referenced row)",
         areas,
         args.out / "erd_core.png",
         groups=core_groups(),
@@ -282,12 +343,13 @@ def main() -> None:
     draw(
         tables,
         marts_layout(tables),
-        "Star schema: each fact points to the dimensions it uses (links between dimensions: "
-        "docs/erd.md)",
+        "Star schema: many fact rows (crow's foot) to one dimension row (bar); links between "
+        "dimensions: docs/erd.md",
         [("Fact", FACT), ("Dimension", DIM)],
         args.out / "erd_marts.png",
         line_colour=MARTS_LINE,
         line_width=0.5,
+        marker_colour="#607d8b",
     )
 
 

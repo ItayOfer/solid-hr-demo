@@ -78,9 +78,10 @@ def box(ax, cx, cy, w, h, kind, name, tech, size=10.5) -> tuple[float, float, fl
         )
     )
     if tech:
+        extra = name.count("\n")  # a name on two lines moves apart from its technology
         ax.text(
             cx,
-            cy + 0.14,
+            cy + 0.14 + 0.07 * extra,
             name,
             fontsize=size,
             weight="bold",
@@ -89,7 +90,16 @@ def box(ax, cx, cy, w, h, kind, name, tech, size=10.5) -> tuple[float, float, fl
             va="center",
             zorder=4,
         )
-        ax.text(cx, cy - 0.19, tech, fontsize=8.5, color=MUTED, ha="center", va="center", zorder=4)
+        ax.text(
+            cx,
+            cy - 0.19 - 0.07 * extra,
+            tech,
+            fontsize=8.5,
+            color=MUTED,
+            ha="center",
+            va="center",
+            zorder=4,
+        )
     else:
         ax.text(
             cx,
@@ -209,7 +219,15 @@ def draw(out: Path) -> None:
     # The AI lane: the certified layer, the MCP server and the agent.
     boundary(ax, 10.85, 1.6, 3.9, 1.5, "machine", "User's machine")
     layer = box(
-        ax, 9.8, AI - 0.1, 1.6, 0.95, "semantic", "Certified layer", "31 metrics, YAML", size=10
+        ax,
+        9.8,
+        AI - 0.1,
+        1.6,
+        1.05,
+        "semantic",
+        "Semantic layer\n(certified)",
+        "31 metrics, YAML",
+        size=10,
     )
     server = box(ax, 11.8, AI - 0.1, 1.55, 0.9, "machine", "MCP server", "guardrails")
     agent = box(ax, 13.8, AI - 0.1, 1.55, 0.9, "machine", "AI agent", "any MCP client")
