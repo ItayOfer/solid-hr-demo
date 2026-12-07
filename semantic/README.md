@@ -4,16 +4,7 @@ The semantic layer says what each business number means and how to compute it fr
 
 ## Files
 
-```mermaid
-flowchart LR
-    inputs["inputs/*.json<br/>snapshots"] --> build(["make semantic-build"])
-    yml["build.yml<br/>(and the glossary it names)"] --> build
-    corr["corrections.yml<br/>(a person)"] --> build
-    build --> layer["hr.semantic.yml"]
-    build --> review["review.md"]
-    review -->|"make certify<br/>(a person, in a terminal)"| cert["certifications.yml"]
-    cert -->|next build| build
-```
+![The files here: snapshots, settings and corrections go into the build; the layer and the review page come out; a person certifies](../docs/semantic-files.png)
 
 | File | Written by | What it holds |
 | --- | --- | --- |

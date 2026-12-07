@@ -16,38 +16,9 @@ This repository's own use is in `semantic/`, run through `make semantic-inputs`,
 
 ## How it works
 
-```mermaid
-flowchart TD
-    subgraph external["What the client already has"]
-        wh["Snowflake's<br/>information schema"]
-        dbt["dbt manifest"]
-        tab["Tableau workbook<br/>through its REST API (optional)"]
-    end
-    subgraph ours["Ours"]
-        gl["Approved glossary"]
-        vp["Vocabulary pack"]
-        corr["Corrections<br/>(by a person)"]
-        cert["Certifications<br/>(by a person, a hash per metric)"]
-    end
-    wh --> intro["introspect"]
-    dbt --> intro
-    tab --> intro
-    intro --> draft["draft by fixed rules<br/>(no LLM)"]
-    gl --> draft
-    vp --> draft
-    draft --> review["review.md"]
-    review -->|correct| corr
-    corr -->|rebuild| draft
-    review -->|certify| cert
-    draft --> layer["the certified layer<br/>(one YAML file)"]
-    cert --> layer
-    layer --> serve["serve<br/>MCP over stdio"]
-    agent["The agent<br/>(any MCP client)"] -->|asks| serve
-    serve --> guard["compiler and guard"]
-    guard -->|one read-only SELECT| sf[("Snowflake<br/>mart_ tables")]
-    sf --> answer["the answer, with its SQL"]
-    answer --> agent
-```
+![From what you already have, through draft, correct, certify and serve, to an AI agent](../../docs/semantic-builder.png)
+
+The draft is built from your metadata; nothing is served until a person has certified it.
 
 ## Use it on your own warehouse
 

@@ -2,14 +2,15 @@
 
 A dbt project that models Parcelo's source files in Snowflake, in one schema, `TEST_SANDBOX.ASSIGNMENT_ITAY`. The layers are told apart by their prefix ([ADR-007](../docs/decisions/ADR-007-one-schema-layer-prefixes.md)).
 
-```mermaid
-flowchart LR
-    csv["14 source CSV files<br/>from five HR systems"] -->|"make load<br/>stage, COPY INTO"| raw["raw_<br/>14 tables, all text"]
-    raw -->|dbt| stg["stg_<br/>14 views: typed,<br/>anomalies flagged"]
-    stg -->|dbt| core["core_<br/>14 tables:<br/>normalized"]
-    core -->|dbt| mart["mart_<br/>13 tables:<br/>5 facts, 8 dimensions"]
-    mart -->|"5 marts"| extract["Tableau<br/>published extract"]
-```
+## The ETL, table by table
+
+Every table, what each step adds to it, and what it is built from. Click the picture to open it full size and zoom.
+
+[![The ETL: 14 source files through raw_, stg_ and core_ to the marts, with each step's logic](../docs/pipeline.png)](../docs/pipeline.png)
+
+## Run it
+
+The 14 source files start on your own machine: `make data` generates them into `data/out`, `make load` uploads them to a temporary Snowflake stage and copies them into `raw_`, and `make dbt-build` builds every model and runs every test.
 
 ```bash
 make data
@@ -17,9 +18,8 @@ make load
 make dbt-build
 ```
 
-`make data` writes the source files, `make load` copies them into `raw_`, and `make dbt-build` builds every model and runs every test.
-
-## Where each source file goes
+<details>
+<summary>The same lineage as a table</summary>
 
 Read from the models' `source()` and `ref()` calls. Mart names are shown without their `mart_` prefix. A mart in the last column doesn't read the file's `core_` table itself: it gets the data through other marts.
 
@@ -41,3 +41,5 @@ Read from the models' `source()` and `ref()` calls. Mart names are shown without
 | `operations_company_events.csv` | `raw_operations_company_events` | `stg_operations_company_events` | `core_company_events` | `dim_company_event` | - |
 
 Two `core_` tables are built from more than one file: `core_clock_punches` (punches and shifts) and `core_lifecycle_events` (assignments, pay and events). The `core_` and `mart_` columns are in [`docs/erd.md`](../docs/erd.md), generated from [`spec/schema.yml`](../spec/schema.yml).
+
+</details>
