@@ -93,7 +93,7 @@ def builder(out: Path) -> None:
         (4.4, "semantic", "1  Draft", "a semantic layer,\nproposed for you"),
         (6.7, "semantic", "2  Correct", "a person fixes\nwhat is wrong"),
         (9.0, "semantic", "3  Certify", "a person signs\neach metric"),
-        (11.3, "machine", "4  Serve", "MCP server:\ncertified metrics only"),
+        (11.3, "machine", "4  Serve", "certified metrics,\nor labelled ad hoc SQL"),
         (14.0, "machine", "AI agent", "any MCP client;\nanswers with the SQL"),
     ]
     boxes = [card(ax, x, mid, 1.9, 1.05, kind, title, text) for x, kind, title, text in steps]

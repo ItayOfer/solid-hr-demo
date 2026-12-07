@@ -18,7 +18,7 @@ This repository's own use is in `semantic/`, run through `make semantic-inputs`,
 
 ![From what you already have, through draft, correct, certify and serve, to an AI agent](../../docs/semantic-builder.png)
 
-The draft is built from your metadata; nothing is served until a person has certified it.
+No metric is served until a person has certified it. A question no metric answers gets one guarded SELECT, labelled ad hoc.
 
 ## Use it on your own warehouse
 

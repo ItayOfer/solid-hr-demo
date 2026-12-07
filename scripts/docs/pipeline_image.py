@@ -44,7 +44,7 @@ HEADERS = {
     ),
     "stg": (
         "2  Clean: stg_ views",
-        "every column cast to its type, empty\ntext to null; names unchanged.\n"
+        "every source column cast to its type, empty\ntext to null; names unchanged.\n"
         "Only the punches gain columns.",
     ),
     "core": (
@@ -54,7 +54,7 @@ HEADERS = {
     "mart": (
         "4  Serve: mart_ tables",
         "a star schema of 5 facts (orange) and 8 dimensions.\nA line means built from; "
-        "'also reads' lists the lookups. A bare box copies core_.\n"
+        "'also reads' lists other inputs. A bare box copies core_.\n"
         "Orange frame: in the Tableau extract.",
     ),
 }
@@ -121,7 +121,7 @@ LOGIC = {
         "+ tenure, months since promotion",
         "+ overtime streak: weeks in a row with 1 h or more",
         "+ pay_cost_usd: base pay for the days employed",
-        "    - unpaid leave + overtime at 1.5x",
+        "    - unpaid leave + hourly overtime at 1.5x",
     ],
     "mart_fct_department_month": [
         "GROUP BY department, month: headcount, hires,",
