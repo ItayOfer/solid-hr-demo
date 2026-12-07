@@ -670,12 +670,19 @@ def test_axis_ticks_take_the_tick_formats():
 
 
 def test_the_department_list_follows_the_site():
-    """The department card offers only what the other filters leave (#161); the site card, all."""
-    cards = [z for z in _book().iter("zone") if z.get("type-v2") == "filter"]
-    assert len(cards) == 4  # site and department on each of the two dashboards
-    for card in cards:
-        expected = "relevant" if "department_id" in card.get("param") else None
-        assert card.get("values") == expected, card.get("param")
+    """The department cards offer only what the other filters leave, and so do both cards on
+    attendance, read from the clock-out chart so that head office is not offered (#161)."""
+    boards = list(_book().iter("dashboard"))
+    seen = 0
+    for board in boards:
+        attendance = board.get("name") == "Attendance and overtime anomalies"
+        for card in (z for z in board.iter("zone") if z.get("type-v2") == "filter"):
+            seen += 1
+            relevant = attendance or "department_id" in card.get("param")
+            assert card.get("values") == ("relevant" if relevant else None), card.get("param")
+            if attendance:
+                assert card.get("name") == "missing_clock_outs_by_week_site"
+    assert seen == 4  # site and department on each of the two dashboards
 
 
 def test_controls_take_their_titles():
