@@ -504,9 +504,9 @@ workbook:
         - data_as_of
       controls: [date_from, date_to, mart_dim_department.site_id, mart_dim_department.department_id]
       actions:
-        - {name: Site to heatmap and clock-outs, source: overtime_by_month_site, targets: [overtime_heatmap, missing_clock_outs_by_week_site], kind: filter, fields: [mart_dim_department.site_id]}
-        - {name: Department to overtime and clock-outs, source: overtime_heatmap, targets: [overtime_by_month_site, missing_clock_outs_by_week_site], kind: filter, fields: [mart_dim_department.department_id]}
-        - {name: Highlight site in heatmap, source: missing_clock_outs_by_week_site, targets: [overtime_heatmap], kind: highlight, fields: [mart_dim_department.site_id]}
+        - {name: Site filters the dashboard, source: overtime_by_month_site, targets: [overtime_tile, late_tile, missing_tile, budget_tile, absence_tile, absence_sparkline, overtime_heatmap, missing_clock_outs_by_week_site], kind: filter, fields: [mart_dim_department.site_id]}
+        - {name: Department filters the dashboard, source: overtime_heatmap, targets: [overtime_tile, late_tile, missing_tile, budget_tile, absence_tile, absence_sparkline, overtime_by_month_site, missing_clock_outs_by_week_site], kind: filter, fields: [mart_dim_department.department_id]}
+        - {name: Highlight site, source: missing_clock_outs_by_week_site, targets: [overtime_by_month_site, overtime_heatmap, missing_clock_outs_by_week_site], kind: highlight, fields: [mart_dim_department.site_id]}
 
     - sketch: retention_risk
       name: Retention and turnover risk
@@ -523,9 +523,9 @@ workbook:
         - data_as_of
       controls: [date_from, date_to, mart_dim_department.site_id, mart_dim_department.department_id]
       actions:
-        - {name: Site and month to matrix and managers, source: turnover_by_month_site, targets: [risk_matrix, turnover_by_manager], kind: filter, fields: [mart_dim_department.site_id, mart_fct_employee_month.month_start_date]}
-        - {name: Manager to trend, source: turnover_by_manager, targets: [turnover_by_month_site], kind: filter, fields: [mart_fct_employee_month.manager_employee_id]}
-        - {name: Matrix cell to managers, source: risk_matrix, targets: [turnover_by_manager], kind: filter, fields: [overtime streak band, promotion gap band, mart_fct_employee_month.pay_basis]}
+        - {name: Site and month filter the dashboard, source: turnover_by_month_site, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, risk_matrix, turnover_by_manager], kind: filter, fields: [mart_dim_department.site_id, mart_fct_employee_month.month_start_date]}
+        - {name: Manager filters the dashboard, source: turnover_by_manager, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, risk_matrix], kind: filter, fields: [mart_fct_employee_month.manager_employee_id]}
+        - {name: Matrix cell filters the dashboard, source: risk_matrix, targets: [headcount_tile, turnover_tile, exits_tile, hires_tile, turnover_by_month_site, turnover_by_manager], kind: filter, fields: [overtime streak band, promotion gap band, mart_fct_employee_month.pay_basis]}
 
 colours:
   mart_dim_department.site_id: {head_office: "#0072B2", north: "#009E73", south: "#D55E00", support: "#CC79A7"}

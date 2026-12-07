@@ -74,9 +74,9 @@ Both dashboards read the same data source. Each has a site filter, a department 
 - **Main chart:** average weekly overtime per hourly worker by month, for North and South, with company events marked. Beside it are weekly absence, overtime by department and month as a heatmap, and the missing clock-out rate by week and site.
 - **Whom it covers:** overtime is for hourly staff at North and South; clock-in measures cover everyone on a roster, customer support included. Head office doesn't clock in, so only its budget shows.
 - **Click actions:**
-  - A site in the main chart filters the heatmap and the clock-out chart to that site.
-  - A department in the heatmap filters the main chart and the clock-out chart to that department.
-  - A site in the clock-out chart is highlighted in the heatmap.
+  - A site in the main chart filters every other tile and chart to that site.
+  - A department in the heatmap filters every other tile and chart to that department.
+  - A site in the clock-out chart, or in the colour key, is highlighted in the three site charts.
 
 ![Attendance and overtime anomalies](../tableau/screenshots/attendance_anomalies.png)
 
@@ -89,9 +89,9 @@ Both dashboards read the same data source. Each has a site filter, a department 
 - **KPI tiles:** headcount, voluntary turnover rate (monthly), leavers and hires.
 - **Main chart:** voluntary turnover rate by month and site, with company events marked. Beside it are a risk matrix (turnover of hourly workers by overtime streak and promotion gap) and turnover by manager.
 - **Click actions:**
-  - A site and month in the main chart filter the matrix and the manager chart.
-  - A manager filters the main chart to that team.
-  - A matrix cell filters the manager chart to that cell.
+  - A site and month in the main chart filter the tiles, the matrix and the manager chart.
+  - A manager filters the tiles, the main chart and the matrix to that team.
+  - A matrix cell filters the tiles, the main chart and the manager chart to that cell.
 
 ![Retention and turnover risk](../tableau/screenshots/retention_risk.png)
 

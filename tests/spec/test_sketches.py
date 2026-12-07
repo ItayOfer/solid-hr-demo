@@ -119,7 +119,7 @@ def test_layout_follows_checklist() -> None:
             if source not in ids:
                 errors.append(f"{stem}: click action from unknown {source!r}")
             if not (isinstance(targets, list) and targets) or any(
-                t not in ids or t == source for t in targets
+                t not in ids or (t == source and action.get("kind") != "highlight") for t in targets
             ):
                 errors.append(f"{stem}: click action from {source!r} needs other tiles or charts")
             if not isinstance(action, dict) or action.get("kind") not in ("filter", "highlight"):

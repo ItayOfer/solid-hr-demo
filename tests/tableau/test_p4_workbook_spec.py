@@ -360,7 +360,12 @@ def test_dashboards_match_sketches():
             for a in sketch["click_actions"]
         )
         found = sorted(
-            (a["source"], tuple(sorted(a["targets"])), a["kind"], tuple(sorted(a["fields"])))
+            (
+                a["source"],
+                tuple(sorted({EXTRA.get(t, t) for t in a["targets"]})),  # the sparkline: its tile
+                a["kind"],
+                tuple(sorted(a["fields"])),
+            )
             for a in board["actions"]
         )
         assert found == want, stem
