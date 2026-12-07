@@ -52,11 +52,12 @@ supporting_charts:
     dimensions:
       - "week (calendar week of work_date, from mart_dim_date.week_start_date)"
 click_actions:
-  # 1. Click a site's line on the main chart: the heatmap and the clock-out chart show only that site.
-  - {source: overtime_by_month_site, targets: [overtime_heatmap, missing_clock_outs_by_week_site], kind: filter, fields: [site_id]}
-  # 2. Click a heatmap cell: the main chart and the clock-out chart show only that department.
-  - {source: overtime_heatmap, targets: [overtime_by_month_site, missing_clock_outs_by_week_site], kind: filter, fields: [department_id]}
-  # 3. Click a spike in missing clock-outs: that site is highlighted in the heatmap.
-  - {source: missing_clock_outs_by_week_site, targets: [overtime_heatmap], kind: highlight, fields: [site_id]}
+  # 1. Click a site's line on the main chart: every other tile and chart shows only that site.
+  - {source: overtime_by_month_site, targets: [overtime_tile, late_tile, missing_tile, budget_tile, absence_tile, overtime_heatmap, missing_clock_outs_by_week_site], kind: filter, fields: [site_id]}
+  # 2. Click a heatmap cell: every other tile and chart shows only that department.
+  - {source: overtime_heatmap, targets: [overtime_tile, late_tile, missing_tile, budget_tile, absence_tile, overtime_by_month_site, missing_clock_outs_by_week_site], kind: filter, fields: [department_id]}
+  # 3. Click a spike in missing clock-outs, or a site in the colour key: that site is highlighted in
+  #    the three site charts.
+  - {source: missing_clock_outs_by_week_site, targets: [overtime_by_month_site, overtime_heatmap, missing_clock_outs_by_week_site], kind: highlight, fields: [site_id]}
 data_as_of: true
 metric_tooltips: glossary

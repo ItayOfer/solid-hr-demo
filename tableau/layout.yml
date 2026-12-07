@@ -20,8 +20,9 @@ dashboards:
       - {item: data_as_of, x: 1172, y: 24, w: 200, h: 28}
       - {item: date_from, x: 28, y: 88, w: 170, h: 52}
       - {item: date_to, x: 214, y: 88, w: 170, h: 52}
-      - {item: mart_dim_department.site_id, x: 400, y: 88, w: 170, h: 52}
-      - {item: mart_dim_department.department_id, x: 586, y: 88, w: 220, h: 52}
+      # The two filter cards list only what the clock-out chart holds: head office doesn't clock in.
+      - {item: mart_dim_department.site_id, x: 400, y: 88, w: 170, h: 52, from: missing_clock_outs_by_week_site}
+      - {item: mart_dim_department.department_id, x: 586, y: 88, w: 220, h: 52, from: missing_clock_outs_by_week_site}
       - {item: "legend:missing_clock_outs_by_week_site", x: 840, y: 88, w: 532, h: 52}
       # Five tiles, 256 wide, 16 apart.
       - {item: overtime_tile, x: 28, y: 156, w: 256, h: 84}

@@ -30,7 +30,7 @@ Help pages this part follows (help.tableau.com): "Use Context Filters", "Apply F
 
 Click **OK**.
 
-**I. Tooltip.** On the **Marks** card, click **Tooltip**. Keep the lines Tableau wrote. Click at the end of the last line, press Enter twice, and paste the tooltip text given for the worksheet's field (table in 3.3). Click **OK**.
+**I. Tooltip.** On the **Marks** card, click **Tooltip**. Keep the lines Tableau wrote. Click at the end of the last line, press Enter twice, and paste the tooltip text given for the worksheet's field (table in 3.3). Click **OK**. These worksheets add one more sentence, on whom they cover: `overtime_tile` and `risk_matrix` "Hourly staff only."; `overtime_by_month_site` and `overtime_heatmap` "Hourly staff at North and South."; `late_tile` and `missing_tile` "Head office does not clock in."; `absence_tile` and `absence_sparkline` "Head office is not counted."; `headcount_tile` "At the end of the date range."; `missing_clock_outs_by_week_site` "North, South and customer support clock in."
 
 **J. An event marker.** Follow "Reference Lines, Bands, Distributions, and Boxes".
 1. Click the **Analytics** tab at the top of the left pane.

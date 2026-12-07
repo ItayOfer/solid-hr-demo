@@ -12,11 +12,11 @@ An HR analytics environment for a fictional company, Parcelo: about 900 people a
 <!-- quickstart:start -->
 ## Quickstart: ask the agent yourself
 
-The agent is your own Claude, connected to a small MCP server that runs on your machine. The server holds a semantic layer of 31 certified HR metrics (headcount, turnover, overtime, absence, pay changes and more): 23 defined from the approved glossary and 8 drafted from the warehouse's columns, each certified by a person. Claude asks the server for a metric; the server compiles it to SQL, checks it, runs it on the marts in `TEST_SANDBOX.ASSIGNMENT_ITAY` with your own Snowflake sign-in, and returns the number with the SQL that produced it. For questions no metric answers, Claude can send one guarded, read-only SELECT. Nothing is hosted and no credential is stored: it reads what your Snowflake role can read.
+Your own Claude asks a small MCP server on your machine, which holds 31 certified HR metrics. Every number comes back with the SQL that produced it, run with your own Snowflake sign-in; nothing is hosted. The [agent guide](deliverables/agent-guide.md) explains the rest.
 
-You need `git`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself), a Snowflake role that can read `TEST_SANDBOX.ASSIGNMENT_ITAY`, and Claude Code or Claude Desktop.
+You need `git`, [uv](https://docs.astral.sh/uv/), Claude Code or Claude Desktop, and a Snowflake role that can read `TEST_SANDBOX.ASSIGNMENT_ITAY`.
 
-**1. Your Snowflake connection.** Add an entry to `~/.snowflake/connections.toml` and fill in your own values. If your connections already live in `~/Library/Application Support/snowflake/` (macOS, for example from Snowflake CLI), add the entry there instead. `<connection>` is any name you choose; you will use it again below. Keep the file private (`chmod 0600`).
+**1. Add your Snowflake connection** to `~/.snowflake/connections.toml` and keep the file private (`chmod 0600`). `<connection>` is any name you like. On macOS, if your connections are in `~/Library/Application Support/snowflake/`, add it there.
 
 ```toml
 [<connection>]
@@ -30,8 +30,6 @@ database = "TEST_SANDBOX"
 schema = "ASSIGNMENT_ITAY"
 ```
 
-The server signs in through the Snowflake connector with whatever this entry says. It was tested with a programmatic access token; browser sign-in (`externalbrowser`) goes through the same connector but hasn't been tested here.
-
 **2. Clone and install.**
 
 ```bash
@@ -40,21 +38,19 @@ cd solid-hr-demo
 uv sync --frozen
 ```
 
-**3a. Claude Code.** Make a new, empty folder for Claude Code, for example `mkdir -p ~/parcelo-agent`, and open a terminal there. Not your home folder, nor any folder the clone is in. Run this there, with `<clone>` replaced by the clone's full path (for example `/Users/you/solid-hr-demo`) and `<connection>` by your entry's name. In a folder that doesn't contain the clone, Claude answers from the server rather than by reading the repository's files.
+**3. Connect Claude Code.** In a new, empty folder (not your home folder, nor one that holds the clone), run this with the clone's full path and your connection's name:
 
 ```bash
 # in the new, empty folder
 claude mcp add parcelo-hr -- uv run --frozen --directory <clone> semantic-mcp serve --connection <connection>
 ```
 
-Then start `claude` in that folder. `/mcp` shows the server as connected. The first question that needs data opens your Snowflake sign-in; later questions reuse that session.
-
-If Claude Code says *Not logged in*, type `/login` and sign in with your Claude account. To set the server up again later, run `claude mcp remove parcelo-hr` in that folder first, then the `claude mcp add` line above.
+Start `claude` there: `/mcp` shows the server connected, and the first data question opens your Snowflake sign-in. If it says *Not logged in*, type `/login`. To set up again, run `claude mcp remove parcelo-hr` there first.
 
 <details>
-<summary><b>3b. Claude Desktop</b> instead of Claude Code</summary>
+<summary><b>Claude Desktop</b> instead of Claude Code</summary>
 
-Open Settings → Developer → Edit Config, add this to `claude_desktop_config.json` with the same two replacements (`<clone>` as a full path), and replace `<uv>` with the full path that `which uv` prints (Claude Desktop may not see your shell's `PATH`). Then restart Claude Desktop. If the first answer times out while you sign in to Snowflake, ask again.
+In Settings → Developer → Edit Config, add this to `claude_desktop_config.json`, with `<clone>` (a full path), `<connection>` and `<uv>` (the path `which uv` prints) filled in, then restart Claude Desktop. If the first answer times out while you sign in, ask again.
 
 ```json
 {
@@ -69,7 +65,7 @@ Open Settings → Developer → Edit Config, add this to `claude_desktop_config.
 
 </details>
 
-**Three questions to start with.** The data runs through 30 November 2026.
+**Try these** (the data runs through 30 November 2026):
 
 1. What was headcount at each site at the end of November 2026? Show me the SQL.
 2. How did voluntary turnover at South change by quarter in 2025?

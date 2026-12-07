@@ -1006,7 +1006,13 @@ def _dashboard(book: Book, parent: ET.Element, board: dict[str, Any]) -> None:
             _zone_style(ctrl)
         elif name in GLOBAL_FIELDS:
             attrs = {"custom-title": "true", "mode": "dropdown", "type-v2": "filter"}
-            ctrl = _el(root, "zone", {**box, **attrs, "name": anchor, "param": book.ref(name)})
+            if name == DEPARTMENT_FIELD:  # "Only Relevant Values": the list follows the site
+                attrs["values"] = "relevant"
+            # A card with `from` takes its values from that chart, and only what is relevant there.
+            if "from" in zone:
+                attrs["values"] = "relevant"
+            source = zone.get("from", anchor)
+            ctrl = _el(root, "zone", {**box, **attrs, "name": source, "param": book.ref(name)})
             _formatted(ctrl, [(book.control_title(name), {"fontsize": SIZES["control"]})])
             _zone_style(ctrl)
         elif name.startswith("legend:"):
