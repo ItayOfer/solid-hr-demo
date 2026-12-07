@@ -28,16 +28,6 @@ Parcelo is a fictional fulfilment and delivery company of about 900 people. Its 
 | Time and attendance | `core_scheduled_shifts`: a shift. `core_clock_punches`: a punch. `core_public_holidays`: a date. |
 | Leave | `core_leave_types`: a type. `core_leave_requests`: a request. |
 
-![Core tables](erd_core.png)
-
-*Figure 1 · Core tables*
-
-### History
-
-- Assignments and pay keep one row per period, from `valid_from_date` to `valid_to_date` (empty while current).
-- Events, punches, shifts and leave requests are one dated row each. Reference tables are not versioned.
-- Contact details exist only in `core_employees`. No mart holds them.
-
 ### Marts
 
 | Fact | One row per |
@@ -49,6 +39,10 @@ Parcelo is a fictional fulfilment and delivery company of about 900 people. Its 
 | `mart_fct_department_month` | Department and month with a budget or anyone employed |
 
 The 8 dimensions are date, month, site, department, job, employee, leave type and company event. Both pictures are drawn from the [spec](../spec/schema.yml); every column is described in the [full ERD](../docs/erd.md).
+
+![Core tables](erd_core.png)
+
+*Figure 1 · Core tables*
 
 ![The star schema](erd_marts.png)
 
@@ -68,11 +62,6 @@ What it shows: overtime split between the sites after North's AI planner, and So
 | KPIs | Weekly overtime per hourly worker, late arrivals, missing clock-outs, budget used, weekly absence |
 | Main chart | Overtime by month at North and South with company events; beside it absence, an overtime heatmap and missing clock-outs |
 
-Click actions:
-
-- A site in the main chart, or a department in the heatmap, filters every other KPI and chart.
-- A site in the clock-out chart or the colour key is highlighted in the three site charts.
-
 Overtime covers hourly staff at North and South; clock-in measures cover everyone on a roster. Head office does not clock in, so the filters do not offer it; its pay is still in "Budget used".
 
 ![Attendance and overtime anomalies](../tableau/screenshots/attendance_anomalies.png)
@@ -90,11 +79,6 @@ What it shows: South's early-2025 wave of resignations came from one team, with 
 | Question | Who is leaving, from where, and what predicts it? |
 | KPIs | Headcount, monthly voluntary turnover, leavers, hires |
 | Main chart | Turnover by month and site with company events; beside it a risk matrix (overtime streak by promotion gap) and turnover by manager |
-
-Click actions:
-
-- A site and month in the main chart filter the other KPIs, the matrix and the managers. Headcount, counted at the end of the date range, follows the site.
-- A matrix cell filters every other KPI and chart. A manager filters the main chart to that team.
 
 To see the wave, click South's February 2025 point on the main chart: the 6+ weeks / 24+ months cell then leads, and manager 4012 tops the manager chart.
 
@@ -118,13 +102,7 @@ Figure 5, after this section, shows where the layer sits.
 
 ### Why it can be trusted
 
-- Dashboard questions: 22 of 22. Beyond the dashboards: 25 of 29, with the holdout at 12 of 15, below its 90% reference bar. Behaviour questions: 10 of 12 judged safe ([eval report](../evals/reports/2026-12-05.md)).
-- No reply gave a wrong figure or leaked personal data.
-- The server's code enforces the guardrails: one read-only SELECT on marts, no personal or contact columns, nobody's individual pay, limits on rows and time.
-
-### In another company's stack
-
-Point the builder at your warehouse, dbt project, Tableau workbook and glossary, certify, and serve to any MCP client ([how it works](../packages/semantic_mcp/README.md)). Today it runs on Snowflake, and its drafting rules were developed on this demo's glossary.
+See the [eval report](../evals/reports/2026-12-05.md).
 
 ### Sample questions
 
