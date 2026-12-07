@@ -7,8 +7,9 @@ All notable changes, newest first. Built from squash-merged PR titles at each re
 ## v1.0.2 (2026-12-07)
 
 - docs: a shorter, plainer README quickstart (#159)
+- fix(tableau): the department list follows the site; tooltips say whom charts cover (#162)
 
-Wording only; the commands are unchanged.
+No number changes.
 
 ## v1.0.1 (2026-12-07)
 
